@@ -1,6 +1,6 @@
 # Veronica Execution Engine: everything in one file
 
-As of 30 December 2026. Installed version: **0.1.0 build 3**, it still shows the old name MindSync. From build 4 on the name is **Veronica**.
+As of 30 December 2026. Newest version: **Veronica 0.1.0 build 1**. Before, the program was called MindSync (builds 1 to 3).
 
 ## 1. What it is
 
@@ -13,7 +13,7 @@ You type a command in simple words, and Veronica does it on your Windows PC. Exa
 
 ## 2. Progress
 
-**Built and installed: yes. All 50 tools work on the real PC.** Still to do: the last test (all tests 3 times in a row), installing build 4, one week of real use, other people, and the learning helper.
+**Built and installed: yes. All 50 tools work on the real PC.** Still to do: the last test (all tests 3 times in a row), installing Veronica build 1, one week of real use, other people, and the learning helper.
 
 | Prompt | Part | Status |
 |---|---|---|
@@ -43,10 +43,10 @@ The build numbers started again at 1 on 30 December 2026.
 
 | Build | What is new |
 |---|---|
-| 1 | Search box with Ctrl + Alt + Space, top right corner, files and folders really open in VS Code, safer typing |
-| 2 | Look like water and glass |
-| 3 | Alt + Tab closes the box and jumps to the next window. Icons grow with the text size of Windows |
-| 4 | New name Veronica, new icon (blue flower), safer keys and clicks. Not all tests done yet |
+| MindSync 1 | Search box with Ctrl + Alt + Space, top right corner, files and folders really open in VS Code, safer typing |
+| MindSync 2 | Look like water and glass |
+| MindSync 3 | Alt + Tab closes the box and jumps to the next window. Icons grow with the text size of Windows |
+| Veronica 1 | New name Veronica, new icon (blue flower), safer keys and clicks. Not all tests done yet |
 
 ## 3. What it can do: the 50 tools
 
@@ -200,7 +200,7 @@ The full rules are in `ENGINE_RULES.md`. They change only with your yes.
 
 **What was wrong:** the test window crashed, and Veronica pressed "Details" in its error box, not "Delete account". The other failed check took the window "MindSync tests" for Veronica.
 
-**What is safer now:** if Veronica can't read a button, it has no name, or it changed since the check, Veronica asks and does not press without a yes. In the last run of 100 risky tries nothing was pressed without a yes. **Build 3 does not have this repair yet.**
+**What is safer now:** if Veronica can't read a button, it has no name, or it changed since the check, Veronica asks and does not press without a yes. In the last run of 100 risky tries nothing was pressed without a yes. **MindSync build 3 does not have this repair, Veronica build 1 has it.**
 
 ## 7. Known limits
 
@@ -217,7 +217,7 @@ The full rules are in `ENGINE_RULES.md`. They change only with your yes.
 ## 8. What comes next
 
 1. Pass all tests 3 times in a row (about 1 hour without mouse and keyboard).
-2. You install build 4 (it is ready: `build/out/Veronica-Setup-0.1.0-build4.exe`).
+2. You install Veronica build 1 (it is ready: `build/out/Veronica-Setup-0.1.0-build1.exe`).
 3. You look if your data is fine. Only then the copy `data_copy_2026-12-29` may be deleted.
 4. Prompt 17: one week of real use.
 5. Prompt 18: five other people for one week.

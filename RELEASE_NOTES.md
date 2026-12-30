@@ -1,4 +1,4 @@
-# Veronica 0.1.0 build 4
+# Veronica 0.1.0 build 1
 
 The first version that you can install. You type what you want, and Veronica does it on your Windows PC.
 
@@ -14,7 +14,7 @@ It understands English, and Hindi in Latin letters. It works without internet, a
 
 ## How to install
 
-1. Double-click `Veronica-Setup-0.1.0-build4.exe`. You need no administrator rights and no Python.
+1. Double-click `Veronica-Setup-0.1.0-build1.exe`. You need no administrator rights and no Python.
 2. Windows may show "Windows protected your PC", because the file is not signed yet. Click "More info", then "Run anyway". Do this only if the file came to you directly from the maker of Veronica.
 3. Is the older version (MindSync) still running? Quit it first: right-click the green clock next to the Windows clock, then Quit.
 4. Veronica is in the Start menu. **Ctrl + Alt + Space** opens it from everywhere.

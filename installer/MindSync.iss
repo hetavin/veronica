@@ -25,13 +25,13 @@ AppMutex=MindSyncIsRunning
 CloseApplications=no
 
 [Messages]
-SetupAppRunningError=Veronica is running. Please quit it first: right-click its icon next to the Windows clock (the blue flower, up to build 3 a green clock), then Quit. Then click OK.
-UninstallAppRunningError=Veronica is running. Please quit it first: right-click its icon next to the Windows clock (the blue flower, up to build 3 a green clock), then Quit. Then click OK.
+SetupAppRunningError=Veronica is running. Please quit it first: right-click its icon next to the Windows clock (the blue flower, in the old MindSync a green clock), then Quit. Then click OK.
+UninstallAppRunningError=Veronica is running. Please quit it first: right-click its icon next to the Windows clock (the blue flower, in the old MindSync a green clock), then Quit. Then click OK.
 
 [InstallDelete]
 ; an older version: no old parts stay
 Type: filesandordirs; Name: "{app}\_internal"
-; up to build 3 the name was MindSync: its entry in the Start menu goes. Folder, data and sign-in keep the old name inside, so nothing has to be moved
+; the old program was called MindSync: its entry in the Start menu goes. Folder, data and sign-in keep the old name inside, so nothing has to be moved
 Type: files; Name: "{autoprograms}\MindSync.lnk"
 
 [Files]
