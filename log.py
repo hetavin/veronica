@@ -18,7 +18,7 @@ def start(folder):
 
 
 def place(e):
-    """"engine.py 512 < runner.py 170": the last 3 places in the code of MindSync, the newest first"""
+    """"engine.py 512 < runner.py 170": the last 3 places in the code of Veronica, the newest first"""
     out, t = [], e.__traceback__
     while t:
         f = Path(t.tb_frame.f_code.co_filename)

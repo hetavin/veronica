@@ -94,7 +94,7 @@ def the_window(box):
             h.free()
             return h.shown()[-1]
         works = lambda what: ok(run("volume 3") == "The volume is now 3.", f"after {what} the next command works: {h.shown()[-1]}")
-        ok(h.do(lambda: app.root.windowTitle()) == f"MindSync test {log.VERSION}", "the version is in the title")
+        ok(h.do(lambda: app.root.windowTitle()) == f"Veronica test {log.VERSION}", "the version is in the title")
         say = run("open " + SECRET)
         ok("Error" not in say and say.count(".") <= 2 and len(say) < 160, f"a tool breaks: {say}")
         works("a broken tool")
@@ -133,7 +133,7 @@ def broken_start(box):
 
     def make(app):
         raise ImportError(SECRET)
-    app, said = look.App(home, True, 5, make, "MindSync test"), []
+    app, said = look.App(home, True, 5, make, "Veronica test"), []
 
     def test():
         end = time.time() + 10

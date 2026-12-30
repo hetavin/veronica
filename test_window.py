@@ -1,6 +1,6 @@
 """The window. Nothing of the user is touched: pretend tools and a test folder that is deleted at the end.
 python test_window.py            the window itself, with answers that the test gives instead of the model. REAL keys and REAL mouse clicks, about a minute:
-                                 please don't use mouse and keyboard then. A key or click is only sent if the MindSync window is in front
+                                 please don't use mouse and keyboard then. A key or click is only sent if the Veronica window is in front
                                  It waits until nobody has used the PC for 20 seconds (at most 60 s, or --wait 600). Only one part: its name, for example files
 python test_window.py --real     the 11 commands of prompt 6 with the real model and the real tools (screen lock only pretend). Opens a copy of the classic Notepad (Excel is not opened), changes the volume and puts it back
 python test_window.py --start    10 starts: how long until the window is there and until the model is ready"""
@@ -105,7 +105,7 @@ class Hands:
                     break
                 time.sleep(0.2)
             else:
-                raise RuntimeError(f"another window is over the button, no click: {safety.front_window(over)}, the MindSync window is {self.do(lambda: (self.app.is_shown(), self.top()))}")
+                raise RuntimeError(f"another window is over the button, no click: {safety.front_window(over)}, the Veronica window is {self.do(lambda: (self.app.is_shown(), self.top()))}")
             u.SetCursorPos(x, y)
             u.mouse_event(2, 0, 0, 0, 0)
             time.sleep(0.05)
@@ -171,7 +171,7 @@ def pretend_app(box, answers, wait=120, home=None, change=None, clock=None):
     if change:
         change(p)
     more = {"clock": clock, "zone": "Asia/Kolkata"} if clock else {}
-    app = look.App(home, True, wait, lambda a: Runner(model, home / "engine", a._ask, lambda e: a.news.put(("event", e)), a.wait, tools=p.tools, front=a.before, **more), "MindSync test")
+    app = look.App(home, True, wait, lambda a: Runner(model, home / "engine", a._ask, lambda e: a.news.put(("event", e)), a.wait, tools=p.tools, front=a.before, **more), "Veronica test")
     app.p, app.home, app.model = p, home, model
     save(home / "window.json", {"x_told": True})             # the first X is tested in test_glass.py
     return app
@@ -466,20 +466,20 @@ def start_again(box):
             ok(((engine / "commands.jsonl").exists(), "young" in runs()) == (not yes, not yes), f"Forget, answer {yes}")
         ok(runs() == {"crash2", "half"} and (engine / "later/x2.json").exists(), f"unfinished runs, unreadable files and later plans stay: {runs()}")
         ok(set(load(engine / "runs.json")["runs"]) == runs(), "the small list fits to the files")
-        was = h.do(app.before.window)                         # by the program, not by the title: a console can be called "MindSync tests"
-        ok(not was or win.pid_of(was) != os.getpid(), f"the app before is never MindSync: {h.do(app.before)}")
+        was = h.do(app.before.window)                         # by the program, not by the title: a console can be called "Veronica tests"
+        ok(not was or win.pid_of(was) != os.getpid(), f"the app before is never Veronica: {h.do(app.before)}")
         h.do(app.hide)
         ok(not h.do(app.is_shown), "closing only hides")
         time.sleep(0.3)
         if not free:
-            return print("   NOT TESTED: Ctrl + Alt + Space, the installed MindSync is open and has these keys")
+            return print("   NOT TESTED: Ctrl + Alt + Space, the installed Veronica is open and has these keys")
         for c in (0x11, 0x12, 0x20):
             u.keybd_event(c, 0, 0, 0)
         for c in (0x20, 0x12, 0x11):
             u.keybd_event(c, 0, 2, 0)
         ok(h.until(lambda: app.is_shown() and u.GetForegroundWindow() == app.hwnd() and app.focus() == "box", 3), "Ctrl + Alt + Space opens it in front, ready to type")
-    event = win.only_one("MindSync test")
-    ok(event and win.only_one("MindSync test") is None, "a second start does not run")
+    event = win.only_one("Veronica test")
+    ok(event and win.only_one("Veronica test") is None, "a second start does not run")
     import check_all
     taken, free = [], not check_all.running()
     threading.Thread(target=win.listen, args=(event, lambda: app.news.put(("show", None)), lambda: taken.append(1)), daemon=True).start()
@@ -501,7 +501,7 @@ def files(box):
         a.windows = Windows(home / "engine", None, lambda text: a.news.put(("tell", text)))
         a.open_index()
         return Runner(Script(find("secret"), find("secret"), find("secret"), find("secret")), home / "engine", a._ask, lambda e: a.news.put(("event", e)), a.wait, tools=a.windows.tools, front=a.before)
-    app = look.App(home, make=make, name="MindSync test")
+    app = look.App(home, make=make, name="Veronica test")
 
     def test(h):
         shown = lambda: "\n".join(h.shown()[-3:])
@@ -566,7 +566,7 @@ def real():
         test_copies.use_copy(a.windows)                      # the real Notepad may hold notes of the user, and this test says Yes to everything
         r.engine.tools["screen.lock"] = {**r.engine.tools["screen.lock"], "fn": lambda: {"pretend": True}}
         return r
-    app = look.App(home, make=make, name="MindSync test")
+    app = look.App(home, make=make, name="Veronica test")
     nobody()
 
     def test(h):

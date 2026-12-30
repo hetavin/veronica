@@ -2,7 +2,7 @@
 python test_pages.py            quiet: many sentences for each page -> which page would open? Nothing opens
 python test_pages.py --real     opens each page two times in the real Settings and reads from the window which page is there. About 90 s. Not if Settings is already open"""
 import os, sys
-os.environ.setdefault("MINDSYNC_TEST", "_pages")
+os.environ.setdefault("VERONICA_TEST", "_pages")
 import shutil, time
 from collections import Counter
 from viper_nlu import CommandModel

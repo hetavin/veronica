@@ -1,4 +1,4 @@
-"""The window of MindSync without its look: commands, questions, Stop, later plans, alarms, the countdown, the file index. The looks are window.py (glass) and old_window.py.
+"""The window of Veronica without its look: commands, questions, Stop, later plans, alarms, the countdown, the file index. The looks are window.py (glass) and old_window.py.
 
 Three rules for this file:
 1. Only ONE other thread works: model, engine, later plans, one job after the other. So the window never freezes and two questions never come at once.
@@ -298,7 +298,7 @@ class Core:
         while True:
             try:
                 result = job()
-            except Exception as e:                          # one bad command must not stop MindSync
+            except Exception as e:                          # one bad command must not stop Veronica
                 log.error("a command", e)
                 result = {"kind": "error", "say": "Something went wrong, so I stopped."}
             try:
@@ -417,7 +417,7 @@ class Core:
             self._cursor()
 
     def outside(self, mine, now):
-        """Like the search box of a Mac: a click into another app closes the box. Not while MindSync works, asks, rings or counts, and a new answer stays at least 6 seconds"""
+        """Like the search box of a Mac: a click into another app closes the box. Not while Veronica works, asks, rings or counts, and a new answer stays at least 6 seconds"""
         if not self.is_shown():
             self.active, self.been, self.gone = False, False, None
             return
@@ -487,7 +487,7 @@ class Core:
         mine = self.before.note()
         self.keep_cursor(mine)
         self.outside(mine, now)
-        # not while MindSync works, asks or rings: then Alt + Tab is only Alt + Tab, and the box stays
+        # not while Veronica works, asks or rings: then Alt + Tab is only Alt + Tab, and the box stays
         self._tab_keys(mine and self.is_shown() and not (self.card_text or self.ringing or self.warnings or self.busy and not self.quiet))
         try:
             while self.alive:
@@ -616,7 +616,7 @@ class Core:
         if self.windows:
             self.windows.using = False                      # the step waits for the answer. After a Yes it takes its window again
         self.keep_cursor(self.before.note(), True)
-        if self.tray and win.user32.GetForegroundWindow() != self.hwnd():            # the user is in another app, for example a later plan asks. MindSync never takes the keyboard: Ctrl + Alt + Space gives it
+        if self.tray and win.user32.GetForegroundWindow() != self.hwnd():            # the user is in another app, for example a later plan asks. Veronica never takes the keyboard: Ctrl + Alt + Space gives it
             self.tray.message("Veronica", "I need your answer.")                     # without the names of files: Windows keeps old notifications
             rings.sound("notify") if not self.ringing else None
 
@@ -782,7 +782,7 @@ class Core:
             self.hide()
 
     def first_x(self):
-        """The first click on the X of this user: says once that MindSync goes on. True: it was said just now"""
+        """The first click on the X of this user: says once that Veronica goes on. True: it was said just now"""
         file = self.folder / "window.json"
         if file.exists():
             return False
@@ -836,7 +836,7 @@ class Core:
         return state is True, note
 
     def start_by_itself(self):
-        """Once for each user: MindSync starts hidden at sign-in, so that the keys always open the box. Is it switched off in Settings later, then it stays off"""
+        """Once for each user: Veronica starts hidden at sign-in, so that the keys always open the box. Is it switched off in Settings later, then it stays off"""
         file = self.folder / "sign_in.json"
         if file.exists():
             return
@@ -884,13 +884,13 @@ def program_start():
 
 
 def first_start(given=None):
-    """The first start of the installed program. Is there data of the source code version? Then it is moved. Returns the text for the user, "" = nothing to do, None = don't start"""
-    old = Path(given) if given else home.old_folder()
+    """The first start under the new name. Is there data of the old name? Then it is moved. Returns the text for the user, "" = nothing to do, None = don't start"""
+    old = Path(given) if given else home.OLD_DATA
     if not home.can_move(old):
         return ""
     ask = lambda text: win.user32.MessageBoxW(None, text, "Veronica", 0x1 | 0x40 | 0x40000) == 1
-    while win.is_running(home.event_name(old.resolve())):
-        if not ask("The old MindSync is still running. Please quit it first: click the green clock with the right mouse button, then Quit.\n\nThen click OK, and I move your data to the new place."):
+    while any(win.is_running(home.event_name(old.resolve(), name)) for name in ("Veronica", home.OLD_NAME)):
+        if not ask("The old version is still running. Please quit it first: right-click its icon next to the Windows clock, then Quit.\n\nThen click OK, and I move your data to the new place."):
             return None
     while True:
         try:
@@ -915,7 +915,7 @@ def start(Look):
     app = Look(folder, "--pretend" in a, float(option("--wait", WAIT)), started=program_start() if "--times" in a else None, only="--try" in a, tray=True)
     app.times_file = option("--times", None)
     if home.FROZEN:
-        win.name_program("MindSyncIsRunning")               # the installer and the uninstaller look for it
+        win.name_program("VeronicaIsRunning")               # the installer and the uninstaller look for it
     app.hide() if "--hidden" in a and not moved else app.show()
     if moved:
         app.tell(moved)

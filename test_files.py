@@ -94,7 +94,7 @@ def rules(w):
     # whole folders
     put("Documents/Trip/a.txt", "1"), put("Documents/Trip/in/b.txt", "2")
     r = w.run(("fs.copy", {"path": str(TOP / "Documents/Trip"), "folder": "D drive"}))
-    ok((TOP / "D drive/Trip/in/b.txt").read_text() == "2" and not list((TOP / "D drive").glob("MindSync copies*")), f"a folder is copied: {r['lines']}")
+    ok((TOP / "D drive/Trip/in/b.txt").read_text() == "2" and not list((TOP / "D drive").glob("Veronica copies*")), f"a folder is copied: {r['lines']}")
     r = w.run(("fs.move", {"path": str(TOP / "Documents/Trip"), "folder": str(TOP / "Documents/Trip/in")}))
     ok(r["lines"] == ["A folder can't go into itself."], f"{r['lines']}")
     with open(b, "a"):
@@ -159,11 +159,11 @@ def rules(w):
 
 COMMANDS = ["open the newest pdf in Downloads", "find my resume", "show videos bigger than 1 GB", "move the budget file to Documents", "UNDO", "rename the budget file to budget old", "copy the report to the D drive", "where is the budget file", "how much space is left on D",
             "delete the old report", "UNDO", "delete the old report", "what is in the recycle bin", "bring the old report back from the trash", "move all my files to D"]
-PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n4 0 obj<</Length 58>>stream\nBT /F1 14 Tf 20 100 Td (MindSync test, please close me) Tj ET\nendstream endobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n"
+PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 200]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n4 0 obj<</Length 58>>stream\nBT /F1 14 Tf 20 100 Td (Veronica test, please close me) Tj ET\nendstream endobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n"
 
 
 def commands(w):
-    put("Downloads/scan old.pdf", days=9), put("Downloads/MindSync test.pdf").write_bytes(PDF)
+    put("Downloads/scan old.pdf", days=9), put("Downloads/Veronica test.pdf").write_bytes(PDF)
     put("Desktop/My_Resume-2026.docx"), put("Downloads/budget 2026.xlsx"), put("Documents/report.docx"), put("Documents/old report.docx", days=30), put("Videos/small.mp4")
     big = put("Videos/holiday film.mp4")
     subprocess.run(["fsutil", "sparse", "setflag", str(big)], capture_output=True)

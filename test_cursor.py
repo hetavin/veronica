@@ -67,7 +67,7 @@ def main():
         a.windows.roots = [home / "files"]
         test_copies.use_copy(a.windows)
         return r
-    app, times, forms = look.App(home, make=make, name="MindSync test"), [], []
+    app, times, forms = look.App(home, make=make, name="Veronica test"), [], []
     nobody()
 
     def test(old):

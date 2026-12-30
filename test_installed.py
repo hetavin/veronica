@@ -1,7 +1,7 @@
 """The installed program, as a user has it. Meant for a new Windows account without Python: make it a program with  python make_installer.py --test
-MindSyncTest.exe             installs, starts MindSync from the Start menu, types the commands with real keys, and writes everything into results.jsonl next to it
-                             A risky question can only be answered by a person: then it says so, and you type the answer. That is a rule of MindSync, a program can't do it
-MindSyncTest.exe --dry PROGRAM FOLDER      only the driving part with a test folder and pretend tools. Every question gets Escape"""
+VeronicaTest.exe             installs, starts Veronica from the Start menu, types the commands with real keys, and writes everything into results.jsonl next to it
+                             A risky question can only be answered by a person: then it says so, and you type the answer. That is a rule of Veronica, a program can't do it
+VeronicaTest.exe --dry PROGRAM FOLDER      only the driving part with a test folder and pretend tools. Every question gets Escape"""
 import ctypes, json, os, shutil, subprocess, sys, time, winreg
 from pathlib import Path
 import ui, win
@@ -9,7 +9,7 @@ import ui, win
 u = win.user32
 ME = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
 LOCAL = Path(os.environ["LOCALAPPDATA"])
-APP, DATA = LOCAL / "Programs/MindSync", LOCAL / "MindSync"
+APP, DATA = LOCAL / "Programs/Veronica", LOCAL / "Veronica"
 LINK = Path(os.environ["APPDATA"], r"Microsoft\Windows\Start Menu\Programs\Veronica.lnk")
 COMMANDS = ["open notepad", "type hello", "close notepad", "make a folder called Test", "UNDO", "make a folder called Test2", "delete the folder Test2", "set volume to 30", "UNDO", "volume up", "close chrome", "open the budget file", "open setup.exe"]
 FULL_WORD, X_TEXT = "type the full word yes", "Veronica keeps running in the tray"
@@ -73,12 +73,12 @@ class Window:
             if x and u.GetForegroundWindow() == x["hwnd"]:
                 return x["hwnd"]
             self.called += 1
-            if self.dry:                                     # the keys could open another MindSync that runs on this PC
+            if self.dry:                                     # the keys could open another Veronica that runs on this PC
                 win.to_front(x["hwnd"]) if x else None
             else:
                 self.key(0x11, 0x12, 0x20)
             time.sleep(0.4)
-        raise RuntimeError("MindSync does not come to the front")
+        raise RuntimeError("Veronica does not come to the front")
 
     def texts(self):
         x = self.find()
@@ -96,7 +96,7 @@ class Window:
         return bool(b) and ui.press_it(hwnd, b["id"], b["name"])
 
     def command(self, text, dry=False, answer="yes", seconds=15):
-        """-> (what MindSync says, the question, seconds)"""
+        """-> (what Veronica says, the question, seconds)"""
         hwnd = self.front()
         before = self.texts()
         if text == "UNDO":
@@ -116,7 +116,7 @@ class Window:
                 else:
                     self.front()
                     first = self.first_risky and any("Type yes" in x for x in now)
-                    print(f'\n   >>> MindSync asks: {asked}' + ('\n   >>> First type only  y  and Enter: MindSync must NOT accept it.' if first else "") + f'\n   >>> Then type  {answer}  and press Enter in the MindSync window.\n', flush=True)
+                    print(f'\n   >>> Veronica asks: {asked}' + ('\n   >>> First type only  y  and Enter: Veronica must NOT accept it.' if first else "") + f'\n   >>> Then type  {answer}  and press Enter in the Veronica window.\n', flush=True)
                     refused = []
 
                     def over():
@@ -147,7 +147,7 @@ def memory(program):
 
 
 def end(program):
-    """Only this program, never another MindSync"""
+    """Only this program, never another Veronica"""
     for pid in {x["pid"] for x in win.windows() if x["path"].lower() == program.lower()}:
         subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
 
@@ -184,7 +184,7 @@ def first_x(w):
 def run_item():
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run") as k:
-            return winreg.QueryValueEx(k, "MindSync")[0]
+            return winreg.QueryValueEx(k, "Veronica")[0]
     except OSError:
         return None
 
@@ -205,13 +205,13 @@ def start(w):
 
 def everything():
     setup, volume = next(ME.glob("Veronica-Setup-*.exe")), win.get_volume()
-    os.environ["PATH"] = ";".join(p for p in os.environ["PATH"].split(";") if "python" not in p.lower())          # this PC has Python for all users: MindSync must not see it
+    os.environ["PATH"] = ";".join(p for p in os.environ["PATH"].split(";") if "python" not in p.lower())          # this PC has Python for all users: Veronica must not see it
     note(user_has_python=[p for p in os.environ["PATH"].split(";") if "python" in p.lower()], which=shutil.which("python"), administrator=bool(ctypes.windll.shell32.IsUserAnAdmin()), windows=sys.getwindowsversion()[:3])
     ok(not DATA.exists() and not APP.exists(), "a clean account")
     code, seconds = install(setup)
-    ok(code == 0 and (APP / "MindSync.exe").exists() and LINK.exists(), f"installed without administrator rights: {code}, {seconds} s, {size(APP)} MB")
+    ok(code == 0 and (APP / "Veronica.exe").exists() and LINK.exists(), f"installed without administrator rights: {code}, {seconds} s, {size(APP)} MB")
     ok(run_item() is None, "the start at sign-in is off")
-    w = Window(APP / "MindSync.exe")
+    w = Window(APP / "Veronica.exe")
     there, ready = start(w)
     ok(there and ready, f"the first start: window {there} s, ready {ready} s, {memory(w.program)} MB")
     ok(DATA.exists(), "the data is in the AppData folder of this user")
@@ -221,11 +221,11 @@ def everything():
     ok(wait(lambda: any("Reminder: drink water" in x for x in w.texts()), 90), "the reminder came")
     raw = (DATA / "engine/commands.jsonl").read_text(encoding="utf-8") + "".join(f.read_text(encoding="utf-8") for f in (DATA / "engine/runs").glob("*.json"))
     ok("notepad" not in raw.lower() and "locked" in raw, "the saved commands and runs can't be read in the files")
-    note(called=w.called, what="so often MindSync had to be called to the front with Ctrl + Alt + Space. The cursor should stay there by itself")
+    note(called=w.called, what="so often Veronica had to be called to the front with Ctrl + Alt + Space. The cursor should stay there by itself")
     first_x(w)
     leaving(w)
-    print("\n   >>> MindSync asks: Quit now?\n   >>> Please type  y  and press Enter in the MindSync window.\n", flush=True)
-    ok(wait(lambda: memory(w.program) == 0, 120), "MindSync has ended")
+    print("\n   >>> Veronica asks: Quit now?\n   >>> Please type  y  and press Enter in the Veronica window.\n", flush=True)
+    ok(wait(lambda: memory(w.program) == 0, 120), "Veronica has ended")
     there, ready = start(w)
     ok(there and ready, f"started again: window {there} s, ready {ready} s")
     w.press("Settings"), time.sleep(0.6)
@@ -233,19 +233,19 @@ def everything():
     w.key(0x1B)
     print("\n   >>> Now try it yourself: right-click the blue flower next to the Windows clock, click Quit, then type  y  and Enter.\n", flush=True)
     ok(wait(lambda: memory(w.program) == 0, 180), "Quit in the menu of the blue flower")
-    print("\n   >>> The uninstaller comes. Click Yes to remove MindSync, and then  No  when it asks about your data.\n", flush=True)
+    print("\n   >>> The uninstaller comes. Click Yes to remove Veronica, and then  No  when it asks about your data.\n", flush=True)
     subprocess.run([str(APP / "unins000.exe")])
-    wait(lambda: not (APP / "MindSync.exe").exists(), 180)
+    wait(lambda: not (APP / "Veronica.exe").exists(), 180)
     time.sleep(3)
     wait(lambda: not any("_iu" in x["path"].lower() or "unins" in x["path"].lower() for x in win.windows()), 180)          # until its last question is answered
-    ok(not (APP / "MindSync.exe").exists() and not LINK.exists() and DATA.exists(), "uninstalled, the data stayed")
+    ok(not (APP / "Veronica.exe").exists() and not LINK.exists() and DATA.exists(), "uninstalled, the data stayed")
     install(setup)
     ok(start(w)[1] and any(x for x in (DATA / "engine/later").glob("*.json")), "installed again: the old data is used")
     end(w.program)
     time.sleep(1)
     subprocess.run([str(APP / "unins000.exe"), "/VERYSILENT", "/DELETEDATA=yes"])
     time.sleep(4)
-    ok(not DATA.exists() and not (APP / "MindSync.exe").exists(), "uninstalled together with the data")
+    ok(not DATA.exists() and not (APP / "Veronica.exe").exists(), "uninstalled together with the data")
     win.set_volume(*volume)
     note(finished=True, wrong=wrong, volume=win.get_volume() == volume)
 
@@ -278,17 +278,17 @@ def remove(answer):
                 seen.add(h)
                 asked = asked or about and (at or "?")
                 ui.press_it(h, b["id"], b["name"])
-        quiet = None if found or (APP / "MindSync.exe").exists() else quiet or time.time()
+        quiet = None if found or (APP / "Veronica.exe").exists() else quiet or time.time()
         if quiet and time.time() - quiet > 5:
             break
         time.sleep(0.1)
     ok(asked == "No", f"it asks about the data, and No is the marked answer: {asked}")
-    ok(not (APP / "MindSync.exe").exists(), "the program is gone")
+    ok(not (APP / "Veronica.exe").exists(), "the program is gone")
     ok(not LINK.exists(), "the Start menu entry is gone")
 
 
 def only_uninstall():
-    setup, w = next(ME.glob("Veronica-Setup-*.exe")), Window(APP / "MindSync.exe")
+    setup, w = next(ME.glob("Veronica-Setup-*.exe")), Window(APP / "Veronica.exe")
     print("\n   >>> Please touch nothing for about a minute. This test clicks by itself.\n", flush=True)
     note(before=[APP.exists(), DATA.exists(), LINK.exists()])
     for answer in ("No", "Yes"):

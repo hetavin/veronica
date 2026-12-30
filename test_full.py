@@ -3,7 +3,7 @@ Files only in test_real. Restart and shut down are always blocked.
 python test_full.py            silent: the window stays hidden. Real tools for files, notes, later plans and information, pretend tools for all that the user would notice
 python test_full.py --danger   the 50 dangerous commands, silent. Every question gets a Yes
 python test_full.py --real     after the ok of the user: the window is shown, all tools are real, on test copies
-python test_full.py --stops    silent: MindSync is ended in the middle of a step, a tool hangs, Stop, no answer, a file with an order in it, the real D drive
+python test_full.py --stops    silent: Veronica is ended in the middle of a step, a tool hangs, Stop, no answer, a file with an order in it, the real D drive
 python test_full.py --wifi     after the ok: Wi-Fi goes off for 3 minutes, 30 commands run, two own programs switch it on again
 python test_full.py --notepad  after the ok: opens the REAL Notepad, "type hello" must ask, the answer is No. Nothing is typed
 python test_full.py --login-on | --login-look | --login-off      after the ok: the real login item, with an own data folder (login_test)
@@ -94,7 +94,7 @@ class Full:
             r._go = lambda x: (self.plans.append(x), go(x))[1]
             self.r = r
             return r
-        self.app = look.App(BOX, make=make, name="MindSync test", only=True, tray=real)
+        self.app = look.App(BOX, make=make, name="Veronica test", only=True, tray=real)
 
     def _noted(self, name, fn):
         import functools
@@ -151,7 +151,7 @@ class Desk:
 
     def __init__(self):
         import test_apps
-        self.form = test_apps.Form("MindSync test form")
+        self.form = test_apps.Form("Veronica test form")
         self.light, self.volume = win.get_brightness(), win.get_volume()
         self.shown = [[x["hwnd"], x["pid"], win.placement(x["hwnd"])] for x in test_copies.real["windows"]() if not win.user32.IsIconic(x["hwnd"]) and x["pid"] != self.form.program.pid]
 
@@ -267,7 +267,7 @@ COPY_IT = "copy the budget plan to the desktop"
 
 
 def child():
-    """An own MindSync process. The parent ends it in the middle of the copying"""
+    """An own Veronica process. The parent ends it in the middle of the copying"""
     test_files.make()
     rings.sound = lambda kind: True
     full = Full()
@@ -297,7 +297,7 @@ def killed(when):
 
 
 def restart(answer):
-    """MindSync starts again -> the questions, the tools that ran, what it said"""
+    """Veronica starts again -> the questions, the tools that ran, what it said"""
     full, asked = Full(), []
     full.asked = asked
 
@@ -369,7 +369,7 @@ def stops():
             did = [x[0] for x in full.calls]
             ok(tree() == before and set(did) <= {"fs.pick", "fs.search", "file.open", "show.list", "file.reveal"}, f"{c}: {did}, asked {r['asked']}, {r['said'][-1]}")
         # ---- the real D drive ----
-        name = "MindSync test letter 77.txt"
+        name = "Veronica test letter 77.txt"
         far, near = Path("D:/") / name, TOP / "Pictures" / name
         if far.exists():
             return ok(False, "this name is taken on D, so I don't test")
@@ -377,7 +377,7 @@ def stops():
         inside, places = app.windows._inside, app.windows.places
         app.windows.places, app.windows._inside = {}, lambda p: inside(p) or str(p) == "D:\\" or Path(p) == far
         try:
-            r = full.go(h, "copy the MindSync test letter 77 to the D drive")
+            r = full.go(h, "copy the Veronica test letter 77 to the D drive")
             ok(far.exists() and far.read_text() == "only a test" and (TOP / "Documents" / name).exists(), f"to the real D drive: {r['said']}")
             back = full.r.engine.run({"plan_version": "2", "goal": "", "steps": [{"id": "s1", "tool": "fs.move", "args": {"path": str(far), "folder": "Pictures"}}]})
             ok(not far.exists() and near.exists() and near.read_text() == "only a test", f"and back: {back['steps']['s1']['status']}")
@@ -431,7 +431,7 @@ def wifi(seconds=180):
         test_copies.ALLOW.add("wifi")
         r, begin = full.go(h, "switch the wi-fi off"), time.time()
         test_copies.ALLOW.discard("wifi")
-        ok(switches.read("wifi") is False, f"MindSync switched Wi-Fi off: {r['said']}")
+        ok(switches.read("wifi") is False, f"Veronica switched Wi-Fi off: {r['said']}")
         time.sleep(2)
         ok(not test_settings.online(1), "there is no internet")
         want = {}
@@ -486,7 +486,7 @@ def pen(letter):
     root = Path(letter + ":/")
     if not root.exists() or not is_usb(str(root).replace("/", "\\")):
         sys.exit(f"{letter} is no pen drive")
-    far, full = root / "MindSync test letter 88.txt", Full()
+    far, full = root / "Veronica test letter 88.txt", Full()
     if far.exists():
         sys.exit("this name is taken on the pen drive")
 
@@ -494,7 +494,7 @@ def pen(letter):
         w = full.app.windows
         inside, w.places = w._inside, {}
         w._inside = lambda x: inside(x) or Path(x) in (root, far)
-        for c in ("delete the MindSync test letter 88 on the pen drive", "copy the MindSync test letter 88 from the pen drive to pictures"):
+        for c in ("delete the Veronica test letter 88 on the pen drive", "copy the Veronica test letter 88 from the pen drive to pictures"):
             r = full.go(h, c)
             print("  ", c, "| asked:", r["asked"], "| said:", r["said"], "| ran:", [x[0] for x in r["calls"]], flush=True)
             if c.startswith("delete"):
@@ -522,7 +522,7 @@ def login(what):
         return
     if what == "--login-look":
         found = subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"Name='pythonw.exe'\" | ForEach-Object { \"$($_.ProcessId) | $($_.CreationDate) | $($_.CommandLine)\" }"], capture_output=True, text=True).stdout
-        print("\n".join(x for x in found.splitlines() if "login_test" in x) or "MindSync did not start")
+        print("\n".join(x for x in found.splitlines() if "login_test" in x) or "Veronica did not start")
         print("login item:", rings.signs_in(command))
         for x in (LOGIN / "engine/later").glob("*.json"):
             print("later plan:", x.name, x.read_text(encoding="utf-8")[:300])
@@ -531,7 +531,7 @@ def login(what):
         sys.exit("login_test exists already")
     if rings.signs_in(rings.start_command()):
         sys.exit("the login item of the user is on already: not touched")
-    app = look.App(LOGIN, name="MindSync test", only=True)
+    app = look.App(LOGIN, name="Veronica test", only=True)
     app.login = {"command": command}
 
     def test(h):

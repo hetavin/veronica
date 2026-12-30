@@ -129,7 +129,7 @@ def drives():
 
 
 def settings(db):
-    """The settings of MindSync. db: data/index/files.db"""
+    """The settings of Veronica. db: data/index/files.db"""
     return Settings(Path(db).parent.parent)
 
 
@@ -478,14 +478,14 @@ class Watch(threading.Thread):
 
 
 def helper(db, starts):
-    """The own program. It ends when MindSync ends"""
+    """The own program. It ends when Veronica ends"""
     background = kernel32.SetPriorityClass(kernel32.GetCurrentProcess(), 0x00100000)        # lowest priority for the processor, the disk and the memory
     news = queue.Queue()
 
     def orders():
         for line in sys.stdin:
             news.put(("order", line.strip()))
-        os._exit(0)                                          # MindSync is gone
+        os._exit(0)                                          # Veronica is gone
     threading.Thread(target=orders, daemon=True).start()
     try:
         x = Index(db, starts)

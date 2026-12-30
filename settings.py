@@ -1,4 +1,4 @@
-"""All settings of MindSync in one file: data/settings.json. Each one has its value and a short explanation there. The button Settings shows them.
+"""All settings of Veronica in one file: data/settings.json. Each one has its value and a short explanation there. The button Settings shows them.
 A value that is missing, broken or outside of its limits counts as the start value. Rules of ENGINE_RULES.md are no settings: they are not in this file."""
 from pathlib import Path
 import log

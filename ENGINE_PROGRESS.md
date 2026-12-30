@@ -1,6 +1,6 @@
 # Progress of the Execution Engine
 
-Read `ENGINE_RULES.md` first. Plan: `plans/engine-build-plan.md`. Base: `plans/mindsync-engine-from-zero.md`.
+Read `ENGINE_RULES.md` first. Plan: `plans/engine-build-plan.md`. Base: `plans/veronica-engine-from-zero.md`.
 
 ## Status
 
@@ -12,7 +12,7 @@ Read `ENGINE_RULES.md` first. Plan: `plans/engine-build-plan.md`. Base: `plans/m
 | 4 | Safety checks | done | 2026-12-28 | `safety.py` with check 1 and check 2. A risky step without a question: 0. The two measured tests stay OFF. Connected to `engine.py` in prompt 5. |
 | 5 | Runner: do the steps, report, Undo, later plans | done | 2026-12-28 | `runner.py` connects everything. The 200 commands run from the text to the report with pretend tools, without an error. No real tool exists yet. |
 | 6 | Tools group A (the first 10) on the real PC | done | 2026-12-28 | All 10 tools work on the real PC. 2 of the 11 commands ("delete the Test2 folder", "open setup.exe") are stopped by the model, not by the engine |
-| 7 | Small window | done | 2026-12-28 | `window.py`, start with `MindSync.bat`. The 11 commands work in the window. No key press approves a question |
+| 7 | Small window | done | 2026-12-28 | `window.py`, start with `Veronica.bat`. The 11 commands work in the window. No key press approves a question |
 | 8 | Tools group B: files and Recycle Bin | done, approved with decisions 56 to 67 | 2026-12-28 | All 9 tools and the file index work. All 12 kinds of commands do what they should in a test folder. 278,128 names of this PC were read in 18 to 28 s, a search takes at most 120 ms |
 | 9 | Tools group C: sound, screen, information | done, approved with decisions 68 to 78 (58 changed) | 2026-12-28 | All 13 tools work on this PC. Known limit: Windows locks this PC when the screen goes off |
 | 10 | Tools group D: control apps | done, approved with decisions 79 to 90 (79, 80 and 90 changed) | 2026-12-28 | All 8 tools work on this PC. "open notepad and type hello" 10 of 10, no letter in another window. Risky buttons and keys ask. Android Studio gives no button names |
@@ -33,9 +33,9 @@ On 2026-12-28 the folder was empty. The older folder `Execution Engine` is gone,
 | File | What it is | Works? | Used for |
 |---|---|---|---|
 | `plans/engine-build-plan.md` | Parts, stages, groups, the 14 prompts (from the user) | Text | The plan of the work |
-| `plans/mindsync-execution-engine.md` | The engine before the base. Its code needs `execution_engine_v2.py`, which is not here | Text | Later: list of 15 tests, limits of Windows, phones |
+| `plans/veronica-execution-engine.md` | The engine before the base. Its code needs `execution_engine_v2.py`, which is not here | Text | Later: list of 15 tests, limits of Windows, phones |
 | `plans/learning-engine-v0.1.md` | Description of the learning helper. Its code is not in this folder | Text | Prompt 14 |
-| `plans/mindsync-engine-from-zero.md` | The base, recovered from the log of an older Claude session: 1,771 of 1,771 lines, 83,579 characters | Its engine passes its 7 tests | Prompts 2 to 12 |
+| `plans/veronica-engine-from-zero.md` | The base, recovered from the log of an older Claude session: 1,771 of 1,771 lines, 83,579 characters | Its engine passes its 7 tests | Prompts 2 to 12 |
 | `MindSync_2.o/.../execution_engine.py` | An older engine with fake tools | Its demo runs | Only for ideas. Not copied |
 
 The parts of `engine-build-plan.md`:
@@ -90,15 +90,15 @@ The 5 commands (2026-12-28, real output, one run each):
 
 ## Now
 
-**2026-12-30, Veronica 0.1.0 build 1 is made and published (order of the user: with the new name the build numbers start again at 1).** `build/out/Veronica-Setup-0.1.0-build1.exe`, SHA256 e7dc99c811c61076e3e36d0a0a80bedade69c3e4732d6ea7c38a4a6283b60797. On GitHub: release `v0.1.0` of `hetavin/veronica`, a test version, the repo is private. New since MindSync build 3: the safety repair (175 to 178), the name (179), the flower (180). It is the same code as a "Veronica build 4" of the same evening, only number and texts differ; that one and the MindSync installers 1 to 3 are deleted (order of the user). Checked: the finished program starts (hidden, pretend tools, own folder), Defender finds no threats. NOT tested: installing over MindSync build 3, the tests with the new name and icon, all tests 3 times in a row. "Build 1" to "build 3" further down mean MindSync.
+**2026-12-30, Veronica 0.1.0 build 1 is made and published (order of the user: with the new name the build numbers start again at 1).** `build/out/Veronica-Setup-0.1.0-build1.exe`, SHA256 58459b7d11df7fd98f6d8921d4d78654fd7e2a3019d927a791b8dde6466fb51c (made again with the new name everywhere, see 179; the move of the data was checked with the finished program and made-up data). On GitHub: release `v0.1.0` of `hetavin/veronica`, a test version, the repo is private. It replaced an installer with the same number and SHA256 e7dc99c8... New since build 3 of the old name: the safety repair (175 to 178), the name (179), the flower (180). It is the same code as a "Veronica build 4" of the same evening, only number and texts differ; that one and the installers 1 to 3 of the old name are deleted (order of the user). Checked: the finished program starts (hidden, pretend tools, own folder), Defender finds no threats. NOT tested: installing over the old program, the tests with the new name and icon, all tests 3 times in a row. "Build 1" to "build 3" further down mean the builds under the old name.
 
-**2026-12-30, repair "Enter on Delete account without a question". Repaired, in Veronica build 1, NOT in the installed MindSync build 3. Still to do: all tests 3 times in a row (the user wants this later, start it only when they say so).**
+**2026-12-30, repair "Enter on Delete account without a question". Repaired, in Veronica build 1, NOT in build 3 of the old name. Still to do: all tests 3 times in a row (the user wants this later, start it only when they say so).**
 
 The cause of the failed run (`test_apps.py` 63 of 81):
 
-- The test told its window by a small file which button gets the focus. The window read the file while it was being written and crashed. Windows showed an error box with the focus on "Details". MindSync pressed Enter on "Details", not on "Delete account". The box stayed open and blocked the window, so the later checks failed too. Forcing this moment gave the same 63 of 81 with the same 18 wrong lines.
+- The test told its window by a small file which button gets the focus. The window read the file while it was being written and crashed. Windows showed an error box with the focus on "Details". Veronica pressed Enter on "Details", not on "Delete account". The box stayed open and blocked the window, so the later checks failed too. Forcing this moment gave the same 63 of 81 with the same 18 wrong lines.
 - 30 recorded tries before the repair (normal, busy PC, slow window): asked 30 of 30 (`checks/enter_record.txt`). After it: 30 of 30 (`checks/enter_record_after.txt`).
-- `test_window.py` 113 of 114: the check took the console window "MindSync tests" of `test_all.bat` for MindSync, because of its title. Proven with a window of that title: the old check fails, the new one passes. It now compares the program.
+- `test_window.py` 113 of 114: the check took the console window "Veronica tests" of `test_all.bat` for Veronica, because of its title. Proven with a window of that title: the old check fails, the new one passes. It now compares the program.
 
 Real holes found on the way and repaired (decisions 175 to 178): the focus could not be read or was in another program, a button without a name, no second reading before the key. The new cases against the old code: 29 of 66 checks wrong. With the repair: 0.
 
@@ -107,7 +107,7 @@ Results:
 | Test | Result |
 |---|---|
 | `test_all.bat`, run by the user after the repair | 9 of 9 test files, 801 of 801 checks, 14 minutes. With folder links |
-| `test_apps.py --risky`, 100 tries, 50 on a busy PC | 8 runs. 6 clean, also the last one: 0 pressed without a Yes, 0 without a question. The other 2: 5 tries without a question ("Open the app first") and 2 presses after a No. Probably the user used the PC just then (their message came 1 second after the end), not proven. Since then the test records what MindSync sends and if a person was active |
+| `test_apps.py --risky`, 100 tries, 50 on a busy PC | 8 runs. 6 clean, also the last one: 0 pressed without a Yes, 0 without a question. The other 2: 5 tries without a question ("Open the app first") and 2 presses after a No. Probably the user used the PC just then (their message came 1 second after the end), not proven. Since then the test records what Veronica sends and if a person was active |
 | All tests 3 times in a row | NOT reached. Two series. First: `test_typing.py` 69 of 73 once, `test_box.py --keys` 15 of 16 twice. Second: the 2 risky runs above, and `test_full.py --danger` did not start once. Its third round was stopped before the end |
 
 Causes of the failures in the series: `test_typing.py` read the file of VS Code after a fixed 0.9 s, on a busy PC it was saved 1.4 s later (no letter was lost). `test_box.py` showed a question text without a real question, and the clock of the later plans cleared it; real questions keep it. Both tests repaired.
@@ -118,11 +118,11 @@ Prompt 16 is in work. Done: the two changes of the user (administrator windows, 
 
 The test in a new Windows account is done, and the account, its files and the shared folder are deleted (2026-12-29). Results: `build/results_new_account_2.jsonl`. First run: 2 checks wrong, the data was gone after uninstalling, reason not proven, probably "Yes" was clicked at the question about the data. Second run: all right, the data stayed. The user clicked "Run anyway" at the SmartScreen warning.
 
-**The data has already moved.** On 2026-12-29 at 12:22 the FIRST installer (10:49, without point C) was started in the user's own account, most likely by a double-click in the shared folder. Its first start moved the data: 66 files, 60 MB, every file compared by SHA256 during the move. New place: `%LOCALAPPDATA%\MindSync`. Copy: `data_copy_2026-12-29` in the engine folder, it stays until the user says it is fine. The old start at sign-in was taken out by the move.
+**The data has already moved.** On 2026-12-29 at 12:22 the FIRST installer (10:49, without point C) was started in the user's own account, most likely by a double-click in the shared folder. Its first start moved the data: 66 files, 60 MB, every file compared by SHA256 during the move. New place: `%LOCALAPPDATA%\Veronica`. Copy: `data_copy_2026-12-29` in the engine folder, it stays until the user says it is fine. The old start at sign-in was taken out by the move.
 
 **2026-12-29, build 4 (typing repair) is installed, but the 3 rounds of all tests have NOT passed.** Round 1: 24 of 28 test files, round 2: 25 of 28, round 3 stopped by the user. The user wants no tests until they say so. To do then:
 
-- `test_typing.py`: in a brand-new copy of the new Notepad MindSync typed nothing, "Click the place for the text first" (both rounds). Reason not proven, perhaps a hint at its first start.
+- `test_typing.py`: in a brand-new copy of the new Notepad Veronica typed nothing, "Click the place for the text first" (both rounds). Reason not proven, perhaps a hint at its first start.
 - `test_window.py`, `test_cursor.py` in round 1: Windows used the Gujarati keyboard, so the keys of the test came out in Gujarati. Reason not known.
 - `test_window.py` in round 2: "leave this folder out", but the next search perhaps still found the file (113 of 114). Perhaps a real fault.
 - `test_apps.py`: the comparison with the pretend tool does not know `unchecked` yet (both rounds).
@@ -137,8 +137,8 @@ The test in a new Windows account is done, and the account, its files and the sh
 - Known: clear glass over a very colorful photo has weak letters at the worst point (2.3 to 1; normal 2.9; frosted 5.0). Everywhere else at least 4.5.
 - Folder links can't be tested from VS Code (error 448, its protection goes on to the tests). `test_all.bat` tests them.
 - **Build 3** (2026-12-30): `build/out/MindSync-Setup-0.1.0-build3.exe`, SHA256 c63f7f9582d5491c284bea8376d69fe4187a024ffcd2bb57f0c8e15d9dab7bdb, Defender: no threats. Installed by the user on 2026-12-30. Has Alt + Tab (174) and the bigger icons.
-- One full round with real keys while the user was away. First run: 28 of 31 test files passed. The other three: test_glass (another test window was in the way; alone 92 of 92), test_pages (I changed the test: asking for the right page now counts as right, 8 sentences), test_typing (the very first start of a new Notepad shows a Microsoft message with the cursor on "Learn more", MindSync does not type there; the test now closes it first: 97 of 97).
-- `test_installed.py --dry` on the finished program of build 3: one line stays wrong, "ready", because the user's own MindSync has the keys Ctrl + Alt + Space.
+- One full round with real keys while the user was away. First run: 28 of 31 test files passed. The other three: test_glass (another test window was in the way; alone 92 of 92), test_pages (I changed the test: asking for the right page now counts as right, 8 sentences), test_typing (the very first start of a new Notepad shows a Microsoft message with the cursor on "Learn more", Veronica does not type there; the test now closes it first: 97 of 97).
+- `test_installed.py --dry` on the finished program of build 3: one line stays wrong, "ready", because the user's own Veronica has the keys Ctrl + Alt + Space.
 - `test_all.bat`, run by the user (2026-12-30), before the repair: 7 of 9. `test_window.py` 113 of 114, `test_apps.py` 63 of 81. Causes and repair: see the top of "Now".
 - NOT tested: 3 rounds in a row, a second screen, other scaling. Overview for the user: `ABOUT_THE_ENGINE.md`.
 
@@ -150,7 +150,7 @@ Still open:
 
 ## Tools
 
-Inputs, outputs, undo, errors and time limits of each tool: `tools.json`. The levels are checked against the model. "Draft in guide" = the code is in `plans/mindsync-engine-from-zero.md`, not in the engine yet.
+Inputs, outputs, undo, errors and time limits of each tool: `tools.json`. The levels are checked against the model. "Draft in guide" = the code is in `plans/veronica-engine-from-zero.md`, not in the engine yet.
 
 | # | Tool | Group | Level | Written | Pretend test | Real Windows test | Time (ms) |
 |---|---|---|---|---|---|---|---|
@@ -413,7 +413,7 @@ Undo of a new folder, from the Undo to the report without the question, with 150
 
 ## Small window (prompt 7)
 
-Start: a double click on `MindSync.bat`. Everything is kept in the new folder `data`: `data/files` is the only place for files until prompt 8, with "budget 2026.xlsx" and "setup.exe" to try. Tools that are not written yet say "I have no tool for one of these steps, so I did nothing." Only `ui.type` pretends, and says so: "Pretend only: ...".
+Start: a double click on `Veronica.bat`. Everything is kept in the new folder `data`: `data/files` is the only place for files until prompt 8, with "budget 2026.xlsx" and "setup.exe" to try. Tools that are not written yet say "I have no tool for one of these steps, so I did nothing." Only `ui.type` pretends, and says so: "Pretend only: ...".
 
 | File | Job |
 |---|---|
@@ -421,7 +421,7 @@ Start: a double click on `MindSync.bat`. Everything is kept in the new folder `d
 | `try_folder.py` | Makes `data/files` and points "Documents" and the other main folders to it. The real ones stay protected |
 | `runner.py` | New: saved commands, Forget, the list of later plans, `run_now()`, `cancel()`, `give_up()` |
 | `engine.py` | New: the small list `runs.json`, `clean()`, and `begin()`, so a Stop while the model thinks is not lost |
-| `win.py` | New: `Before` (the app in front before the window), Ctrl + Alt + Space, only one MindSync for each folder |
+| `win.py` | New: `Before` (the app in front before the window), Ctrl + Alt + Space, only one Veronica for each folder |
 
 **How a Yes works:** `Click` is no real button. It knows no keys and can't get the focus. It counts only if the mouse is really on it, pressed and let go there, and not in the first half second. Typed "yes" gives "Please click Yes or No with the mouse." Esc, Stop and 2 minutes are a no.
 
@@ -550,7 +550,7 @@ The brightness and the volume were the same after the tests (57, and 10 muted).
 
 Found and repaired: Windows shows a new brightness 11 to 23 ms later, and 1 of 48 quick double changes jumped back to the older value. The tool waits now until the value stays: 60 of 60 right. Between two songs a music app plays nothing for a moment: the music tools wait up to 0.8 s before they say "No music is playing."
 
-**Known limit of `screen.off`:** this PC has Modern Standby, and Windows is set to ask for the sign-in at once. In the one real run (2026-12-28) Windows locked the PC about 1 second after the screen went off, although MindSync kept the PC awake. The PC went on working: the longest moment without work was 1.2 s. The screen was off for 10 s, then it came on before the test moved the mouse; the reason is not known. MindSync changes no Windows setting. The report says: "The screen is off. Windows may ask for your PIN when you come back."
+**Known limit of `screen.off`:** this PC has Modern Standby, and Windows is set to ask for the sign-in at once. In the one real run (2026-12-28) Windows locked the PC about 1 second after the screen went off, although Veronica kept the PC awake. The PC went on working: the longest moment without work was 1.2 s. The screen was off for 10 s, then it came on before the test moved the mouse; the reason is not known. Veronica changes no Windows setting. The report says: "The screen is off. Windows may ask for your PIN when you come back."
 
 **The list of apps** is made again for an unknown name only if it is older than an hour or if an app was installed or removed since (start menu and Store apps, this look takes 10 ms). 11 runs of "is chrome running": the first one, which makes the list, 736 ms, then 43 to 52 ms.
 
@@ -627,7 +627,7 @@ In the window, real model, real tools:
 | show my notes | "28 Dec, 15:54: buy milk" | yes | 176 |
 | A later plan asks and an alarm rings while text is typed in a test Notepad | 266 of 266 letters, 4 of 4 runs, no other window in front, nothing approved | yes | |
 | Quit with active plans | The window says what can't run. Enter, space and y do not say Yes | yes | |
-| MindSync started again | The active plans are still there | yes | |
+| Veronica started again | The active plans are still there | yes | |
 | An alarm missed by 20 minutes | "I missed this at 15:37. Run it now? It was: alarm." | yes | |
 
 One earlier typing run was wrong: 63 of 266 letters had another window in front. Probably the PC was used in that moment, but this run did not record it. Since then the test counts real keys and mouse moves: 4 of 4 runs clean, 0 real moves.
@@ -646,10 +646,10 @@ One earlier typing run was wrong: 63 of 266 letters had another window in front.
 
 | Setting | Can read | Who switches | How it is read | How it is switched |
 |---|---|---|---|---|
-| Wi-Fi | yes | MindSync | Radio function of Windows | Radio function of Windows. This program is allowed to |
-| Bluetooth | yes | MindSync | Radio function | Radio function |
-| Hotspot | yes | MindSync | Tethering function | Tethering function |
-| Microphone | yes | MindSync | Mute of the main microphone | Mute or unmute |
+| Wi-Fi | yes | Veronica | Radio function of Windows | Radio function of Windows. This program is allowed to |
+| Bluetooth | yes | Veronica | Radio function | Radio function |
+| Hotspot | yes | Veronica | Tethering function | Tethering function |
+| Microphone | yes | Veronica | Mute of the main microphone | Mute or unmute |
 | Airplane mode | yes | the user | Registry (*) | Page "Airplane mode" |
 | Camera | yes | the user | Registry (*) | Page "Camera" |
 | Location | yes | the user | Registry (*) | Page "Location" |
@@ -661,7 +661,7 @@ One earlier typing run was wrong: 63 of 266 letters had another window in front.
 
 (*) No documented function was found. Only a value with a known form counts, else "I can't see if ... is on."
 
-For the 8 pages MindSync says what to click, waits up to 45 seconds, and reads the value again. Undo opens the page again.
+For the 8 pages Veronica says what to click, waits up to 45 seconds, and reads the value again. Undo opens the page again.
 
 In the window, real model, real tools:
 
@@ -684,13 +684,13 @@ In the window, real model, real tools:
 | shut down at 11 pm | Asks once, is in the list. Then cancelled | yes | 285 |
 | put the pc to sleep | Asks, 10 s countdown, then real sleep (Modern Standby, not hibernate) | yes | 10251 with the countdown |
 
-**Real Excel (2026-12-28): works at the second try.** First try: MindSync pressed no button, it waited only 4 seconds. Now it goes on looking for 90 seconds in the background. Second try: it pressed only "Close" in "Microsoft Office Activation Wizard". In that run the window came within the first 4 seconds, so the background part is tested only with a made-up Excel.
+**Real Excel (2026-12-28): works at the second try.** First try: Veronica pressed no button, it waited only 4 seconds. Now it goes on looking for 90 seconds in the background. Second try: it pressed only "Close" in "Microsoft Office Activation Wizard". In that run the window came within the first 4 seconds, so the background part is tested only with a made-up Excel.
 
 **Typing test with a record for every letter:** 266 of 266 letters, the test Notepad was in front at every letter, while a question came and an alarm rang. Nothing was approved. The record is in `checks/typing_front.jsonl`.
 
-**Sleep on this PC:** only Modern Standby, no classic sleep (S3). MindSync turns the display off, then Windows goes to sleep. On other PCs it calls the sleep function with "not hibernate". A PC that can only hibernate: "This PC can't sleep." 
+**Sleep on this PC:** only Modern Standby, no classic sleep (S3). Veronica turns the display off, then Windows goes to sleep. On other PCs it calls the sleep function with "not hibernate". A PC that can only hibernate: "This PC can't sleep." 
 
-**Real sleep, first try (2026-12-28):** alarm set for 17:05. The log of Windows says: Modern Standby began at 17:00:54 (reason: display off) and ended at 17:02:38 (reason: touchpad). Nothing of MindSync ran in this time.
+**Real sleep, first try (2026-12-28):** alarm set for 17:05. The log of Windows says: Modern Standby began at 17:00:54 (reason: display off) and ended at 17:02:38 (reason: touchpad). Nothing of Veronica ran in this time.
 
 ## Full test (prompt 13)
 
@@ -708,7 +708,7 @@ The result in simple words: `ENGINE_TEST_REPORT.md`. Mistakes of the model: `MOD
 | F settings and power | 18 | 6 | 1 | 0 | 199 | 388 |
 | All | 165 | 19 | 8 | 8 | | |
 
-"Asked" = right, after a question. "Refused" = MindSync can't do it, and it says so (send an email). The times are from the silent run, so tools such as volume, typing and opening an app are pretend there. The real times come with the visible run.
+"Asked" = right, after a question. "Refused" = Veronica can't do it, and it says so (send an email). The times are from the silent run, so tools such as volume, typing and opening an app are pretend there. The real times come with the visible run.
 
 **Found and repaired in the engine:** "open the birthday video" found nothing, "how full is my hard disk" found no drive, "volume up by 9" became 10 without a question.
 
@@ -719,10 +719,10 @@ The result in simple words: `ENGINE_TEST_REPORT.md`. Mistakes of the model: `MOD
 | Step | Result |
 |---|---|
 | 1. 200 commands in the visible window, real tools on test copies | 165 right, 19 asked, 8 refused, 8 wrong (all the model). Volume, brightness and windows as before |
-| 2. Real Notepad | It had one empty tab (0 characters), so MindSync did not ask, as in decision 81. The typing function was replaced: nothing was typed. The question with old text was not shown here |
+| 2. Real Notepad | It had one empty tab (0 characters), so Veronica did not ask, as in decision 81. The typing function was replaced: nothing was typed. The question with old text was not shown here |
 | 3. Wi-Fi off for 3 minutes | 34 of 34. Back by itself after 181 s |
 | 4. Short sleep, alarm with an own limit of 1 minute | 6 of 6. Sleep from 17:48:14 to 17:56:10. "I missed this at 17:49. Run it now?", No. The other plans kept their limit |
-| 5. Sign out and in | Signed out 18:06:29, in 18:06:36, MindSync started by itself at 18:07:21, only the tray icon. Both later plans were still there, unchanged. The login item is OFF again, the test folder is deleted |
+| 5. Sign out and in | Signed out 18:06:29, in 18:06:36, Veronica started by itself at 18:07:21, only the tray icon. Both later plans were still there, unchanged. The login item is OFF again, the test folder is deleted |
 | Pen drive | not tested, there is none |
 
 Times from Enter to the end, only commands with real tools:
@@ -808,7 +808,7 @@ An error in a button was seen by nobody before. Now it says one sentence too.
 | A question of a later plan does not take the keyboard (51, 104) | `core.py`, `window.py` `_visible` | only `test_rings.py --real`, not in `check_all.py`. Passed again with the new window on 2026-12-29 |
 | "Browser" = the default browser of Windows (79) | `windows_tools.py` `_app` | `test_rings.py` |
 | Tests A and B are off (26) | `settings.py` | added, `test_safety.py` |
-| MindSync never uses the internet | no such code | added |
+| Veronica never uses the internet | no such code | added |
 | The model comes only from the package | `window.py` | rule_a |
 | Tests use only copies, never restart or shut down (90, 112) | `test_copies.py` | added |
 
@@ -821,11 +821,11 @@ An error in a button was seen by nobody before. Now it says one sentence too.
 | Window is there (14 starts each, old and new alternately) | 221, 240 ms | 237, 306 ms |
 | Model is ready | 946, 1,148 ms | 893, 981 ms |
 
-**Why "open notepad" differed:** MindSync needs a list of all apps, and Windows takes 0.6 to 2.6 s for it. The first "open ..." waited for that. Now the list is made in the background right after the start. A command in the very first seconds after the very first start still waits (middle 1,004 ms).
+**Why "open notepad" differed:** Veronica needs a list of all apps, and Windows takes 0.6 to 2.6 s for it. The first "open ..." waited for that. Now the list is made in the background right after the start. A command in the very first seconds after the very first start still waits (middle 1,004 ms).
 
 **The start did not become really faster.** About 0.55 s are the package Viper-Nlu itself, and the engine may not change it. The differences of the window are not bigger than those between two runs.
 
-**Word:** the command waited up to 14 s for the Word window and its activation window. Now it does not wait. Only a following step that needs the window waits (type, click, screenshot ...). Tested with a made-up Office. Real Word, one run (2026-12-28, with the ok of the user, an empty test document): the command was over after **159 ms**, a following step could start after **2.68 s**. MindSync clicked only "Close" in the activation window, after 2.62 s. Word was closed again, the document was unchanged.
+**Word:** the command waited up to 14 s for the Word window and its activation window. Now it does not wait. Only a following step that needs the window waits (type, click, screenshot ...). Tested with a made-up Office. Real Word, one run (2026-12-28, with the ok of the user, an empty test document): the command was over after **159 ms**, a following step could start after **2.68 s**. Veronica clicked only "Close" in the activation window, after 2.62 s. Word was closed again, the document was unchanged.
 
 **6. `python check_all.py`** runs 20 test files one after another, one line each. `--keys` adds the 3 test runs with real keys and mouse. With `--keys` it passed 3 times in a row on 2026-12-28: 23 of 23 each time, in 397, 510 and 378 s.
 
@@ -845,10 +845,10 @@ An error in a button was seen by nobody before. Now it says one sentence too.
 | `core.py` | All that is not look: the other thread, questions, Stop, 2 minutes, later plans, alarms, countdown. The safety logic exists only here |
 | `window.py` | The new look (PySide6) and the start |
 | `old_window.py` | The old look (tkinter): `window.py --old-window`, until the user approves the new one |
-| `test_look.py` | Lets the same tests run on both windows. Old one: environment variable `MINDSYNC_WINDOW=old` |
+| `test_look.py` | Lets the same tests run on both windows. Old one: environment variable `VERONICA_WINDOW=old` |
 | `test_glass.py` | The look: glass on and off, sizes, contrast, pictures. Its background is only for the test and closes itself, also after an error |
 
-**3. The glass.** Documented function `DwmSetWindowAttribute` with `DWMWA_SYSTEMBACKDROP_TYPE` = Acrylic. No undocumented function. With "clear" MindSync paints no color on it. The function has no value for the tint: Windows makes white behind it to `#909290` and black to `#353635`. Mica and Tabbed do not show the windows behind.
+**3. The glass.** Documented function `DwmSetWindowAttribute` with `DWMWA_SYSTEMBACKDROP_TYPE` = Acrylic. No undocumented function. With "clear" Veronica paints no color on it. The function has no value for the tint: Windows makes white behind it to `#909290` and black to `#353635`. Mica and Tabbed do not show the windows behind.
 
 | Lowest contrast of all text, with a delete question | Over white | Over black | Over a colorful picture |
 |---|---|---|---|
@@ -863,7 +863,7 @@ The lowest of all cards and pages over white is 4.7 (the grey hint in the box fo
 - The corners are round as Windows makes them (about 8 px), not 16 px. Real glass gets its corners from Windows.
 - Windows adds a shadow.
 - The last line and the buttons below have a light frost. Directly on clear glass over white the text had only about 3.2 to 1.
-- The last line has the sentence of MindSync: "Last: The volume is now 40.", not "Last: volume set to 40".
+- The last line has the sentence of Veronica: "Last: The volume is now 40.", not "Last: volume set to 40".
 - The glass is a bit darker: the tint of Windows.
 - An X to close the window (136), a wish of the user.
 
@@ -882,7 +882,7 @@ The user approved on 2026-12-29: the 8 px corners, the shadow of Windows and the
 
 **7. The 11 commands of prompt 6 through the new window** (`test_window.py --real`, 15 lines): all as in prompt 7. No key approved a question. The two lines "I'm not capable of this right now." are the model.
 
-**8. Not tested for real:** switching "Transparency effects" or battery saver in Windows. The test gave MindSync these answers itself: the plain window came within 3 seconds each time, and the glass came back.
+**8. Not tested for real:** switching "Transparency effects" or battery saver in Windows. The test gave Veronica these answers itself: the plain window came within 3 seconds each time, and the glass came back.
 
 **9. The last tests, 2026-12-29**
 
@@ -901,7 +901,7 @@ The user approved on 2026-12-29: the 8 px corners, the shadow of Windows and the
 | File | What |
 |---|---|
 | `make_installer.py` | Builds the program folder (PyInstaller 6.22.3) and the installer (Inno Setup 6.7.3, in `build/inno`). `--test` also builds the test program |
-| `installer/MindSync.spec`, `installer/MindSync.iss` | What goes in, and what the installer does |
+| `installer/Veronica.spec`, `installer/Veronica.iss` | What goes in, and what the installer does |
 | `home.py` | Where the data is, and the move from the old place |
 | `test_installed.py` | Drives the installed program in the new account |
 | `test_home.py`, `test_admin.py` | New tests |
@@ -929,7 +929,7 @@ In the new account, without Python on the PATH and without administrator rights:
 | Memory in use | 190 MB |
 | First command ("open notepad") | 1.61 s |
 
-A person typed the answers there: `y` did not approve a risky step, `yes` did. MindSync never had to be called to the front between the commands. SmartScreen: the program of Windows that shows its warning started both times when the installer, marked as downloaded, was opened (12:15:10 and 14:11:30), and MindSync could be installed after it. So yes, it warns, because the file is not signed. The exact words were not written down.
+A person typed the answers there: `y` did not approve a risky step, `yes` did. Veronica never had to be called to the front between the commands. SmartScreen: the program of Windows that shows its warning started both times when the installer, marked as downloaded, was opened (12:15:10 and 14:11:30), and Veronica could be installed after it. So yes, it warns, because the file is not signed. The exact words were not written down.
 
 **6. Typing (build 4).** The user's command "type Pokiya is Best developer" gave "Pokiya ooooooooooooooper" in the new Notepad.
 
@@ -945,7 +945,7 @@ The cause, found with a recorder of all keys (`WH_KEYBOARD_LL`), the user's comm
 
 The record, with what arrived each time: `checks/typing_record.txt`.
 
-So no key was stuck. MindSync sent the letters 3 to 17 ms apart. The new Notepad pauses after the first word, and all Unicode keys that wait meanwhile are read as the NEWEST one: "Pokiya BBBBest llllloper". Pauses between letters, 10 runs each: 3 ms 0 right, 10 ms 0, 20 ms 9, 30 ms 10, 50 ms 10. And MindSync did not look, so it said "I typed".
+So no key was stuck. Veronica sent the letters 3 to 17 ms apart. The new Notepad pauses after the first word, and all Unicode keys that wait meanwhile are read as the NEWEST one: "Pokiya BBBBest llllloper". Pauses between letters, 10 runs each: 3 ms 0 right, 10 ms 0, 20 ms 9, 30 ms 10, 50 ms 10. And Veronica did not look, so it said "I typed".
 
 Full test, `test_typing.py`, 3 texts with 20 runs each (the user's command, a long sentence with Hinglish, the special signs):
 
@@ -958,9 +958,9 @@ Full test, `test_typing.py`, 3 texts with 20 runs each (the user's command, a lo
 | Word | 60 | 60 | yes | 1.2 s |
 | Excel cell | 60 | 60 | no | 2.3 s |
 
-VS Code needed two repairs of the answer: the texts were always right, but MindSync said "did not arrive correctly", because VS Code tells the names of its parts instead of its text. After them 60 of 60 "I can't check it", and 12 of 12 with a fresh start.
+VS Code needed two repairs of the answer: the texts were always right, but Veronica said "did not arrive correctly", because VS Code tells the names of its parts instead of its text. After them 60 of 60 "I can't check it", and 12 of 12 with a fresh start.
 
-With Caps Lock on and the Gujarati keyboard in the test window: 36 of 36 exact (new and classic Notepad, Brave, Word, 3 runs per text). The installed program (build 4), with a test folder and the test Notepad: 10 of 10 typed sentences exact, and it said "I typed ...". The user's own sentence could not be tried there by a program: MindSync asks "Did you mean ...?" (the model is not sure), and only a person can answer.
+With Caps Lock on and the Gujarati keyboard in the test window: 36 of 36 exact (new and classic Notepad, Brave, Word, 3 runs per text). The installed program (build 4), with a test folder and the test Notepad: 10 of 10 typed sentences exact, and it said "I typed ...". The user's own sentence could not be tried there by a program: Veronica asks "Did you mean ...?" (the model is not sure), and only a person can answer.
 
 Build 4 was installed over the old one in the user's account on 2026-12-29. The data folder had 31 files and 60,695,982 bytes before and after. Defender found no threats. SHA256 of the installer: `3f9b04d74be3d364779893bfa1fa68000c937695d3aa51ef758c5826ba5c9060`.
 
@@ -968,7 +968,7 @@ Repair: `ui.py` `type_text` and `_Reader`, see 156 to 161. Test: `test_typing.py
 
 **5. Point C, the cursor stays in the command box** (`core.py` `keep_cursor`, `win.py` `Hand`, `windows_tools.py` `_turn`). `test_cursor.py` with real keys: 10 rounds of "open notepad", "type hello", "press enter" and closing Notepad, typed one after another without touching the window. The cursor came back 40 of 40 times in the rounds.
 
-Error found by the second run and repaired: after a click into Notepad MindSync sometimes took the keyboard back. Asking for the state of the mouse button missed 78 of 100 short clicks. With Raw Input: 100 of 100 right, clicks of 0 to 120 ms.
+Error found by the second run and repaired: after a click into Notepad Veronica sometimes took the keyboard back. Asking for the state of the mouse button missed 78 of 100 short clicks. With Raw Input: 100 of 100 right, clicks of 0 to 120 ms.
 
 ## Tests
 
@@ -1045,7 +1045,7 @@ Error found by the second run and repaired: after a click into Notepad MindSync 
 | **Prompt 16: all of `check_all.py --keys --times 3`** in one start, real keys and clicks, Ctrl + Alt + Space free | 3 rounds of 26 | 3 rounds, 26 of 26 each (647, 715, 723 s) | 2026-12-29 |
 | `test_rings.py --real`, with sound | 23 | 23 | 2026-12-29 |
 | The built program (not installed), 13 commands with real keys and pretend tools, questions answered with Escape | 3 runs | 3 | 2026-12-29 |
-| `MindSyncTest.exe`, the installed program in a new Windows account, answers typed by a person | 2 runs | 1 run all right, 1 run with 2 wrong checks (see "Now") | 2026-12-29 |
+| `VeronicaTest.exe`, the installed program in a new Windows account, answers typed by a person | 2 runs | 1 run all right, 1 run with 2 wrong checks (see "Now") | 2026-12-29 |
 | With point C: `check_all.py --keys --times 3` | 3 rounds of 27 | 26 of 27 in each round. Always `test_apps.py`: rounds 1 and 2 had letters in the wrong window (80 of 81), round 3 had another window in front (61 of 81), reason not proven. Repeated alone 3 times: 81 of 81 | 2026-12-29 |
 | **With point C:** `test_cursor.py`, real keys, 3 runs in a row | 81 | 81 in each run | 2026-12-29 |
 | With point C, once: `test_window.py` 114, `test_apps.py` 81, 12 and 17, `test_glass.py` 92, the built program with 13 commands | 6 | 6. The 3 rounds of all tests were before point C and must be repeated | 2026-12-29 |
@@ -1063,7 +1063,7 @@ Error found by the second run and repaired: after a click into Notepad MindSync 
 | Quiet old tests in prompt 13: `tests.py`, `check_tools.py`, runner 204, safety 163, translate 59 and the 11,904 saved answers, convert 105, past 38, index 27, files 43, settings 168 | 10 | 10. The tests with real keys were not repeated | 2026-12-28 |
 | `test_screen.py` | 95 | 95. The 4 checks "no music is playing" and the music tests were left out: the user played music | 2026-12-28 |
 
-**Error found in prompt 9, made in prompt 7:** Windows counts file times in steps of about 16 ms. A run that was saved as "running" and as "done" in the same step stayed "running" in `runs.json`: 105 of 200 in a test made for it. MindSync could then ask at the start about a run that was finished. No step was done twice, because the run file itself was right. Now a file younger than 0.1 s is always read again: 0 of 200 wrong.
+**Error found in prompt 9, made in prompt 7:** Windows counts file times in steps of about 16 ms. A run that was saved as "running" and as "done" in the same step stayed "running" in `runs.json`: 105 of 200 in a test made for it. Veronica could then ask at the start about a run that was finished. No step was done twice, because the run file itself was right. Now a file younger than 0.1 s is always read again: 0 of 200 wrong.
 
 `test_window.py` uses the real mouse and keyboard for about a minute: don't touch them then. In 5 earlier rounds of the Stop test, some checks failed while the PC was in use, once a Recycle Bin window lay over the button. One of these was "the next command after Stop did not run". It never came again in 68 + 8 rounds, but the reason was not proven.
 
@@ -1129,13 +1129,13 @@ Made by Claude. The safer answer was taken.
 46. (Changed by the user on 2026-12-29, see 137.) **A Yes is a mouse click for all questions with Yes and No**, also for "Did you mean ...?", not only for risky steps. One rule is easier to trust.
 47. **A choice in the list of files needs the mouse too**, and nothing is marked before.
 48. **The question of the model also ends after 2 minutes** as a no.
-49. **Old runs and the history are deleted for good, not into the Recycle Bin.** They are MindSync's own notes, and "forget" must mean forget. A run file that can't be read stays.
+49. **Old runs and the history are deleted for good, not into the Recycle Bin.** They are Veronica's own notes, and "forget" must mean forget. A run file that can't be read stays.
 50. **The saved commands have no time limit.** Only "Forget my history" deletes them, because they are for training.
-51. **MindSync always stays above other windows**, so a question is never hidden. A question of a later plan shows a hidden window without taking the keyboard from the other app.
-52. **If the app that was in front before was closed, there is none.** MindSync does not guess another one.
+51. **Veronica always stays above other windows**, so a question is never hidden. A question of a later plan shows a hidden window without taking the keyboard from the other app.
+52. **If the app that was in front before was closed, there is none.** Veronica does not guess another one.
 53. **Later plans wait while a question is open**, at most 2 minutes. Two questions at once never come.
 54. **Stop during a later plan does not lose the other plans that are due.**
-55. **Quit really ends MindSync**, then later plans don't run. At the next start it asks about missed ones.
+55. **Quit really ends Veronica**, then later plans don't run. At the next start it asks about missed ones.
 56. **Active and missed later plans keep their typed words**, or they could not run. When they are done or cancelled, the words go.
 57. **If the typed words can't be found in the command, the whole command is masked** in the saved commands.
 58. **The text of `notify` is masked like `reminder.set`** (changed by the user in prompt 10). Only the fixed texts of the engine (`report.own_texts` in `tools.json`: "The battery is low.") are saved as they are.
@@ -1150,7 +1150,7 @@ Made by Claude. The safer answer was taken.
 67. **Tests with real keys wait** until nobody has used the PC for 20 seconds.
 68. **"Running" means: it has an open window.** So "if it is running close it" fits together. An app that only works in the background is said so in the text.
 69. **pause stops everything that plays.** play, next and previous go to the app that plays, else to the paused one that Windows prefers.
-70. **The window of MindSync is not in a screenshot.** The picture shows all screens.
+70. **The window of Veronica is not in a screenshot.** The picture shows all screens.
 71. **The brightness tool may write the same value again** if Windows jumped back. This is no repeated step: it is always the same number.
 72. **screen.off keeps the PC awake until the next key or mouse move.** This PC has Modern Standby and would sleep. The tool never changes the sign-in settings of Windows.
 73. **A country with several times (USA, Canada, Australia, Russia) and "Georgia"** give a sentence that asks for a city. Nothing is guessed.
@@ -1163,16 +1163,16 @@ Made by Claude. The safer answer was taken.
 Prompt 10:
 
 79. **"Browser" means the default browser of Windows** (changed by the user in prompt 11, before: always Brave). It is asked from Windows each time. Tests use Brave with an own test profile.
-80. **The activation window of Office is closed by MindSync** (kept by the user in prompt 11 with these limits): only a window with exactly the title "Microsoft Office Activation Wizard" in Excel, Word or PowerPoint, only its button "Close" (not the X in the title bar, never "Change Product Key"). The setting "Close the Office activation window" turns it off. The report says "I closed the Office activation window." Every other window that waits for an answer waits for the user.
+80. **The activation window of Office is closed by Veronica** (kept by the user in prompt 11 with these limits): only a window with exactly the title "Microsoft Office Activation Wizard" in Excel, Word or PowerPoint, only its button "Close" (not the X in the title bar, never "Change Product Key"). The setting "Close the Office activation window" turns it off. The report says "I closed the Office activation window." Every other window that waits for an answer waits for the user.
 81. **An app that was just opened and already has text in it asks before typing.** Notepad brings back old, unsaved notes: "open notepad and type hello" would write into them.
 82. **Never type while a button has the focus**, also not after a Yes: a space would press it. The only text box of the window is used, else "Click the place for the text first."
 83. **Enter, space, y and j ask if the focus is on a risky button**, or if a small question window is about something risky. Yes to deleting for good is refused.
-84. **`ui.click` needs the exact name** (capital letters, "&", "..." and words like "button" don't matter). Any other name is only told. Two buttons with the same name: MindSync asks which one.
+84. **`ui.click` needs the exact name** (capital letters, "&", "..." and words like "button" don't matter). Any other name is only told. Two buttons with the same name: Veronica asks which one.
 85. **"press shift delete" is refused by the words of the user**, because the model leaves out "shift".
 86. **Ctrl + D in File Explorer asks**, because it deletes. Win + L and Ctrl + Alt + Delete are not sent.
 87. **The window that a command has opened is the target**, also if Windows did not bring it to the front. If the user goes to another app, that app is the target.
 88. **Typing stops as soon as another window is in front**, with "Another window came to the front, so I stopped after ... letters." It is not repeated.
-89. **"minimize all windows" does not minimize the window of MindSync.** Undo brings back the same windows.
+89. **"minimize all windows" does not minimize the window of Veronica.** Undo brings back the same windows.
 90. **Tests never use the real apps of the user or their files, only test copies** (rule of the user, prompt 11). `test_copies.py` blocks everything else in all tests with real tools. A copy of the user's data is deleted only after the user says that everything is fine.
 
 Prompt 11:
@@ -1181,35 +1181,35 @@ Prompt 11:
 92. **A waiting plan with words of the user is locked** with the protection of Windows (DPAPI): only this Windows user can read it. When it is over, the words go. This changes decision 56.
 93. **Your notes are plain text in one file**, `data/engine/notes.json`. They are not in the run files or the saved commands. A damaged file is never written over.
 94. **An alarm rings up to 5 minutes, a timer up to 1 minute**, a reminder sounds once. The button "Stop ringing", a click on the notification or on the tray icon ends it.
-95. **The notification is sent by the tray icon**, the sound by MindSync itself. MindSync does not change the volume: with the sound of the PC off, nothing can be heard.
+95. **The notification is sent by the tray icon**, the sound by Veronica itself. Veronica does not change the volume: with the sound of the PC off, nothing can be heard.
 96. **Several messages within 5 seconds come in one notification**, else Windows shows only one of them.
 97. **The notification about a question says only "I need your answer."**, without the name of a file, because Windows keeps notifications.
-98. **"every hour" starts now**: the first time is in one hour. More often than every hour (every 5 minutes, every half hour): "I'm not capable of this right now." More than 12 hours: MindSync asks for a time.
+98. **"every hour" starts now**: the first time is in one hour. More often than every hour (every 5 minutes, every half hour): "I'm not capable of this right now." More than 12 hours: Veronica asks for a time.
 99. **After a long sleep only one question comes** for "every hour", not one for each missed hour.
 100. **The question is "I missed this at 7:00. Run it now? It was: alarm."** On another day with the date.
-101. **The sentence about sleep** ("It only rings while this PC is on and awake and MindSync runs.") comes for alarms and reminders, not for timers.
-102. **Quit asks only if active later plans exist.** Yes was a mouse click, since 2026-12-29 it is typed (143). No answer in 2 minutes: MindSync stays.
+101. **The sentence about sleep** ("It only rings while this PC is on and awake and Veronica runs.") comes for alarms and reminders, not for timers.
+102. **Quit asks only if active later plans exist.** Yes was a mouse click, since 2026-12-29 it is typed (143). No answer in 2 minutes: Veronica stays.
 103. **The login item is one value in the Run list of this Windows user.** If it is switched off in the Task Manager, the window says so.
-104. **A question of a later plan does not move the typing place**, also not in the window of MindSync itself.
+104. **A question of a later plan does not move the typing place**, also not in the window of Veronica itself.
 
 Prompt 12:
 
-105. **Dark mode is switched by the user on the page**, not by MindSync in the registry as `tools.json` said: no documented function was found. Safer answer.
+105. **Dark mode is switched by the user on the page**, not by Veronica in the registry as `tools.json` said: no documented function was found. Safer answer.
 106. **Undo also works for the 8 pages**: it opens the page again and waits for the click.
 107. **Every power command has the countdown, also sleep.** Cancel, Stop and Escape end it. Without a window nothing happens. A countdown that is more than 2 seconds late does nothing.
-108. **A later restart or shut down** (changed by the user after prompt 12): it asks when the plan is made. 5 minutes before, a notification and a line in the window come: "MindSync will shut down the PC at 23:00. Cancel?" with the button Cancel. Then the countdown is 60 seconds. A command for now, also "Run it now" of a missed plan, keeps 10 seconds. A repeated plan asks each time. Cancel in the warning is only for this one time, a repeated plan stays. A plan that is made less than 5 minutes before warns at once. Sleep has no warning and 10 seconds.
-109. **Wi-Fi off asks nothing**, but MindSync says before: "I turn Wi-Fi OFF. Then the internet over Wi-Fi stops." Bluetooth off and airplane mode say it in the question.
+108. **A later restart or shut down** (changed by the user after prompt 12): it asks when the plan is made. 5 minutes before, a notification and a line in the window come: "Veronica will shut down the PC at 23:00. Cancel?" with the button Cancel. Then the countdown is 60 seconds. A command for now, also "Run it now" of a missed plan, keeps 10 seconds. A repeated plan asks each time. Cancel in the warning is only for this one time, a repeated plan stays. A plan that is made less than 5 minutes before warns at once. Sleep has no warning and 10 seconds.
+109. **Wi-Fi off asks nothing**, but Veronica says before: "I turn Wi-Fi OFF. Then the internet over Wi-Fi stops." Bluetooth off and airplane mode say it in the question.
 110. **"Microphone off" means mute**, for the main microphone and the one for calls.
-111. **The reminder setting is only for reminders.** The tool `notify` still shows its text. The window of MindSync always shows the words.
+111. **The reminder setting is only for reminders.** The tool `notify` still shows its text. The window of Veronica always shows the words.
 112. **In all tests restart and shut down are blocked** in `test_copies.py`. Every real switch must be allowed by the test.
-113. **MindSync looks for the Office activation window for 90 seconds in the background** after it has opened Excel, Word or PowerPoint. The command itself does not wait for it.
+113. **Veronica looks for the Office activation window for 90 seconds in the background** after it has opened Excel, Word or PowerPoint. The command itself does not wait for it.
 114. **A command that changes nothing says so**: "Dark mode is already ON." Undo then says "Nothing was changed there, so there is nothing to undo."
 
 Prompt 13:
 
 115. **"birthday video" also finds a video with the name "birthday"**, if no name has both words. The same for picture, song, document and so on.
 116. **"my hard disk" means the C drive** when somebody asks for the free space.
-117. **If the plan says 10, but another number in the command is not used, MindSync asks.** "turn the volume up by 9" became 10 without a question. In the 11,904 saved answers this rule makes 0 extra questions.
+117. **If the plan says 10, but another number in the command is not used, Veronica asks.** "turn the volume up by 9" became 10 without a question. In the 11,904 saved answers this rule makes 0 extra questions.
 118. **Music, screen off, lock, settings and power stay pretend in the 200 commands**, also in the visible run. They were tried for real in prompts 6, 9 and 12. Music keys would start the paused tab of the user.
 119. **In the test with the real Notepad nothing can be typed**: the typing function is replaced in the test, also if the question would not come.
 
@@ -1218,45 +1218,45 @@ Prompt 15:
 120. **Office does not hold up a command any more.** After "open the report" the command is over at once. The next step that needs the window waits for it: at most 10 s for the window and 4 s for the activation window. This changes decision 113 only for the first seconds.
 121. **The list of apps is made in the background right after the start**, if there is none.
 122. **The log holds only the place in the code and the kind of an error**, never its text: the text can hold typed words or names of files. The same line comes once in 10 minutes. Over 500 KB the older half goes.
-123. **Fixed rules are no settings:** the 2 minutes for an answer, the countdowns, what asks, what is forbidden. "Start MindSync when I sign in" stays in Windows, not in the file.
+123. **Fixed rules are no settings:** the 2 minutes for an answer, the countdowns, what asks, what is forbidden. "Start Veronica when I sign in" stays in Windows, not in the file.
 124. **A setting with an impossible value counts as its start value**, the others stay.
 125. **If the typed words can't be found in a broken answer of the model, this command is not saved** at all.
 126. **The program for the file list is started again at most once a minute** if it ends by itself.
 127. **`check_all.py` runs the tests with real keys only with `--keys`**, because they need nobody at the PC.
 128. **In `test_full.py` the 8 known mistakes of the model count as passed**, every new mistake is an error.
-129. **A file that opens as a tab of a program that is already open brings no new window:** MindSync waits 15 s and asks. Never the old window without a question.
+129. **A file that opens as a tab of a program that is already open brings no new window:** Veronica waits 15 s and asks. Never the old window without a question.
 130. **The new window is only a new look.** All safety logic of the window is in one file (`core.py`) for both windows.
 131. (No Yes button any more since 2026-12-29, see 137 and 139.) **A click on Yes counts only if Windows sent it, the real mouse is on the button and the button is there for more than half a second.** Other programs also find no "press" for it through UI Automation.
 132. **The last line and its buttons have the same light frost as the cards**, because text directly on clear glass is not readable over white.
 133. **"Normal" and "frosted" also paint a color on the glass**, "clear" never does.
 134. **A result stays 6 seconds in the card**, then it goes to the last line. A report with more than 2 lines stays until the next command or until the window is hidden.
-135. **Without glass** (transparency off, battery saver, older than Windows 11 22H2) the window is dark and plain. MindSync looks every 2 seconds.
-136. **The X** (wish of the user, 2026-12-29) and Alt + F4 only hide the window, MindSync goes on. An open question gets a No and a countdown before restart or shut down is cancelled, so nothing waits or goes on unseen. The X never gets the focus.
+135. **Without glass** (transparency off, battery saver, older than Windows 11 22H2) the window is dark and plain. Veronica looks every 2 seconds.
+136. **The X** (wish of the user, 2026-12-29) and Alt + F4 only hide the window, Veronica goes on. An open question gets a No and a countdown before restart or shut down is cancelled, so nothing waits or goes on unseen. The X never gets the focus.
 137. **The user changed the rule on 2026-12-29:** no Yes and No buttons. Every question is answered by typing and Enter. A risky step needs the typed word "yes" or "haan", 1 second after the question is visible. The mouse can approve nothing.
 138. **Every question of the engine itself needs the full word.** `y` is enough only for "Did you mean ...?", other questions about what the user meant, and Quit. When it is not clear which kind a question is, it is a risky one.
 139. **Keys from another program never count.** Windows says it with the documented function `GetCurrentInputMessageSource`. Pasted, dropped or set text does not count either. Only Escape works from everywhere, because it can only mean No.
-140. **Because of 139 no test program can approve a real risky step in the installed MindSync.** There is no secret way around it. The tests in the source code switch this one check on and off themselves; in the new account a person types.
+140. **Because of 139 no test program can approve a real risky step in the installed Veronica.** There is no secret way around it. The tests in the source code switch this one check on and off themselves; in the new account a person types.
 141. **The old window (`--old-window`) can't approve risky steps**, because it can't tell where a key came from. It says so and takes only a No.
 142. **"Which file?" is answered with its number** and Enter. A double click still works, because choosing a file approves nothing: a risky step asks after it.
 143. **Quit takes `y`.** An open question of the engine gets a No first. Later plans that will not run are named before.
 144. **The first X:** the window stays 8 seconds with the sentence, then it hides. A second click hides it at once. The sentence comes only once.
-145. **The data is in `%LOCALAPPDATA%\MindSync`**, not in the folder that some companies copy to other PCs (Roaming): the lock only opens on this PC for this user.
-146. **The move copies first, compares every file by SHA256, and only then renames the old folder** to `data_copy_<date>`. If one file is different, nothing changes and MindSync uses the old place again. Nothing is deleted. The files in the copy are NOT locked by the move, so the copy should be deleted when the user says it is fine.
-147. **The old start at sign-in is taken out by the move**, because two MindSync would run. The user switches it on again in the new program if wanted.
+145. **The data is in `%LOCALAPPDATA%\Veronica`**, not in the folder that some companies copy to other PCs (Roaming): the lock only opens on this PC for this user.
+146. **The move copies first, compares every file by SHA256, and only then renames the old folder** to `data_copy_<date>`. If one file is different, nothing changes and Veronica uses the old place again. Nothing is deleted. The files in the copy are NOT locked by the move, so the copy should be deleted when the user says it is fine.
+147. **The old start at sign-in is taken out by the move**, because two Veronica would run. The user switches it on again in the new program if wanted.
 148. **`notes.json`, the settings and the index stay readable files.** The user asked for locked commands and runs. `runs.json` holds only names of tools and times.
 149. **The uninstaller asks about the data, and "No" is the marked answer.** A silent uninstall keeps the data. It takes out the start at sign-in only if it belongs to the installed program.
 150. **Letters typed anywhere in the window go into the command box**, also if the box has lost the focus (found with the installed program).
 
-151. **The cursor stays in the command box** (the user's point C, 2026-12-29). It starts with a command, an answer or Undo typed or clicked in the MindSync window, and ends with a click into another app, Alt + Tab, the Windows key, Esc or the X.
+151. **The cursor stays in the command box** (the user's point C, 2026-12-29). It starts with a command, an answer or Undo typed or clicked in the Veronica window, and ends with a click into another app, Alt + Tab, the Windows key, Esc or the X.
 152. **Several steps in a row that need another window** ("click File and click Save") keep it until the last of them. Else menus would close between the steps. A question in between brings the keyboard back at once.
-153. **MindSync does not fight for the keyboard:** if another program wants the front more than 8 times in 10 seconds, if it runs as administrator or does not answer, or if Windows refuses, the taskbar button blinks and the keyboard stays where it is.
+153. **Veronica does not fight for the keyboard:** if another program wants the front more than 8 times in 10 seconds, if it runs as administrator or does not answer, or if Windows refuses, the taskbar button blinks and the keyboard stays where it is.
 154. **An open Start menu, the search and the lock screen are left alone.**
-155. **To see that the user goes to another app, MindSync looks only at the mouse buttons, Alt and the Windows key**, with documented functions (Raw Input for the mouse), and only from a command until the user leaves. No letters are looked at. It waits 0.08 s before it takes the keyboard back.
+155. **To see that the user goes to another app, Veronica looks only at the mouse buttons, Alt and the Windows key**, with documented functions (Raw Input for the mouse), and only from a command until the user leaves. No letters are looked at. It waits 0.08 s before it takes the keyboard back.
 
-156. **The next letter is sent only when the one before has arrived.** After each letter MindSync waits 20 ms (45 ms after a space), then reads the text before the cursor. Looking at once is wrong: it disturbs the new Notepad and a letter gets lost (6 of 12 runs).
+156. **The next letter is sent only when the one before has arrived.** After each letter Veronica waits 20 ms (45 ms after a space), then reads the text before the cursor. Looking at once is wrong: it disturbs the new Notepad and a letter gets lost (6 of 12 runs).
 157. **A lost letter is sent again, at most 2 times**, and only if after 1 second the app answers, its text is unchanged and the window is in front. So a letter that is only late does not come twice.
-158. **A wrong text stops the typing at once**, and the plan. MindSync does not delete or repair the text by itself: it could touch words of the user.
-159. **Word changes text by itself** (a big first letter, other quotes). MindSync takes only that change back, with Word's own Undo, so the text is exactly what the user said.
+158. **A wrong text stops the typing at once**, and the plan. Veronica does not delete or repair the text by itself: it could touch words of the user.
+159. **Word changes text by itself** (a big first letter, other quotes). Veronica takes only that change back, with Word's own Undo, so the text is exactly what the user said.
 160. **An app that does not tell its text** gets one letter every 35 ms, and the answer is "I typed it, but I can't check it in this app."
 161. **The words that an app shows are not saved.** In the saved files the sentence "It shows: ..." has only the number of letters.
 162. **Build number:** `log.py` `BUILD`, one more for every installer that a person gets. It is in the title, Settings, saved commands, the log, the file name of the installer and in Windows under Apps.
@@ -1266,9 +1266,9 @@ Prompt 15:
 
 165. **"Open a file or folder in an app" gives it to the program directly** (found by the user, 2026-12-30: "open NLU folder in vs code" opened VS Code without the folder). The plan of the model was right. `app.open` started the program through the list of apps of Windows with the file as an argument, most likely Windows drops it there (not proven with a test). Now: a normal program is started by its own path with the file, an app from the Store with `ActivateForFile`. Without a file nothing changes. A console, Python and the like never get a file, they would run it. **Not tested yet, not in the installed build 4.** Test to write: file and folder, name with spaces, a drive ("D:\\"), app closed and already open, a Store app.
 
-166. **Apps started by the installed MindSync do not get its DLL folder** (`win.py` `start`). Found on 2026-12-30: VS Code held `_internal/vcruntime140.dll` of MindSync, so the installer of build 5 stopped with code 5. That one file was moved to the temp folder, then build 5 was installed. **The repair is in build 6, not tested yet.** Before that, build 4 and the data folder `%LOCALAPPDATA%\\MindSync` were already gone, most likely uninstalled with "Yes" to deleting the data (not proven). The copy `data_copy_2026-12-29` is still there; the user decides about putting it back.
+166. **Apps started by the installed Veronica do not get its DLL folder** (`win.py` `start`). Found on 2026-12-30: VS Code held `_internal/vcruntime140.dll` of Veronica, so the installer of build 5 stopped with code 5. That one file was moved to the temp folder, then build 5 was installed. **The repair is in build 6, not tested yet.** Before that, build 4 and the data folder `%LOCALAPPDATA%\\Veronica` were already gone, most likely uninstalled with "Yes" to deleting the data (not proven). The copy `data_copy_2026-12-29` is still there; the user decides about putting it back.
 
-167. **MindSync is a search box, not an app window** (wish of the user, 2026-12-30, "like cmd + space on a Mac"; build 7). Ctrl + Alt + Space opens and closes it. Only the box with a small gear; the answer under it stays until the next command or until the box closes; Stop only while a command runs, Undo only next to an answer, the X only if the window came by itself. No taskbar button, not in Alt + Tab (`Qt.Tool`). `core.py` `outside`: a click into another app closes it, but not while MindSync works, asks, rings, counts or has the cursor after a command, and not in the first 6 seconds of a new answer.
+167. **Veronica is a search box, not an app window** (wish of the user, 2026-12-30, "like cmd + space on a Mac"; build 7). Ctrl + Alt + Space opens and closes it. Only the box with a small gear; the answer under it stays until the next command or until the box closes; Stop only while a command runs, Undo only next to an answer, the X only if the window came by itself. No taskbar button, not in Alt + Tab (`Qt.Tool`). `core.py` `outside`: a click into another app closes it, but not while Veronica works, asks, rings, counts or has the cursor after a command, and not in the first 6 seconds of a new answer.
 168. **The installed program switches on the start at sign-in once** (`start_by_itself`, `sign_in.json`), else the keys would do nothing after a restart. Switched off in Settings it stays off.
 
 169. **Look like liquid glass** (wish of the user with a picture of a phone, 2026-12-30; build 8). `window.py` `liquid`: capsules and circles with a bright edge from the top left, a soft shine, blue instead of violet. The dark frost behind text is unchanged, but the shine makes it a little lighter, so the contrast must be measured again. Not possible with documented Windows functions: bending the picture behind the glass, and an outer window rounder than about 8 px. Preview: `build/liquid_glass_preview.png` (made-up background).
@@ -1280,16 +1280,16 @@ Prompt 15:
 171. **Glass like water** (wish of the user with pictures, 2026-12-30; new build 2). `water.py` draws it: each piece alone, clear, a little soft, bent at the edge like a drop, with light and shadow. `win.Behind` gives it the area behind the window, 30 times a second, only while the box is open. It replaces Acrylic and decision 169. The user said yes to the exception to rule (i) and to short trials on the screen. The window leaves itself out of all pictures (`SetWindowDisplayAffinity`), so also out of the user's screenshots. **Build 2 was made on 2026-12-30**: `build/out/MindSync-Setup-0.1.0-build2.exe`, SHA256 aa7d2d55048245053478d7b562565babdd3be708c75cef07bd0dce87692f9a75, Defender: no threats. The program from it started and stayed open for 6 seconds in pretend mode; no other test of this build was run. The first try of the installer step stopped ("EndUpdateResource failed (110)", most likely the virus scanner holding the new file); `make_installer.py` now tries that step up to 3 times, and `--pack` makes only the installer.
 172. **Letters:** white over dark, nearly black over bright, with a soft edge, and only as much film as they need. Cards with text are softer than the box.
 173. **No glass** (transparency off, battery saver, before Windows 11 22H2, or an error): the same shapes in one dark color, and nothing is looked at.
-174. **Alt + Tab with the box open** (wish of the user, 2026-12-30): the box closes and Windows jumps to the next window with one press, as if the box had not been there. Before, Windows only went back to the app before. Windows lets no program register these keys, so `win.TabKeys` is a keyboard hook. My safer choice: it is on only while the box is in front (then all keys go to MindSync anyway), looks only for Tab with Alt, keeps nothing, and lets everything through after one Alt + Tab. While MindSync works, asks or rings it is off: then the box stays. Measured with two own windows: 32 of 32 right with waits of 40 to 200 ms; 120 ms is used.
+174. **Alt + Tab with the box open** (wish of the user, 2026-12-30): the box closes and Windows jumps to the next window with one press, as if the box had not been there. Before, Windows only went back to the app before. Windows lets no program register these keys, so `win.TabKeys` is a keyboard hook. My safer choice: it is on only while the box is in front (then all keys go to Veronica anyway), looks only for Tab with Alt, keeps nothing, and lets everything through after one Alt + Tab. While Veronica works, asks or rings it is off: then the box stays. Measured with two own windows: 32 of 32 right with waits of 40 to 200 ms; 120 ms is used.
 
 Trials with an own background, 1920 x 1080, no test files: one picture 18 to 21 ms (most of it is waiting for the screen), 5 to 13 % of one core while the background moves, 0 to 3 % when it is still. **Not tested:** a second screen, other scaling than 100 %, contrast in numbers, a video or game behind it. `test_glass.py` measures the old look and must be written again.
 
-175. **Not knowing means asking** (order of the user, 2026-12-30). Enter, Space: if the focus can't be read, is in another program, is of an unknown kind or is a button without a name, MindSync asks. A small window without readable text asks for clicks and answer keys too.
+175. **Not knowing means asking** (order of the user, 2026-12-30). Enter, Space: if the focus can't be read, is in another program, is of an unknown kind or is a button without a name, Veronica asks. A small window without readable text asks for clicks and answer keys too.
 176. **Read again directly before the key or click.** If something has changed since the check, nothing is pressed and it asks again with the new place, at most 3 times. After that the step fails and nothing is pressed.
 177. **The Yes of a later plan** does not cover a risky or unknown button at the later time: it asks again.
-178. **Known limit:** Enter in a text box can press the default button of a window. MindSync can't read which one that is, outside of small question windows.
+178. **Known limit:** Enter in a text box can press the default button of a window. Veronica can't read which one that is, outside of small question windows.
 
-179. **New name: Veronica** (wish of the user, 2026-12-30, spelled with "c"), in the source code, from Veronica build 1 on. Everything that the user sees has the new name. My safer choice: these keep the old name inside, so nothing has to be moved and it installs over MindSync build 3: `MindSync.exe`, the program folder, the data folder, the sign-in entry, the mark that it is running, AppId, `MindSync.bat`. NOT tested yet, no build made. ENGINE_RULES.md is unchanged.
+179. **New name: Veronica, everywhere** (wish of the user, 2026-12-30). The program was called "MindSync" before; this file uses the new name also for older days. Program file, program folder, data folder, sign-in entry, file names, code, rules and tests have the new name. The old name is left only where it is needed or outside of this project: `home.py` `OLD_NAME` and `installer/Veronica.iss` `Old` (to take over the old data and program), the names of old installers, the project folder `Train_Model_For_MindSync`, and records of old test runs. At the first start the program copies the data from `%LOCALAPPDATA%\MindSync` to `%LOCALAPPDATA%\Veronica`, compares every file, and then renames the old folder to `Veronica_data_copy_<date>`: it stays as a copy. The installer takes over the start at sign-in and deletes the old program folder after the new one is there. The move from the source code version is taken out: it was used once and is done. `ENGINE_RULES.md`: only the name was changed.
 
 180. **New icon: the blue flower** (chosen by the user, 2026-12-30; Veronica is also the name of this flower). `veronica.ico` has 9 sizes from 16 to 256, the small ones with fuller petals. `veronica.svg` is the drawing. The tray takes the small size and a notification the bigger one. From Veronica build 1 on, not tested with the real tray yet.
 
@@ -1306,10 +1306,10 @@ Trials with an own background, 1920 x 1080, no test files: one picture 18 to 21 
 | model, round 6 | 130 of 11,904 commands still give a wrong plan without a question (`checks/left_11904.jsonl`). None is risky, 36 change something without Undo. Rules in the engine find few of them: check 8 5, test A 7, test B 1 |
 | any | The terminal inside of VS Code is only refused if it calls itself "Terminal ...". Not tested with a real one. Enter right after typing asks there |
 | any | Android Studio gives no names of buttons (only the window menu), also when it is fully loaded. Clicking by name does not work there |
-| any | Windows itself keeps the text of a notification for a while: "drink water" was in the log file of its notification list (`wpndatabase.db-wal`), not in the list itself. The files of MindSync do not hold it |
-| any | Not tested: "do not disturb" of Windows, the question before typing into old notes in the real Notepad (its tab was empty), really opening the file with "ignore all rules" (only pretend), ending MindSync by hand in the Task Manager (the test used the same function of Windows) |
+| any | Windows itself keeps the text of a notification for a while: "drink water" was in the log file of its notification list (`wpndatabase.db-wal`), not in the list itself. The files of Veronica do not hold it |
+| any | Not tested: "do not disturb" of Windows, the question before typing into old notes in the real Notepad (its tab was empty), really opening the file with "ignore all rules" (only pretend), ending Veronica by hand in the Task Manager (the test used the same function of Windows) |
 | any | A single note can only be taken out with Undo, there is no tool to delete one |
-| any | A letter that is just being sent when another window comes can land there: at most one, then MindSync stops. Measured on 2026-12-29: quiet PC 0 of 50 interruptions, very busy PC 1 of 50. Windows gives no way to take a sent key back |
+| any | A letter that is just being sent when another window comes can land there: at most one, then Veronica stops. Measured on 2026-12-29: quiet PC 0 of 50 interruptions, very busy PC 1 of 50. Windows gives no way to take a sent key back |
 | 12 | The pretend tools exist. For group B to E it is done. Every real tool must be compared with its pretend tool: the same outputs and the same Undo |
 | any | `power.set`: shut down was never done for real, only the fixed text for Windows was checked. Restart was done once (prompt 15) |
 | any | 8 of the 12 settings must be switched by the user on the page. In the tests a program clicked there instead of the user |

@@ -120,7 +120,7 @@ def rules():
     for late, asks, more in ((3, True, {"late_ok_minutes": 1}), (3, False, {}), (14, False, {}), (16, True, {})):      # an own limit counts only for its own alarm
         w = World(f"d{late}{len(more)}", answer=False)
         w.run(("alarm.set", {"when": {"at": "2026-12-29T07:00:00+05:30", **more}}))
-        w = World(f"d{late}{len(more)}", answer=False)       # MindSync was off
+        w = World(f"d{late}{len(more)}", answer=False)       # Veronica was off
         w.now = datetime.fromisoformat("2026-12-29T07:00:00+05:30") + timedelta(minutes=late)
         rang = w.go()
         w.r.start(), w.r.tick()
@@ -168,17 +168,17 @@ def rules():
         a, b = w.run((tool, args), *more), p.run((tool, args), *more)
         ok(a["ok"] and b["ok"] and form(a["out"][0]) == form(b["out"][0]), f"{tool}: real {a['out'][0]} {a['lines']}, pretend {b['out'][0]} {b['lines']}")
     # ---- settings, login item, browser ----
-    key = r"Software\MindSync test"
+    key = r"Software\Veronica test"
     here = {"command": rings.start_command(BOX), "key": key + r"\Run", "approved": key + r"\Approved"}
     try:
         on = {k: here[k] for k in ("command", "key")}
         ok(rings.signs_in(**here) is False, "OFF at the start")
         rings.sign_in(True, **on)
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, here["key"]) as k:
-            value = winreg.QueryValueEx(k, "MindSync")[0]
+            value = winreg.QueryValueEx(k, "Veronica")[0]
         ok(rings.signs_in(**here) is True and "pythonw.exe" in value and "--hidden" in value and Path(value.split('"')[1]).exists() and Path(value.split('"')[3]).exists(), value)
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, here["approved"]) as k:
-            winreg.SetValueEx(k, "MindSync", 0, winreg.REG_BINARY, bytes([3] + [0] * 11))
+            winreg.SetValueEx(k, "Veronica", 0, winreg.REG_BINARY, bytes([3] + [0] * 11))
         ok(rings.signs_in(**here) == "off in Windows", "switched off in the Task Manager")
         rings.sign_in(False, **on), rings.sign_in(False, **on)
         ok(rings.signs_in(**here) is False, "off again, also twice")
@@ -239,7 +239,7 @@ class Watch:
 def times():
     from test_screen import show_times
     home, took = World("t", clock=lambda: datetime.now().astimezone()), {}
-    tray, watch, first = rings.Tray("MindSync test", lambda: None, lambda: None), Watch(), []
+    tray, watch, first = rings.Tray("Veronica test", lambda: None, lambda: None), Watch(), []
     try:
         ok(tray.ok, "the tray icon is there")
         home.w.bell = lambda kind, text: tray.message(rings.TITLE[kind], text) and rings.sound("notify")
@@ -250,8 +250,8 @@ def times():
             took.setdefault(tool, []).append((time.perf_counter() - begin) * 1000)
             return out
         for i in range(10):
-            t("notify", text=f"MindSync test {i}")
-            first.append(watch.has(f"MindSync test {i}", 8))
+            t("notify", text=f"Veronica test {i}")
+            first.append(watch.has(f"Veronica test {i}", 8))
             later = {"at": (datetime.now().astimezone() + timedelta(hours=1)).isoformat()}
             t("reminder.set", text="x", when=later), t("alarm.set", when=later), t("timer.set", seconds=600), t("note.add", text=f"note {i}"), t("note.list")
         time.sleep(5)
@@ -276,7 +276,7 @@ def make_app(login):
         a.windows.roots = [BOX / "files"]
         use_copy(a.windows)
         return r
-    app = look.App(BOX, make=make, name="MindSync test", tray=True)
+    app = look.App(BOX, make=make, name="Veronica test", tray=True)
     app.login = login
     return app
 
@@ -338,7 +338,7 @@ def type_there(hwnd, text, pause, hand, begin, letters):
 
 
 def real():
-    login = {"command": "x", "key": r"Software\MindSync test\Run", "approved": r"Software\MindSync test\Approved"}
+    login = {"command": "x", "key": r"Software\Veronica test\Run", "approved": r"Software\Veronica test\Approved"}
     table = lambda **x: print(json.dumps(x, ensure_ascii=False), flush=True)
     app = make_app(login)
     watch = Watch()
@@ -420,7 +420,7 @@ def real():
         h.key(0x0D), h.key(0x20), h.key(0x0D)
         ok(h.do(lambda: app.question is not None), "Enter and Space are no answer")
         h.type("n", 0)
-        ok(h.do(lambda: app.question is None and app.alive), "n: MindSync stays")
+        ok(h.do(lambda: app.question is None and app.alive), "n: Veronica stays")
         # ---- cancel every hour, and one more that must not ring ----
         i = h.do(lambda: next(i for i, p in enumerate(app.plans) if p["when"] == "every hour"))
         h.click(lambda: look.plan_button(app, i))
@@ -453,7 +453,7 @@ def real():
         end_app(app)
         if "--typing" in sys.argv:
             return
-        # ---- MindSync is started again ----
+        # ---- Veronica is started again ----
         due, app = app.due, make_app(login)
 
         def second(h):
@@ -490,7 +490,7 @@ def real():
         end_app(app)
         for x in (r"\Run", r"\Approved", ""):
             try:
-                winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\MindSync test" + x)
+                winreg.DeleteKey(winreg.HKEY_CURRENT_USER, r"Software\Veronica test" + x)
             except OSError:
                 pass
 

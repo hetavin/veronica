@@ -1,6 +1,6 @@
-# Build the MindSync Execution Engine from zero
+# Build the Veronica Execution Engine from zero
 
-This file takes you from an empty folder to a working program on your PC: you type or speak a command, MindSync makes a plan, the engine checks it, asks you if it matters, and does it. Everything runs on your PC, without a server.
+This file takes you from an empty folder to a working program on your PC: you type or speak a command, Veronica makes a plan, the engine checks it, asks you if it matters, and does it. Everything runs on your PC, without a server.
 
 Follow the steps in order. Each step has the full code and a "Done when" line.
 
@@ -16,7 +16,7 @@ Follow the steps in order. Each step has the full code and a "Done when" line.
 
 ```mermaid
 flowchart LR
-    A["You type<br/>or hold F9 and speak"] --> B["NLU model<br/>mindsync_planner.py + nlu.py"]
+    A["You type<br/>or hold F9 and speak"] --> B["NLU model<br/>veronica_planner.py + nlu.py"]
     B -->|plan JSON| C["Engine<br/>engine.py"]
     C -->|checks, asks you| D["Tools<br/>windows_tools.py<br/>app_control.py"]
     D --> E["Your PC"]
@@ -34,13 +34,13 @@ The model only **proposes** a plan. The engine **decides**: it checks every plan
 | `voice.py` | Speech to text on your PC | 8 |
 | `assistant.py`, `app.py` | Connect the model, show the window, listen to the keys | 9 |
 
-From your project you also need `mindsync_planner.py` and `action_catalog.json`. The files `pc_actions.json` and `nlu.py` are in `mindsync-nlu-model-guide.md`.
+From your project you also need `veronica_planner.py` and `action_catalog.json`. The files `pc_actions.json` and `nlu.py` are in `veronica-nlu-model-guide.md`.
 
 ## Before you start
 
 1. Use Windows 10 or 11.
 2. Install Python 3.10 or newer from python.org. Tick "Add python.exe to PATH".
-3. Make a folder, for example `C:\MindSync`, open a terminal in it and run:
+3. Make a folder, for example `C:\Veronica`, open a terminal in it and run:
 
 ```
 python -m venv .venv
@@ -48,7 +48,7 @@ python -m venv .venv
 pip install tzdata send2trash pycaw uiautomation pillow sounddevice onnxruntime tokenizers numpy
 ```
 
-These packages need internet once. After that MindSync works offline.
+These packages need internet once. After that Veronica works offline.
 
 ## The plan JSON
 
@@ -84,7 +84,7 @@ A tool is a normal Python function with `@tool` above it. The engine reads the f
 Make `engine.py` and start with this:
 
 ```python
-"""MindSync engine. It checks a plan, asks the user, runs it step by step, saves and reports. Python 3.10+, no extra packages."""
+"""Veronica engine. It checks a plan, asks the user, runs it step by step, saves and reports. Python 3.10+, no extra packages."""
 import calendar, inspect, json, operator, re, threading, typing, uuid
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -409,7 +409,7 @@ def undo_plan(report):
 
 - The engine asks you **now**, while you are there, and keeps your yes for exactly these values.
 - Every 5 seconds it looks at the clock.
-- If the PC was off or asleep and the plan is more than 15 minutes late, it does not run by itself. MindSync tells you, and you can say "run it now".
+- If the PC was off or asleep and the plan is more than 15 minutes late, it does not run by itself. Veronica tells you, and you can say "run it now".
 - A repeating plan that deletes something asks every time.
 
 Add this to the end of `engine.py`:
@@ -724,7 +724,7 @@ if __name__ == "__main__":
 
 ## Step 6. Windows tools
 
-Each tool does one small thing and says in simple words when it cannot. Files are safe because of three rules: only the 6 folders in `FOLDERS`, delete always means Recycle Bin, and MindSync never starts a program from a file.
+Each tool does one small thing and says in simple words when it cannot. Files are safe because of three rules: only the 6 folders in `FOLDERS`, delete always means Recycle Bin, and Veronica never starts a program from a file.
 
 Make `windows_tools.py`:
 
@@ -736,7 +736,7 @@ from pathlib import Path
 from engine import tool, ToolError
 
 # app.py puts the real functions here
-UI = {"say": print, "choose": lambda title, names: 0, "engine": None, "folder": Path("mindsync-data")}
+UI = {"say": print, "choose": lambda title, names: 0, "engine": None, "folder": Path("veronica-data")}
 # Let the user choose these folders in the settings. On many PCs they are inside OneDrive.
 FOLDERS = {n.lower(): Path.home() / n for n in ("Desktop", "Documents", "Downloads", "Pictures", "Music", "Videos")}
 PROGRAMS = set(".exe .msi .msix .appx .bat .cmd .com .ps1 .vbs .vbe .js .jse .wsf .wsh .hta .jar .scr .pif .cpl .msc .lnk .url .reg".split())
@@ -1078,7 +1078,7 @@ def phone_call(contact_id: str):
     return {"finish": "Press Call."}
 ```
 
-For calls and messages, make `mindsync-data\contacts.json`. It stays on your PC:
+For calls and messages, make `veronica-data\contacts.json`. It stays on your PC:
 
 ```json
 {"Rahul Sharma": "+919800000000", "mom": "+919800000001"}
@@ -1088,7 +1088,7 @@ For calls and messages, make `mindsync-data\contacts.json`. It stays on your PC:
 
 ## Step 7. Control any app
 
-This is the part that makes MindSync more than a launcher. Windows gives every button a name, for screen readers. MindSync asks Windows for these names and clicks the right one. It needs no picture of the screen, so it is fast and works offline.
+This is the part that makes Veronica more than a launcher. Windows gives every button a name, for screen readers. Veronica asks Windows for these names and clicks the right one. It needs no picture of the screen, so it is fast and works offline.
 
 - "Click Save" clicks at once. "Click Send" asks first, because of the words in `RISKY_WORDS`.
 - If you say "account" and the button is "Delete account", it does not click. It tells you the real name.
@@ -1106,7 +1106,7 @@ from windows_tools import UI
 CLICKABLE = {"ButtonControl", "HyperlinkControl", "MenuItemControl", "TabItemControl", "CheckBoxControl", "RadioButtonControl", "ListItemControl",
              "TreeItemControl", "SplitButtonControl", "ComboBoxControl", "EditControl", "DataItemControl"}
 RISKY_WORDS = {"send", "delete", "remove", "pay", "buy", "order", "purchase", "submit", "post", "publish", "transfer", "confirm", "uninstall", "format", "erase", "reset", "checkout"}
-LAST = {"window": 0}                                        # the app the user was in before the MindSync window opened
+LAST = {"window": 0}                                        # the app the user was in before the Veronica window opened
 
 
 def risky(text):
@@ -1123,7 +1123,7 @@ def in_thread(fn):
 
 
 def note_window():
-    """app.py calls this when the user presses the MindSync key."""
+    """app.py calls this when the user presses the Veronica key."""
     LAST["window"] = ctypes.windll.user32.GetForegroundWindow()
 
 
@@ -1136,7 +1136,7 @@ def activate(window):
 
 
 def front():
-    """The window to control: the one in front, but never MindSync itself."""
+    """The window to control: the one in front, but never Veronica itself."""
     window = auto.GetForegroundControl().GetTopLevelControl()
     if window is None or window.ProcessId == os.getpid():
         window = auto.ControlFromHandle(LAST["window"]) if LAST["window"] else None
@@ -1352,9 +1352,9 @@ Put these files into your folder:
 
 | File | From |
 |---|---|
-| `mindsync_planner.py`, `action_catalog.json` | Your project. Take `mindsync_planner.py` new, it changed on 2026-12-23 |
-| `pc_actions.json`, `nlu.py` | `mindsync-nlu-model-guide.md`, section 12 |
-| The folder `nlu` | Your trained network. Until you have it, MindSync works with the catalog phrases and asks more questions |
+| `veronica_planner.py`, `action_catalog.json` | Your project. Take `veronica_planner.py` new, it changed on 2026-12-23 |
+| `pc_actions.json`, `nlu.py` | `veronica-nlu-model-guide.md`, section 12 |
+| The folder `nlu` | Your trained network. Until you have it, Veronica works with the catalog phrases and asks more questions |
 
 Make `assistant.py`. It connects everything and has no window code:
 
@@ -1364,7 +1364,7 @@ import ctypes, json, os, re
 from datetime import datetime
 from pathlib import Path
 from engine import Engine, PlanError, tool_list, undo_plan
-from mindsync_planner import Meaning, Planner
+from veronica_planner import Meaning, Planner
 import windows_tools
 if os.name == "nt":
     import app_control
@@ -1383,7 +1383,7 @@ def load_catalog(*files):
 
 
 def network(catalog, folder="nlu"):
-    """Your trained network, if its folder is here. Without it MindSync knows the catalog phrases and asks more."""
+    """Your trained network, if its folder is here. Without it Veronica knows the catalog phrases and asks more."""
     if not (Path(folder) / "nlu.onnx").exists():
         return {}
     from nlu import Network
@@ -1477,17 +1477,17 @@ class Assistant:
 Make `app.py`, the window:
 
 ```python
-"""The MindSync window. Ctrl+Alt+Space opens it. Hold F9 to speak."""
+"""The Veronica window. Ctrl+Alt+Space opens it. Hold F9 to speak."""
 import ctypes, os, queue, threading, tkinter as tk
 from assistant import Assistant
 from voice import Voice
 
 
 class Window:
-    def __init__(self, folder="mindsync-data"):
+    def __init__(self, folder="veronica-data"):
         self.root, self.jobs, self.reply, self.kind, self.busy = tk.Tk(), queue.Queue(), queue.Queue(), None, False
         r = self.root
-        r.title("MindSync")
+        r.title("Veronica")
         r.attributes("-topmost", True)
         r.geometry(f"620x230+{(r.winfo_screenwidth() - 620) // 2}+{r.winfo_screenheight() - 320}")
         r.configure(bg="#16181d", padx=12, pady=10)
@@ -1635,7 +1635,7 @@ if __name__ == "__main__":
 
 | Key or button | What it does |
 |---|---|
-| Ctrl+Alt+Space | Opens MindSync over any app |
+| Ctrl+Alt+Space | Opens Veronica over any app |
 | Hold F9 | Speak |
 | Esc | Hides the window. Later plans still run |
 | Yes, No | Only a real click counts. A voice from the TV cannot approve anything |
@@ -1666,7 +1666,7 @@ Nothing in this file has run on a real Windows PC before you. So go through this
 | who is Rahul Sharma | It asks if this is a private person before it opens Google |
 | when I say quiet time, do set the volume to 0 then minimize all windows | It says "Learned". After that, "quiet time" does both |
 
-**Start with Windows.** Press Win+R and type `shell:startup`. Make a shortcut there to `C:\MindSync\.venv\Scripts\pythonw.exe app.py`, and set "Start in" to `C:\MindSync`.
+**Start with Windows.** Press Win+R and type `shell:startup`. Make a shortcut there to `C:\Veronica\.venv\Scripts\pythonw.exe app.py`, and set "Start in" to `C:\Veronica`.
 
 ## Add your own tool
 
@@ -1696,7 +1696,7 @@ def bin_empty():
 
 ## All 42 tools
 
-"Asks" means: MindSync shows you the values and waits for Yes.
+"Asks" means: Veronica shows you the values and waits for Yes.
 
 | Group | Tools | Asks? |
 |---|---|---|
@@ -1724,18 +1724,18 @@ Four things need internet: `web.open`, `web.show`, `message.send`, and `music.pl
 - **`web.show` opens Google.** The question then leaves your PC. Questions about your own things ("what is my password") never go there. For "who is Rahul Sharma" it asks first. But "tell me about Priya Mehta" goes there without a question if she is not in your contacts.
 - **Alarms need the PC.** If the PC sleeps, no alarm rings. For waking up, use your phone.
 
-## MindSync and Skydive
+## Veronica and Skydive
 
-| | OpenAI Skydive | MindSync |
+| | OpenAI Skydive | Veronica |
 |---|---|---|
 | Speak or type, and it works in your apps | Yes | Yes |
 | How it sees your apps | A live video of your screen goes to OpenAI's model | Windows tells it the names of the buttons. No picture |
 | Works offline | No | Yes |
 | New screens and long tasks it never saw | It can work them out | It cannot. It does the steps you say, in the order you say them |
 
-So MindSync is good for clear commands: "open", "click", "type", "move", "every Monday". For "make a nice chart from this table" you need a large model.
+So Veronica is good for clear commands: "open", "click", "type", "move", "every Monday". For "make a nice chart from this table" you need a large model.
 
-To get closer, teach MindSync your own **routines**: "When I say start my work day, do open Outlook then open Teams then set the volume to 20." From then on, "start my work day" does all three. This works now.
+To get closer, teach Veronica your own **routines**: "When I say start my work day, do open Outlook then open Teams then set the volume to 20." From then on, "start my work day" does all three. This works now.
 
 ## Android and iPhone
 
@@ -1743,7 +1743,7 @@ Keep the plan JSON and the model the same. Only the tools are new.
 
 1. Finish the PC first. The engine rules and the plan format must stop changing.
 2. Write `engine.py` again in Kotlin (Android) and Swift (iPhone). It has about 410 lines and uses no packages. It is right when the same 7 tests pass.
-3. Write the tools. What each phone allows, and what it does not allow, is in `mindsync-execution-engine.md`, section 5. An iPhone app may not click in other apps.
+3. Write the tools. What each phone allows, and what it does not allow, is in `veronica-execution-engine.md`, section 5. An iPhone app may not click in other apps.
 
 ## Work order
 
@@ -1760,7 +1760,7 @@ Keep the plan JSON and the model the same. Only the tools are new.
 
 ## If you read the older files
 
-`mindsync-execution-engine.md` and `execution_engine_v2.py` describe the engine before this one. Use this file for the code. The older file is still right for the phones. This engine also fixes four problems of version 2: a message could be sent twice after a power cut, a question could wait forever, a slow tool could freeze everything, and Stop gave no report.
+`veronica-execution-engine.md` and `execution_engine_v2.py` describe the engine before this one. Use this file for the code. The older file is still right for the phones. This engine also fixes four problems of version 2: a message could be sent twice after a power cut, a question could wait forever, a slow tool could freeze everything, and Stop gave no report.
 
 ## Sources
 

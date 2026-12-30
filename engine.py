@@ -1,4 +1,4 @@
-"""MindSync engine. It checks a plan, asks the user, runs it step by step, saves and reports. Python 3.10+.
+"""Veronica engine. It checks a plan, asks the user, runs it step by step, saves and reports. Python 3.10+.
 Check 1 (the whole plan) and check 2 (each step with its real values) are in safety.py. The way from a command to here: runner.py"""
 import json, operator, os, re, threading, time as clock, uuid
 from datetime import datetime, timedelta

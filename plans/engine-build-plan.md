@@ -4,7 +4,7 @@
 
 ## Assumptions (change them if wrong)
 - Windows first. Mac, Linux and phones later.
-- The main engine (`mindsync-engine-from-zero.md`) is the base. The learning engine only helps when no tool exists.
+- The main engine (`veronica-engine-from-zero.md`) is the base. The learning engine only helps when no tool exists.
 - Files: search everywhere, change only the user's own files. The engine of 23 December allows only 6 folders, so this is a change.
 
 ## The parts

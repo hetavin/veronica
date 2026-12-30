@@ -81,7 +81,7 @@ def picture(tools):
         colors = [{tuple(data[y * (wide * 3 + 1) + 1 + x * 3:][:3]) for x in range(left, left + 120, 3) for y in (60, 70, 80)} for left in (30, 130)]
         ok((255, 128, 0) in {c for part in colors for c in part}, "the colors are right")
         everything = {tuple(data[y * (wide * 3 + 1) + 1 + x * 3:][:3]) for x in range(100, 420, 5) for y in (60, 80, 90)}
-        ok((0, 255, 64) not in everything, "the window of MindSync itself is not in the picture")
+        ok((0, 255, 64) not in everything, "the window of Veronica itself is not in the picture")
     finally:
         mine.destroy()
         other.kill()
@@ -150,7 +150,7 @@ def same(w):
 
 class Tones:
     """Three quiet test tones in an own Brave window with an own profile. The title of the window tells the number of the tone"""
-    PAGE = """<title>tone 1</title><h2>MindSync test tones</h2><audio id=a loop autoplay src=1.wav></audio><script>
+    PAGE = """<title>tone 1</title><h2>Veronica test tones</h2><audio id=a loop autoplay src=1.wav></audio><script>
 let i=1;const m=navigator.mediaSession,a=document.getElementById('a');function go(k){i=(i+k+2)%3+1;a.src=i+'.wav';a.play();show()}
 function show(){document.title='tone '+i;m.metadata=new MediaMetadata({title:'tone '+i})}
 m.setActionHandler('nexttrack',()=>go(1));m.setActionHandler('previoustrack',()=>go(-1));show()</script>"""
@@ -308,7 +308,7 @@ def commands(off=False):
     app = None
     try:
         test_window.nobody()
-        app = look.App(BOX, make=make, name="MindSync test")
+        app = look.App(BOX, make=make, name="Veronica test")
 
         def test(h):
             h.until(lambda: app.windows.index and app.windows.index.state("ready"), 20)

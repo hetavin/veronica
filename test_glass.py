@@ -200,7 +200,7 @@ def make(box):
     (home / "Documents/old report.docx").write_text("x")
     delete = lambda: says(ready(("fs.pick", {"query": "old report", "kind": "document"}), ("fs.delete", {"path": PATH})), ask_first=True)
     model = Script(says(ready(("volume.set", {"level": 40}))), delete(), delete(), says({"status": "ask", "question": "Which folder?"}), says(ready(("volume.set", {"level": 30})), sure=0.5, sentence="set the volume to 30"), delete())
-    app = window.App(home, True, 120, lambda a: Runner(model, home / "engine", a._ask, lambda e: a.news.put(("event", e)), a.wait, tools=p.tools, front=a.before), "MindSync test")
+    app = window.App(home, True, 120, lambda a: Runner(model, home / "engine", a._ask, lambda e: a.news.put(("event", e)), a.wait, tools=p.tools, front=a.before), "Veronica test")
     app.p, app.home, app.went = p, home, []
     old = app._went_wrong
     app._went_wrong = lambda where, e: (app.went.append(f"{where}: {e!r}"), old(where, e))
@@ -219,7 +219,7 @@ def end(app):
 
 
 def real_starts(box):
-    """The program itself, as MindSync.bat starts it, but hidden, with pretend tools and an own folder"""
+    """The program itself, as Veronica.bat starts it, but hidden, with pretend tools and an own folder"""
     for name, more in (("new", []), ("old", ["--old-window"])):
         home = Path(tempfile.mkdtemp(dir=box))
         p = subprocess.Popen([sys.executable, str(window.HERE / "window.py"), "--folder", str(home), "--pretend", "--hidden", "--times", str(home / "times.txt"), *more], stderr=subprocess.PIPE)
@@ -266,14 +266,14 @@ def main():
         ok(app.hint.text() == "It goes to the Recycle Bin. Type yes to do it, or no." and app.count.text() == "No answer in 2 min = No" and app.title.palette().color(app.title.foregroundRole()).name() == window.ink(window.AMBER), "the texts and the color of a risky question")
         if save:
             grab(app, 60)[0].save(str(save / "new_window.png"))
-        # ---- the X hides the window and never ends MindSync. A question gets a No, a countdown is cancelled ----
+        # ---- the X hides the window and never ends Veronica. A question gets a No, a countdown is cancelled ----
         ok(not look.can_focus(app.close_button) and app.close_button.isVisible(), "the X is there and never gets the focus")
         asked = app.question
         look.press(app.close_button)
-        ok(app.root.isVisible() and app.lines[-1] == window.core.X and app.report.isVisible() and not app.card_text, "the first X: the window stays a moment and says that MindSync goes on")
+        ok(app.root.isVisible() and app.lines[-1] == window.core.X and app.report.isVisible() and not app.card_text, "the first X: the window stays a moment and says that Veronica goes on")
         look.press(app.close_button)
         pause(app, 0.5)
-        ok(asked and asked is not app.question and not app.card_text and not app.root.isVisible() and app.alive, "X while a question is open: hidden, no question left, MindSync goes on")
+        ok(asked and asked is not app.question and not app.card_text and not app.root.isVisible() and app.alive, "X while a question is open: hidden, no question left, Veronica goes on")
         ok(until(app, lambda: not app.busy) and "Deleted" not in app.lines[-1] and app.lines[-1] != "Done." and (app.home / "Documents/old report.docx").exists(), f"X is a No: {app.lines[-1]}")
         app._visible()
         ok(app.root.isVisible(), "the window comes back")
@@ -287,7 +287,7 @@ def main():
         ok(not app.root.isVisible() and not app.page and app.alive, "X on a page: hidden")
         app._visible()
         ok(ask(app), "the question again")
-        # ---- MindSync is not in its own screenshots, and Yes has nothing that another program could press ----
+        # ---- Veronica is not in its own screenshots, and Yes has nothing that another program could press ----
         other = subprocess.Popen([sys.executable, __file__, "--behind"], stdout=subprocess.PIPE)           # another program: the own test background is not in a screenshot either
         other.stdout.readline()
         pause(app, 0.3)
@@ -397,7 +397,7 @@ def main():
         app.size = real_size()
         app._style(), app._fit()
         print("   the cards:", dict(shots))
-        # ---- Windows changes while MindSync runs: transparency off, battery saver on, an old Windows ----
+        # ---- Windows changes while Veronica runs: transparency off, battery saver on, an old Windows ----
         window.glass_now = real
         old = window.transparency, window.battery_saver, window.new_enough
         for name, want, values in (("transparency off", False, (False, False, True)), ("all fine", True, (True, False, True)), ("battery saver on", False, (True, True, True)), ("Windows 10", False, (True, False, False)), ("fine again", True, (True, False, True))):

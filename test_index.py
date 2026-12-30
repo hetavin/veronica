@@ -119,7 +119,7 @@ def small(box):
     h.program.kill()
     k = ctypes.WinDLL("kernel32")
     k.OpenProcess.restype = ctypes.c_void_p
-    ok(wait(lambda: not (p := k.OpenProcess(0x100000, False, real)) or k.WaitForSingleObject(ctypes.c_void_p(p), 0) == 0, 10) is not None, "the helper ends when MindSync is gone")
+    ok(wait(lambda: not (p := k.OpenProcess(0x100000, False, real)) or k.WaitForSingleObject(ctypes.c_void_p(p), 0) == 0, 10) is not None, "the helper ends when Veronica is gone")
     h.program.stdin.close()
     x.close()
 
@@ -148,7 +148,7 @@ def big(box):
         start = time.perf_counter()
         found = x.search(*q, order=random.choice(["newest", "biggest", None]))
         ms.append((round((time.perf_counter() - start) * 1000), q, found[1]))
-    print(f"one search: middle {statistics.median(m[0] for m in ms)} ms, slowest {max(ms, key=lambda m: m[0])}. More memory in MindSync: {memory(os.getpid())[0] - before} MB")
+    print(f"one search: middle {statistics.median(m[0] for m in ms)} ms, slowest {max(ms, key=lambda m: m[0])}. More memory in Veronica: {memory(os.getpid())[0] - before} MB")
     count = lambda: x.con.execute("SELECT count(*) FROM files WHERE kind != 1").fetchone()[0]
     ok(count() == 100000, f"all files are in the index: {count()}")
     for i in range(2000):
@@ -166,7 +166,7 @@ def big(box):
     for p in names_[5000:5100]:
         p.unlink()
     h.start()
-    print(f"100 files deleted while MindSync was closed: right after {wait(lambda: count() == 98900)} s after the next start")
+    print(f"100 files deleted while Veronica was closed: right after {wait(lambda: count() == 98900)} s after the next start")
     ok(count() == 98900, f"{count()}")
     h.stop()
     x.close()

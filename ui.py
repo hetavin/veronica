@@ -284,7 +284,7 @@ def bring(hwnd, seconds=1.5):
 
 
 def admin(pid):
-    """Does the program have more rights than MindSync? Then Windows throws our keys away"""
+    """Does the program have more rights than Veronica? Then Windows throws our keys away"""
     adv, k = ctypes.WinDLL("advapi32"), win.kernel32
     adv.OpenProcessToken.argtypes, adv.GetTokenInformation.argtypes = [w.HANDLE, w.DWORD, ctypes.c_void_p], [w.HANDLE, ctypes.c_int, ctypes.c_void_p, w.DWORD, ctypes.c_void_p]
     adv.GetSidSubAuthorityCount.restype, adv.GetSidSubAuthorityCount.argtypes = ctypes.POINTER(ctypes.c_ubyte), [ctypes.c_void_p]

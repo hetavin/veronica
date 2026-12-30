@@ -2,7 +2,7 @@
 
 ## Start
 
-1. Press **Ctrl + Alt + Space**. Only a search box opens. The same keys, Escape or a click into another app close it. (The very first time: open the Start menu and click **Veronica**. After that it starts hidden when you sign in.) The model is ready after about one second. (From the source code: double-click `MindSync.bat`.)
+1. Press **Ctrl + Alt + Space**. Only a search box opens. The same keys, Escape or a click into another app close it. (The very first time: open the Start menu and click **Veronica**. After that it starts hidden when you sign in.) The model is ready after about one second. (From the source code: double-click `Veronica.bat`.)
 2. The first time, Veronica makes a list of the names of your files (about half a minute). It never reads what is in a file.
 3. Write a command and press Enter. **Ctrl + Alt + Space** brings the window to the front from everywhere.
 4. The window is one small bar of glass. A card opens under it for a question, the progress and the result, and closes again. Then the last line shows "Last: ...". Move the window by pulling an empty place with the mouse.
@@ -113,7 +113,7 @@ Everything stays on this PC. The model needs no internet.
 
 ## Where things are
 
-- **The program:** `%LOCALAPPDATA%\Programs\MindSync`. **Your data:** `%LOCALAPPDATA%\MindSync`. Type these into the address line of the File Explorer. Every Windows user has their own.
+- **The program:** `%LOCALAPPDATA%\Programs\Veronica`. **Your data:** `%LOCALAPPDATA%\Veronica`. Type these into the address line of the File Explorer. Every Windows user has their own.
 - Your saved commands and the files for Undo are locked by Windows: only your Windows account can read them. Your notes are plain text.
 - **Uninstall:** Settings of Windows, Apps, Veronica, Uninstall. It asks if your data should be deleted too. The normal answer is No.
 - From the source code: the program is the folder "Execute Engine", your data is the folder `data` in it.

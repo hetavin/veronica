@@ -1,6 +1,6 @@
 # Veronica Execution Engine: everything in one file
 
-As of 30 December 2026. Newest version: **Veronica 0.1.0 build 1**. Before, the program was called MindSync (builds 1 to 3).
+As of 30 December 2026. Newest version: **Veronica 0.1.0 build 1**. Before, the program had another name (builds 1 to 3).
 
 ## 1. What it is
 
@@ -43,9 +43,9 @@ The build numbers started again at 1 on 30 December 2026.
 
 | Build | What is new |
 |---|---|
-| MindSync 1 | Search box with Ctrl + Alt + Space, top right corner, files and folders really open in VS Code, safer typing |
-| MindSync 2 | Look like water and glass |
-| MindSync 3 | Alt + Tab closes the box and jumps to the next window. Icons grow with the text size of Windows |
+| old 1 | Search box with Ctrl + Alt + Space, top right corner, files and folders really open in VS Code, safer typing |
+| old 2 | Look like water and glass |
+| old 3 | Alt + Tab closes the box and jumps to the next window. Icons grow with the text size of Windows |
 | Veronica 1 | New name Veronica, new icon (blue flower), safer keys and clicks. Not all tests done yet |
 
 ## 3. What it can do: the 50 tools
@@ -198,9 +198,9 @@ The full rules are in `ENGINE_RULES.md`. They change only with your yes.
 | Before the repair | 7 of 9 test files. `test_apps.py` 63 of 81, `test_window.py` 113 of 114 |
 | After the repair | **9 of 9 test files, 801 of 801 checks** |
 
-**What was wrong:** the test window crashed, and Veronica pressed "Details" in its error box, not "Delete account". The other failed check took the window "MindSync tests" for Veronica.
+**What was wrong:** the test window crashed, and Veronica pressed "Details" in its error box, not "Delete account". The other failed check took the window "Veronica tests" for Veronica.
 
-**What is safer now:** if Veronica can't read a button, it has no name, or it changed since the check, Veronica asks and does not press without a yes. In the last run of 100 risky tries nothing was pressed without a yes. **MindSync build 3 does not have this repair, Veronica build 1 has it.**
+**What is safer now:** if Veronica can't read a button, it has no name, or it changed since the check, Veronica asks and does not press without a yes. In the last run of 100 risky tries nothing was pressed without a yes. **The old build 3 does not have this repair, Veronica build 1 has it.**
 
 ## 7. Known limits
 
@@ -228,8 +228,8 @@ The full rules are in `ENGINE_RULES.md`. They change only with your yes.
 
 | What | Where |
 |---|---|
-| Installed program | `%LOCALAPPDATA%\Programs\MindSync` |
-| Your data | `%LOCALAPPDATA%\MindSync` |
+| Installed program | `%LOCALAPPDATA%\Programs\Veronica` |
+| Your data | `%LOCALAPPDATA%\Veronica` |
 | Installers | `build/out` |
 | How to use it | `HOW_TO_USE.md` |
 | Rules | `ENGINE_RULES.md` |

@@ -1,8 +1,8 @@
-"""The window of MindSync: a small bar of glass.     venv\\Scripts\\pythonw.exe window.py      (or a double click on MindSync.bat)
+"""The window of Veronica: a small bar of glass.     venv\\Scripts\\pythonw.exe window.py      (or a double click on Veronica.bat)
 
---folder F     where everything is kept (default: the folder "data" here. Installed: AppData\\Local\\MindSync)
+--folder F     where everything is kept (default: the folder "data" here. Installed: AppData\\Local\\Veronica)
 --pretend      pretend tools: nothing real happens
---try          real tools, but files only in a folder of MindSync with two files to try, never your own files
+--try          real tools, but files only in a folder of Veronica with two files to try, never your own files
 --wait 5       seconds for an answer, instead of 120
 --hidden       starts without the window, only the tray icon (the login item uses it)
 --old-window   the old window (tkinter), only in the source code
@@ -24,7 +24,7 @@ if __name__ == "__main__" and "--old-window" in sys.argv and not home.FROZEN:
     sys.exit(core.main(old_window.App))                     # without Qt
 
 from PySide6.QtCore import QByteArray, QEventLoop, QPoint, QPointF, QRectF, QSize, Qt, QTimer
-from PySide6.QtGui import QLinearGradient, QPainterPath, QColor, QCursor, QGuiApplication, QPainter, QPen, QPixmap
+from PySide6.QtGui import QLinearGradient, QPainterPath, QColor, QCursor, QGuiApplication, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QApplication, QCheckBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLayout, QLineEdit, QListWidget, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget
 
@@ -327,6 +327,7 @@ class App(Core):
     # ---- the look ----
     def _build(self, title):
         self.qt = QApplication.instance() or QApplication(sys.argv[:1])
+        self.qt.setWindowIcon(QIcon(str(HERE / "veronica.ico")))
         self.qt.setQuitOnLastWindowClosed(False)
         self.command_text = HINT
         self.loop, self.size, self.top, self.put, self.last = QEventLoop(), text_size(), 0, 0, ("", True)
@@ -756,7 +757,7 @@ class App(Core):
             self.escape()
 
     def close_window(self):
-        """The X and Alt + F4: only out of sight, MindSync goes on. An open question gets a No and a countdown is cancelled: nothing may wait or go on unseen"""
+        """The X and Alt + F4: only out of sight, Veronica goes on. An open question gets a No and a countdown is cancelled: nothing may wait or go on unseen"""
         self.stay = False
         if self.card_text:
             self.escape()

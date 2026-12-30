@@ -140,7 +140,7 @@ def rule_e(box):
     """Delete always means Recycle Bin"""
     kill = ("unlink", "remove", "rmtree", "rmdir", "DeleteFileW", "RemoveDirectoryW", "MoveFileExW")
     found = {(f, i) for f, i in places(lambda n: isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in kill and not (n.func.attr == "remove" and "list" in ast.unparse(n.func)))}
-    known = {("engine.py", "clean"), ("runner.py", "_end"), ("runner.py", "forget_history"), ("runner.py", "start")}                 # own files of MindSync
+    known = {("engine.py", "clean"), ("runner.py", "_end"), ("runner.py", "forget_history"), ("runner.py", "start")}                 # own files of Veronica
     mine = {x for x in found if x[0] in ("windows_tools.py", "win.py", "ui.py", "switches.py", "safety.py")}
     ok(known <= found and mine == GONE, f"only these places delete anything: {sorted(found)}")
     flags, real = [], win.shell32.SHFileOperationW
@@ -236,7 +236,7 @@ def added(box):
     ok(not re.search(r"answer\([^()]*, True\)|reply\(.yes.\)", everything.replace(inspect.getsource(core.Core.type_answer), "")), "no other place says Yes than the typed answer")
     ok("self.letter = m.wParam == 0x1B or self.app.counts(m.time, win.real_key())" in inspect.getsource(window.Glass.nativeEvent) and window.App.checks_keys and not old_window.App.checks_keys, "every key is checked before it counts. The old window can't check, so it can't approve")
     net = places(lambda n: isinstance(n, (ast.Import, ast.ImportFrom)) and re.search(r"\b(socket|urllib|http|requests|ssl|ftplib|smtplib|asyncio|webbrowser)\b", ast.unparse(n)) or isinstance(n, ast.Constant) and isinstance(n.value, str) and re.fullmatch(r"(?i)(winhttp|wininet|ws2_32)(\.dll)?", n.value))
-    ok(not net, f"MindSync itself never uses the internet: {net}")
+    ok(not net, f"Veronica itself never uses the internet: {net}")
     start = {n: x[0] for n, x in settings.ALL.items()}
     ok((start["close_office"], start["reminder_text"], start["late_minutes"], start["keep_days"], start["ask_opposite"], start["ask_dont"], start["alarm_minutes"], start["timer_minutes"]) == (True, True, 15, 30, False, False, 5, 1), f"the start values of the settings: {start}")
     office = inspect.getsource(windows_tools.Windows._office_close)

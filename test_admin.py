@@ -1,5 +1,5 @@
 """Windows that run as administrator, for real, with Task Manager. python test_admin.py
-Start Task Manager first. MindSync must say at once that it can't control it, and nothing may happen to it. Close it yourself afterwards"""
+Start Task Manager first. Veronica must say at once that it can't control it, and nothing may happen to it. Close it yourself afterwards"""
 import shutil, sys, tempfile, time
 from pathlib import Path
 import ui, win

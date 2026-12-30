@@ -16,7 +16,7 @@ It understands English, and Hindi in Latin letters. It works without internet, a
 
 1. Double-click `Veronica-Setup-0.1.0-build1.exe`. You need no administrator rights and no Python.
 2. Windows may show "Windows protected your PC", because the file is not signed yet. Click "More info", then "Run anyway". Do this only if the file came to you directly from the maker of Veronica.
-3. Is the older version (MindSync) still running? Quit it first: right-click the green clock next to the Windows clock, then Quit.
+3. Is an older version still running? Quit it first: right-click its icon next to the Windows clock, then Quit.
 4. Veronica is in the Start menu. **Ctrl + Alt + Space** opens it from everywhere.
 
 It needs Windows 10 or 11 (64 bit) and about 180 MB on the disk.
@@ -32,7 +32,7 @@ It needs Windows 10 or 11 (64 bit) and about 180 MB on the disk.
 
 ## New in this build
 
-- New name: **Veronica** (before: MindSync), and a new icon, a blue flower. Your notes, alarms and settings stay.
+- New name: **Veronica**, and a new icon, a blue flower. Your notes, alarms and settings move to the new folder, and the old folder stays as a copy.
 - Safer keys and clicks: if a button can't be read, has no name, or changes at the last moment, Veronica asks and presses nothing without a yes.
 - Alt + Tab with the box open: the box closes and Windows jumps to your next window, with one press.
 - The gear and the X grow with the text size of Windows.

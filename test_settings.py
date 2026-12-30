@@ -373,7 +373,7 @@ def online(seconds=40):
 
 
 def user(h, app):
-    """say(command, yes=True, hand=("Turn on now",)) -> what MindSync said"""
+    """say(command, yes=True, hand=("Turn on now",)) -> what Veronica said"""
     import threading
 
     def say(c, yes=True, hand=(), cancel=False):
@@ -413,7 +413,7 @@ def user(h, app):
 def real():
     before, blocked = everything(), test_copies.BLOCKED
     print("before:", before)
-    app = make_app({"command": "x", "key": r"Software\MindSync test\Run", "approved": r"Software\MindSync test\Approved"})
+    app = make_app({"command": "x", "key": r"Software\Veronica test\Run", "approved": r"Software\Veronica test\Approved"})
     watch = test_rings.Watch()
 
     def goes_off(say, c, name, **more):
@@ -508,7 +508,7 @@ def hidden():
         a.windows.roots = [BOX / "files"]
         r.model = r.translator.model = Script(*[says(ready(("power.set", {"to": to})), ask_first=True) for to in ("restart", "restart", "restart", "shut down", "sleep", "restart")])
         return r
-    app = look.App(BOX, make=make, name="MindSync test", only=True)
+    app = look.App(BOX, make=make, name="Veronica test", only=True)
     app.tray = tray
 
     def test(h):
@@ -572,7 +572,7 @@ def hidden():
 def sleep(short=False):
     """Only after the ok of the user. An alarm in 5 minutes, then the PC sleeps, the user wakes it after about 20 minutes.
     short: an alarm in 1 minute that is missed after 1 more minute, only this one. The user wakes the PC after 3 to 4 minutes"""
-    app = make_app({"command": "x", "key": r"Software\MindSync test\Run", "approved": r"Software\MindSync test\Approved"})
+    app = make_app({"command": "x", "key": r"Software\Veronica test\Run", "approved": r"Software\Veronica test\Approved"})
 
     def test(h):
         h.until(lambda: app.windows.index and app.windows.index.state("ready"), 20)
@@ -624,11 +624,11 @@ def sleep(short=False):
 
 
 def excel():
-    """Real Excel, asked by the user once (prompt 12): which button does MindSync press?"""
+    """Real Excel, asked by the user once (prompt 12): which button does Veronica press?"""
     open_now = lambda: [x for x in test_copies.real["windows"]() if x["path"].lower().endswith("\\excel.exe")]
     if open_now():
         sys.exit("Excel is open already, so I don't test")
-    pressed, press_it, app = [], ui.press_it, make_app({"command": "x", "key": r"Software\MindSync test\Run", "approved": r"Software\MindSync test\Approved"})
+    pressed, press_it, app = [], ui.press_it, make_app({"command": "x", "key": r"Software\Veronica test\Run", "approved": r"Software\Veronica test\Approved"})
     ui.press_it = lambda hwnd, number, name: (pressed.append((win.text_of(hwnd, win.user32.GetWindowTextW), name)), press_it(hwnd, number, name))[1]
 
     def test(h):

@@ -17,7 +17,7 @@ c) **Four levels:**
 
 **Clicking a button (`ui.click`) also always asks first** if the real name of the button holds a word such as send, pay, buy, submit, order, delete, remove, confirm or uninstall, also inside a longer name ("Send now"). The full list is in `tools.json`. (Added with the user's yes, 2026-12-28.)
 
-**A risky step needs the typed word yes, after 1 second.** Only the full word "yes" or "haan" approves it, typed into MindSync after the question was visible for 1 second. "y" is not enough. What was typed before does not count, and keys that another program makes never count. This is for every step that asks. Other questions ("Did you mean ...?") also take "y" and "n". (Changed by the user on 2026-12-29. Before: only a mouse click.)
+**A risky step needs the typed word yes, after 1 second.** Only the full word "yes" or "haan" approves it, typed into Veronica after the question was visible for 1 second. "y" is not enough. What was typed before does not count, and keys that another program makes never count. This is for every step that asks. Other questions ("Did you mean ...?") also take "y" and "n". (Changed by the user on 2026-12-29. Before: only a mouse click.)
 
 d) **No answer to a question in 2 minutes means no.**
 
@@ -29,6 +29,6 @@ g) **A step that changes something is never repeated by itself.** Save before ac
 
 h) **The words of the user never go into a terminal.** A terminal only with fixed text.
 
-i) **No picture of the screen.** Buttons are found by their names (UI Automation). One exception (yes of the user, 2026-12-30): for its glass, MindSync looks at the area behind its own box, only while the box is open. This picture stays in memory for a moment. It is never saved, never sent and never used for commands.
+i) **No picture of the screen.** Buttons are found by their names (UI Automation). One exception (yes of the user, 2026-12-30): for its glass, Veronica looks at the area behind its own box, only while the box is open. This picture stays in memory for a moment. It is never saved, never sent and never used for commands.
 
 j) **Windows first.** Mac, Linux and phones later.

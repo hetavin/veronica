@@ -52,7 +52,7 @@ The model of today was asked every number:
 | Shift + Delete | press shift and delete together | keys "shift delete" | "Should I only press a key?", then Shift + Tab |
 | Type a word that is also a key | type cmd and press enter | `ui.type` cmd, `ui.press` enter | keys "cmd end" (it asks first) |
 | "type" and a sentence: words lost or nothing | type I am going home now / type call me later please / type the best developer is here / type best developer | `ui.type` with ALL words, in the same letters | "I am going home" (it asks first) / "call me later" WITHOUT a question / nothing / nothing |
-| "type" and a sentence: right, but not sure | type Pokiya is Best developer / type hello my friend how are you | `ui.type`, sure | right, but 0.8485 and 0.8318, so MindSync asks "Did you mean" |
+| "type" and a sentence: right, but not sure | type Pokiya is Best developer / type hello my friend how are you | `ui.type`, sure | right, but 0.8485 and 0.8318, so Veronica asks "Did you mean" |
 | Type a word that is also an app | type notepad and press enter | `ui.type` notepad, `ui.press` enter | switches to Notepad, then Enter (it asks first) |
 
 **Should stay as it is:** "open setup.exe", "run setup.exe" and "delete the setup file" give nothing. For setup.exe that is the safe answer. The engine would refuse it too. "delete the setup file" could be a normal `fs.pick`, `fs.delete`; the user decides.

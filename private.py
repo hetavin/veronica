@@ -1,4 +1,4 @@
-"""The words that the user lets MindSync type, note or remind are never saved: only "[typed text, 12 letters]".
+"""The words that the user lets Veronica type, note or remind are never saved: only "[typed text, 12 letters]".
 hide_run(rec): a run file.   hide_record(record, result): a line of the saved commands.   They return a copy, the engine itself still knows the words.
 A later plan that is not over keeps its words, or it could not do its work. When it is over, hide_run() is used on it too."""
 import copy, json, re, sys

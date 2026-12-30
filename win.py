@@ -205,7 +205,7 @@ def to_front(hwnd):
 
 
 class Before:
-    """The app that the user worked with before the MindSync window. Call note() often. As front= of the Runner it gives this app, never MindSync itself"""
+    """The app that the user worked with before the Veronica window. Call note() often. As front= of the Runner it gives this app, never Veronica itself"""
     PASS = ("Shell_TrayWnd", "Shell_SecondaryTrayWnd", "NotifyIconOverflowWindow", "TopLevelWindowForOverflowXamlIsland", "XamlExplorerHostIslandWindow", "MultitaskingViewFrame", "ForegroundStaging", "Windows.UI.Core.CoreWindow")        # taskbar, alt + tab, Start menu and search
 
     def __init__(self):
@@ -235,7 +235,7 @@ class Before:
 
 
 class Hand:
-    """Has the user just gone to another app? A click outside of the MindSync window, or Alt or the Windows key. Only the mouse buttons and these keys are looked at, never letters, and only between on() and off().
+    """Has the user just gone to another app? A click outside of the Veronica window, or Alt or the Windows key. Only the mouse buttons and these keys are looked at, never letters, and only between on() and off().
     Its own thread. Windows reports every click to it (Raw Input): just asking for the state of a button now and then misses short clicks"""
 
     def __init__(self):
@@ -299,7 +299,7 @@ def flash(hwnd):
 
 
 def only_one(name):
-    """An event for this name, or None if MindSync runs already: then that one shows its window"""
+    """An event for this name, or None if Veronica runs already: then that one shows its window"""
     kernel32.CreateEventW.restype, kernel32.CreateEventW.argtypes = w.HANDLE, [ctypes.c_void_p, w.BOOL, w.BOOL, w.LPCWSTR]
     event = kernel32.CreateEventW(None, False, False, "Local\\" + name)
     if ctypes.get_last_error() == 183:                       # it exists already
@@ -309,7 +309,7 @@ def only_one(name):
 
 
 def is_running(name):
-    """Is there a MindSync with this name (only_one)? It is not told anything"""
+    """Is there a Veronica with this name (only_one)? It is not told anything"""
     kernel32.OpenEventW.restype, kernel32.OpenEventW.argtypes = w.HANDLE, [w.DWORD, w.BOOL, w.LPCWSTR]
     h = kernel32.OpenEventW(0x100000, False, "Local\\" + name)
     if h:
@@ -324,7 +324,7 @@ def name_program(name):
 
 
 def listen(event, call, taken, keys=None):
-    """Its own thread: call() when MindSync is started again, keys() when Ctrl + Alt + Space is pressed. taken(): another program has these keys"""
+    """Its own thread: call() when Veronica is started again, keys() when Ctrl + Alt + Space is pressed. taken(): another program has these keys"""
     if not user32.RegisterHotKey(None, 1, 0x4000 | 0x2 | 0x1, 0x20):
         taken()
     message, handles = w.MSG(), (w.HANDLE * 1)(event)
@@ -837,7 +837,7 @@ class _Bitmap(ctypes.Structure):
 
 
 def _own_windows():
-    """The visible windows of MindSync itself"""
+    """The visible windows of Veronica itself"""
     out = []
 
     def one(hwnd, _):
@@ -849,7 +849,7 @@ def _own_windows():
 
 
 class Behind:
-    """What is behind the MindSync window, for its glass. The exception to rule (i) in ENGINE_RULES.md: only the place of this one window, never more, only in memory. water.py draws it"""
+    """What is behind the Veronica window, for its glass. The exception to rule (i) in ENGINE_RULES.md: only the place of this one window, never more, only in memory. water.py draws it"""
 
     def __init__(self, hwnd):
         self.hwnd, self.size, self.gdi = hwnd, None, ctypes.WinDLL("gdi32", use_last_error=True)
@@ -898,7 +898,7 @@ class Behind:
 
 
 def picture(path):
-    """All screens as a PNG file. MindSync's own window is not in it. Nobody looks at the picture here. Fails if the file exists"""
+    """All screens as a PNG file. Veronica's own window is not in it. Nobody looks at the picture here. Fails if the file exists"""
     import zlib
     gdi = ctypes.WinDLL("gdi32", use_last_error=True)
     for f in ("CreateCompatibleDC", "CreateCompatibleBitmap", "SelectObject"):

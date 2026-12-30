@@ -10,13 +10,13 @@ import ctypes, os, shutil, time
 from pathlib import Path
 import win
 
-BOX = Path(__file__).resolve().parent / ("test_real" + os.environ.get("MINDSYNC_TEST", ""))          # MINDSYNC_TEST: another name, so that two tests can run at the same time
+BOX = Path(__file__).resolve().parent / ("test_real" + os.environ.get("VERONICA_TEST", ""))          # VERONICA_TEST: another name, so that two tests can run at the same time
 COPY, PIDS, BLOCKED, real = BOX / "notepad" / "notepad.exe", set(), [], {}
 ALLOW = set()                                               # what one test may really do: "wifi", "microphone", ... "settings" (pages of Windows), "sleep", "excel". Restart and shut down: never
 
 
 def links_blocked():
-    """VS Code protects its programs against folder links (redirection trust), and a test that starts from there inherits it. Then every link gives error 448, so nothing about links can be tested. MindSync itself, started by the user, has no such protection"""
+    """VS Code protects its programs against folder links (redirection trust), and a test that starts from there inherits it. Then every link gives error 448, so nothing about links can be tested. Veronica itself, started by the user, has no such protection"""
     k, v = ctypes.WinDLL("kernel32"), ctypes.c_uint32()
     k.GetCurrentProcess.restype, k.GetProcessMitigationPolicy.argtypes = ctypes.c_void_p, [ctypes.c_void_p, ctypes.c_int, ctypes.c_void_p, ctypes.c_size_t]
     if k.GetProcessMitigationPolicy(k.GetCurrentProcess(), 16, ctypes.byref(v), 4) and v.value & 1:
@@ -38,7 +38,7 @@ def guard():
     real.update(switch=switches.switch, sleep=win.sleep_now, power=win.power_off, windows=win.windows, start=win.start, reveal=win.reveal, aim=windows_tools.Windows._aim)
 
     def start(target, args=None):
-        target = str(COPY) if target.endswith("MindSyncTestNotepad") else target
+        target = str(COPY) if target.endswith("VeronicaTestNotepad") else target
         if target.startswith("ms-settings:") and "settings" in ALLOW or "excel" in ALLOW and "excel.exe" in target.lower():
             return real["start"](target, args)
         if "notepad" in ALLOW and "notepad" in target.lower():
@@ -69,7 +69,7 @@ def use_copy(w):
             shutil.copyfile(Path(r"C:\Windows") / part, COPY.parent / part)
     for a in w._list():
         if a["name"] == "Notepad":
-            a["id"], a["target"] = "MindSyncTestNotepad", str(COPY)
+            a["id"], a["target"] = "VeronicaTestNotepad", str(COPY)
 
 
 def notepads():

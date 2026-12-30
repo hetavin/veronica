@@ -57,7 +57,7 @@ class Windows:
         self.notes = Path(state) / "notes.json"
         self.office_wait, self.office_one, self.office_new = (4, 90), threading.Lock(), None          # seconds that a step waits for the activation window, then seconds in the background
         self.apps, self.tools, self.listing = None, {}, threading.Lock()
-        self.using = False                                   # does a step need another window in front just now? Then MindSync does not take the keyboard back: core.py keep_cursor()
+        self.using = False                                   # does a step need another window in front just now? Then Veronica does not take the keyboard back: core.py keep_cursor()
         self.new, self.new_wait = None, 15                   # what a step before has started, until its new window is found: _new_window(). new_wait: seconds
         for name in ("app.open", "app.close", "fs.pick", "file.open", "fs.create_folder", "fs.delete", "volume.set", "volume.change", "screen.lock", "respond", "fs.search", "show.list", "file.reveal", "fs.copy", "fs.move", "fs.rename", "fs.space", "bin.list", "bin.restore",
                      "music.play", "music.pause", "music.next", "music.previous", "screen.capture", "screen.off", "brightness.set", "brightness.change", "device.battery", "clock.get", "calc.run", "system.info", "app.status", "notify",
@@ -128,7 +128,7 @@ class Windows:
         """The open windows of an app, the front one first. app: from the list, or None: then the name of the program must be exactly the word of the user"""
         out = []
         for x in win.windows():
-            if x["pid"] == os.getpid():                      # never MindSync itself
+            if x["pid"] == os.getpid():                      # never Veronica itself
                 continue
             program = Path(x["path"])
             if app and app["id"] == "Microsoft.Windows.Explorer":
@@ -246,7 +246,7 @@ class Windows:
         return True
 
     def _aim(self):
-        """The window for keys and clicks: the app that a step before has opened, else the app in front, never MindSync. A small window that must be answered first comes before its app"""
+        """The window for keys and clicks: the app that a step before has opened, else the app in front, never Veronica. A small window that must be answered first comes before its app"""
         front, want = self.before.window(), self.want
         pid = lambda h: pid_of(h) if h else None
         if want and time.monotonic() < want["until"]:
@@ -265,7 +265,7 @@ class Windows:
         return safety.front_window(hwnd) if hwnd else None
 
     def _no_admin(self, tool, *windows, app=None):
-        """Windows does not let MindSync control a program that runs as administrator. MindSync never tries to get these rights"""
+        """Windows does not let Veronica control a program that runs as administrator. Veronica never tries to get these rights"""
         for hwnd in windows:
             if hwnd and ui.admin(pid_of(hwnd)):
                 raise ToolError(wrong(tool, "admin", app=app or self._friendly(hwnd)))
@@ -369,7 +369,7 @@ class Windows:
         return out
 
     def _again(self, tool, hwnd):
-        """Just before the keys: the user may have clicked Yes in the window of MindSync"""
+        """Just before the keys: the user may have clicked Yes in the window of Veronica"""
         if not win.user32.IsWindow(hwnd):
             raise ToolError(wrong(tool, "no_window"))
         if not ui.bring(hwnd) or not ui.hands_off() or not ui.bring(hwnd, 0.3):
@@ -505,7 +505,7 @@ class Windows:
         hwnd = real["hwnd"]
         self._again("ui.type", hwnd)
         at = ui.focus(hwnd)
-        if at and at["button"]:                              # the place has changed while MindSync asked
+        if at and at["button"]:                              # the place has changed while Veronica asked
             raise ToolError(wrong("ui.type", "on_button"))
         end = time.monotonic() + 170                         # before the time limit of the engine: no letter comes after "it took too long"
         n, how = ui.type_text(text, lambda: ui.is_front(hwnd) and not self.stopped() and time.monotonic() < end)
@@ -1103,7 +1103,7 @@ class Windows:
                 raise ToolError(wrong(tool, "full"))
             if p.is_file():
                 return win.copy_file(p, new)
-            half = free_name(new.with_name("MindSync copies " + new.name))
+            half = free_name(new.with_name("Veronica copies " + new.name))
             try:
                 shutil.copytree(p, half)
                 if self._size(half) != total:

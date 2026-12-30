@@ -1,35 +1,26 @@
-"""Where MindSync is. As source code: the data is in the folder "data" here. Installed (MindSync.exe): the data is in the AppData folder of this Windows user.
-    DATA                 the folder with everything that MindSync keeps
-    command(file, ...)   how to start another part of MindSync
-    move_old(from)       once, at the first start of the installed program: the data of the source code version goes to DATA. The old folder stays as a copy"""
-import hashlib, json, os, re, shutil, sys, winreg
+"""Where Veronica is. As source code: the data is in the folder "data" here. Installed (Veronica.exe): the data is in the AppData folder of this Windows user.
+    DATA                 the folder with everything that Veronica keeps
+    command(file, ...)   how to start another part of Veronica
+    move_old(from)       once, at the first start under the new name: the data of the old name goes to DATA. The old folder stays as a copy"""
+import hashlib, json, os, shutil, sys
 from datetime import datetime
 from pathlib import Path
 
 FROZEN = bool(getattr(sys, "frozen", False))
 HERE = Path(__file__).resolve().parent
-DATA = Path(os.environ["LOCALAPPDATA"], "MindSync") if FROZEN else HERE / "data"
-RUN = r"Software\Microsoft\Windows\CurrentVersion\Run"
+DATA = Path(os.environ["LOCALAPPDATA"], "Veronica") if FROZEN else HERE / "data"
+OLD_NAME = "MindSync"                                        # the only place in the code with the old name: its data is looked for once
+OLD_DATA = Path(os.environ["LOCALAPPDATA"], OLD_NAME)
 
 
 def command(file, *args):
-    """MindSync.exe holds all parts: the first word says which one"""
+    """Veronica.exe holds all parts: the first word says which one"""
     return [sys.executable, *([] if file == "window.py" else ["--" + file.removesuffix(".py")]), *args] if FROZEN else [sys.executable, str(HERE / file), *args]
 
 
-def event_name(folder):
-    """For each folder only one MindSync: two of them would run a later plan twice"""
-    return "MindSync " + hashlib.sha1(str(folder).lower().encode()).hexdigest()[:12]
-
-
-def old_folder(key=RUN):
-    """The data of the source code version, if it was started at sign-in: then Windows knows its place"""
-    try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as k:
-            m = re.fullmatch(r'"[^"]+" "([^"]+)[\\/]window\.py" --hidden', winreg.QueryValueEx(k, "MindSync")[0])
-    except OSError:
-        return None
-    return Path(m[1]) / "data" if m and (Path(m[1]) / "data").is_dir() else None
+def event_name(folder, name="Veronica"):
+    """For each folder only one Veronica: two of them would run a later plan twice"""
+    return name + " " + hashlib.sha1(str(folder).lower().encode()).hexdigest()[:12]
 
 
 def _files(folder):
@@ -52,8 +43,8 @@ def can_move(old, new=DATA):
     return bool(old) and old.is_dir() and any(old.iterdir()) and old.resolve() != new.resolve() and not (new.exists() and any(new.iterdir()))
 
 
-def move_old(old, new=DATA, key=RUN):
-    """Copies everything, compares every file, and only then gives the old folder another name, so the old version can't run a later plan a second time. Raises before anything is changed if a file is different.
+def move_old(old, new=DATA):
+    """Copies everything, compares every file, and only then gives the old folder another name, so the old program can't run a later plan a second time. Raises before anything is changed if a file is different.
     Returns {"files", "bytes", "from", "to", "copy", "what"}"""
     before, tmp = _files(old), new.with_name(new.name + ".new")
     if tmp.exists():                                         # half a copy from a crash
@@ -67,7 +58,7 @@ def move_old(old, new=DATA, key=RUN):
     tmp.rename(new)
     kept, n = None, 1
     while kept is None or kept.exists():
-        kept, n = old.with_name(f"data_copy_{datetime.now():%Y-%m-%d}" + (f"_{n}" if n > 1 else "")), n + 1
+        kept, n = old.with_name(f"Veronica_data_copy_{datetime.now():%Y-%m-%d}" + (f"_{n}" if n > 1 else "")), n + 1
     try:
         old.rename(kept)
     except OSError:                                          # another program uses it. Two folders with the same later plans must not stay
@@ -75,18 +66,7 @@ def move_old(old, new=DATA, key=RUN):
         raise
     out = {"files": len(before), "bytes": sum((new / f).stat().st_size for f in before), "from": str(old), "to": str(new), "copy": str(kept), "what": about(new)}
     (new / "moved.json").write_text(json.dumps({**out, "time": datetime.now().isoformat(timespec="seconds"), "list": before}, indent=1, ensure_ascii=False), encoding="utf-8")
-    try:                                                     # the old version does not start at sign-in any more. The new one only when the user switches it on
-        if old_folder_was(old, key):
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key, 0, winreg.KEY_SET_VALUE) as k:
-                winreg.DeleteValue(k, "MindSync")
-    except OSError:
-        pass
     return out
-
-
-def old_folder_was(old, key=RUN):
-    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as k:
-        return str(old.parent / "window.py").lower() in winreg.QueryValueEx(k, "MindSync")[0].lower()
 
 
 def moved_text(m):

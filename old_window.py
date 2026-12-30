@@ -3,7 +3,7 @@ It can't see who has pressed a key, so nobody can say yes to a risky step here: 
 import tkinter as tk
 from pathlib import Path
 from tkinter import ttk
-import log, win
+import home, log, win
 from core import QUICK, Core
 
 FONT, SMALL, BACK, PAPER, INK, GREY, GREEN, RED = ("Segoe UI", 11), ("Segoe UI", 9), "#f3f3f5", "#ffffff", "#1b1b1f", "#6b6b73", "#1f7a3d", "#a32a2a"
@@ -18,6 +18,7 @@ class App(Core):
         self.panel = self.files_window = self.settings_window = self.bell_row = None
         self.warn_rows, self.plan_buttons = {}, []
         r = self.root = tk.Tk()
+        r.iconbitmap(default=str(home.HERE / "veronica.ico"))
         r.title(title)
         r.report_callback_exception = lambda kind, e, _: self._went_wrong("a button", e)           # Tk would only print it
         r.configure(bg=BACK, padx=14, pady=12)

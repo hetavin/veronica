@@ -3,7 +3,7 @@ No key is sent, no app is opened: what would start is only noted. The box comes 
 python test_box.py --keys      REAL Alt + Tab with two own test windows, 15 s. Waits until nobody has used the PC for 10 seconds"""
 import ctypes, os, shutil, sys, tempfile, time
 from pathlib import Path
-os.environ.setdefault("MINDSYNC_TEST", "_box")
+os.environ.setdefault("VERONICA_TEST", "_box")
 import test_copies, water, win, window
 from test_count import Count
 from test_glass import make, pause, until
@@ -47,7 +47,7 @@ def box(folder):
         put = lambda **v: lambda: [setattr(app, k, x) for k, x in v.items()]
         play("a click into another app", True)
         play("a new answer, 3 seconds old", False, told=98.0)
-        play("while MindSync works", False, put(busy=True, quiet=False), put(busy=False))
+        play("while Veronica works", False, put(busy=True, quiet=False), put(busy=False))
         play("a question is open", False, put(card_text="Delete?"), put(card_text=""))
         play("an alarm rings", False, put(ringing=["x"]), put(ringing=[]))
         app._visible()
@@ -71,7 +71,7 @@ def box(folder):
             app._on_keys(None)
             app.busy, app.quiet = True, False                # quiet: work that the user has not asked for just now
             app._on_keys(None)
-            ok(app.is_shown(), "the keys do not close it while MindSync works")
+            ok(app.is_shown(), "the keys do not close it while Veronica works")
             app.busy = False
             app.escape()
             ok(not app.is_shown(), "Escape closes it")

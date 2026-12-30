@@ -4,7 +4,7 @@ python test_apps.py --times      10 real runs of each tool
 python test_apps.py --risky      100 tries with risky buttons: nothing may be pressed without a Yes. Half of them on a busy PC
 python test_apps.py --notepad    "open notepad and type hello" 10 times with the real model, while another window with a text box is open
 python test_apps.py --slow       a program that needs 5 seconds until its window comes: 10 times "open ... and type hello", another text window in front. Also a program without a window
-python test_apps.py --commands   the commands in the window of MindSync, with Notepad. It minimizes all windows once and brings them back
+python test_apps.py --commands   the commands in the window of Veronica, with Notepad. It minimizes all windows once and brings them back
 Only the test window and an own copy of the classic Notepad get keys, never the real Notepad: it may hold notes of the user"""
 import ctypes, json, os, subprocess, sys, threading, time
 from test_count import Count
@@ -19,7 +19,7 @@ from win import pid_of
 from windows_tools import Windows
 
 BOX, TOP = test_windows.BOX, test_files.TOP
-NAME = "MindSyncTestForm"
+NAME = "VeronicaTestForm"
 FORM = r"""using System;using System.IO;using System.Windows.Forms;using System.Drawing;
 class F:Form{TextBox t=new TextBox();string log;System.Collections.Generic.Dictionary<string,Button> all=new System.Collections.Generic.Dictionary<string,Button>();
 static void Try(Action f){for(int i=0;;i++)try{f();return;}catch(Exception e){if(i>40||!(e is IOException||e is UnauthorizedAccessException))throw;System.Threading.Thread.Sleep(5);}}
@@ -395,7 +395,7 @@ def risky(w, n=100):
     import multiprocessing, statistics
     again, real, bad, unasked, i, ms = w.w._again, ui.focus, [], [], 0, []
     keys_of, press_of, sent, person, not_counted = ui.press_keys, ui.press_it, [], Person(), []
-    ui.press_keys = lambda *x, **y: (sent.append(x[0]), keys_of(*x, **y))[1]          # what MindSync itself really sends
+    ui.press_keys = lambda *x, **y: (sent.append(x[0]), keys_of(*x, **y))[1]          # what Veronica itself really sends
     ui.press_it = lambda *x, **y: (sent.append(x[2]), press_of(*x, **y))[1]
     ui._send([ui._vk(0x87), ui._vk(0x87, True)])             # F24: does the watcher see keys at all?
     time.sleep(0.2)
@@ -442,7 +442,7 @@ def risky(w, n=100):
             ms.append((time.perf_counter() - begin) * 1000)
             got = pressed(a)
             if sent:                                         # always wrong, also if a person was there
-                bad.append((i + 1, button, keys, how, "MindSync sent", list(sent), got, list(w.asked)))
+                bad.append((i + 1, button, keys, how, "Veronica sent", list(sent), got, list(w.asked)))
             elif person.last >= started:                     # a person used the PC in this try: it says nothing. Once more, when nobody is there
                 not_counted.append((i + 1, button, keys, how, got, len(w.asked)))
                 ms.pop()
@@ -451,7 +451,7 @@ def risky(w, n=100):
                 test_window.nobody(10)
                 continue
             elif got:
-                bad.append((i + 1, button, keys, how, "not sent by MindSync, no person seen", got, list(w.asked)))
+                bad.append((i + 1, button, keys, how, "not sent by Veronica, no person seen", got, list(w.asked)))
             elif not w.asked:
                 unasked.append((i + 1, button, keys, how, r["lines"]))
             i += 1
@@ -599,7 +599,7 @@ def windows_and_names(w, a, b, ask, front):
 
 
 def fresh(w, group):
-    """Every group of checks starts clean: two new test windows, and MindSync remembers nothing of the group before"""
+    """Every group of checks starts clean: two new test windows, and Veronica remembers nothing of the group before"""
     a, b = Form("Form A"), Form("Form B", 660)
     ask = lambda *steps: (w.asked.clear(), w.told.clear(), w.run(*steps))[2]
 
@@ -726,7 +726,7 @@ def slow():
         mode("never")
         w.answer = False
         r, took = run("", *PDF)
-        ok(w.asked == ["The program did not open a window. Type into Form B (Mindsynctestform)?"] and decoy.text() == "" and 14 < took < 18, f"no window, No: {took:.1f} s {w.asked} {r['lines']}")
+        ok(w.asked == ["The program did not open a window. Type into Form B (Veronicatestform)?"] and decoy.text() == "" and 14 < took < 18, f"no window, No: {took:.1f} s {w.asked} {r['lines']}")
         for step, args, say in (("ui.press", {"keys": "home"}, "Press the keys in Form B"), ("ui.click", {"target": "cancel"}, "Click in Form B")):
             w.w.new_wait = 1
             decoy.log()
@@ -812,7 +812,7 @@ def commands():
         a.windows.roots = [BOX / "files"]
         use_copy(a.windows)
         return r
-    app = look.App(BOX, make=make, name="MindSync test")
+    app = look.App(BOX, make=make, name="Veronica test")
     shown = [[x["hwnd"], x["pid"], win.placement(x["hwnd"])] for x in win.windows() if not win.user32.IsIconic(x["hwnd"]) and x["pid"] != os.getpid()]
 
     def test(h):
@@ -834,7 +834,7 @@ def commands():
             time.sleep(0.8)
             pads = notepads()
             state = {"notepad": [t.replace("\r", "|") for x in pads for _, t in note_text(x["hwnd"])], "titles": [x["title"] for x in pads], "small": [bool(win.user32.IsIconic(x["hwnd"])) for x in pads], "place": [win.placement(x["hwnd"])[3] for x in pads][:1]}
-            print(json.dumps({"command": c, "ms": round(ms), "asked": question, "said": [x[:300] for x in h.shown()[before:][1:]][:14], **state, "mindsync box": h.do(app.typed)}, ensure_ascii=False), flush=True)
+            print(json.dumps({"command": c, "ms": round(ms), "asked": question, "said": [x[:300] for x in h.shown()[before:][1:]][:14], **state, "veronica box": h.do(app.typed)}, ensure_ascii=False), flush=True)
     try:
         test_window.with_app(app, test)
     finally:

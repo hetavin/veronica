@@ -1,7 +1,7 @@
 """What rings and what stays when the window is hidden: tray icon with real Windows notifications, sounds, the login item, and locked texts.
     Tray(name, open, quit)      .message(title, text) -> True if Windows took it      .remove()
     sound(kind)  quiet()        alarm and timer ring again and again until quiet()
-    signs_in() / sign_in(on)    "Start MindSync when I sign in": one value in the Run list of this user. Never a service
+    signs_in() / sign_in(on)    "Start Veronica when I sign in": one value in the Run list of this user. Never a service
     lock(text) / unlock(text)   only this Windows user on this PC can read it again"""
 import base64, ctypes, sys, threading, time, winreg, winsound
 from ctypes import wintypes as w
@@ -58,12 +58,12 @@ def unlock(text):
 
 # ---- the login item ----
 def start_command(folder=None):
-    """MindSync without its window, only the tray icon"""
+    """Veronica without its window, only the tray icon"""
     program = f'"{sys.executable}"' if home.FROZEN else f'"{Path(sys.executable).with_name("pythonw.exe")}" "{HERE / "window.py"}"'
     return program + " --hidden" + (f' --folder "{folder}"' if folder and Path(folder) != home.DATA else "")
 
 
-def signs_in(command, key=RUN, name="MindSync", approved=APPROVED):
+def signs_in(command, key=RUN, name="Veronica", approved=APPROVED):
     """True, False, or "off in Windows": it is there, but the user has switched it off in the Task Manager"""
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key) as k:
@@ -79,7 +79,7 @@ def signs_in(command, key=RUN, name="MindSync", approved=APPROVED):
         return True
 
 
-def sign_in(on, command, key=RUN, name="MindSync"):
+def sign_in(on, command, key=RUN, name="Veronica"):
     if on:
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key) as k:
             winreg.SetValueEx(k, name, 0, winreg.REG_SZ, command)
@@ -155,7 +155,7 @@ class Tray:
                 return 0
             return user32.DefWindowProcW(hwnd, message, a, b)
         self.proc = PROC(proc)
-        c = Class(proc=self.proc, module=module, name=f"MindSyncTray{id(self)}")
+        c = Class(proc=self.proc, module=module, name=f"VeronicaTray{id(self)}")
         user32.RegisterClassW(ctypes.byref(c))
         self.hwnd = user32.CreateWindowExW(0x80, c.name, self.name, 0x80000000, 0, 0, 0, 0, None, None, module, None)
         for _ in range(20):                                  # just after signing in there may be no taskbar yet
@@ -185,7 +185,7 @@ class Tray:
             (self.open if choice == 1 else self.quit)()
 
     def message(self, title, text):
-        """A real Windows notification. Its own sound is off: MindSync plays it, also if Windows is set to "do not disturb" """
+        """A real Windows notification. Its own sound is off: Veronica plays it, also if Windows is set to "do not disturb" """
         if not self.ok:
             return False
         with self.one:

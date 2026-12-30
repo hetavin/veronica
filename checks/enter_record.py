@@ -1,11 +1,11 @@
-"""What happens when "press enter" meets the button Delete account? Changes nothing in MindSync, only listens. Writes checks/enter_record_after.txt (enter_record.txt is the record from before the repair)
+"""What happens when "press enter" meets the button Delete account? Changes nothing in Veronica, only listens. Writes checks/enter_record_after.txt (enter_record.txt is the record from before the repair)
 python checks/enter_record.py [tries for each of the 3 kinds, 10]        REAL keys, only into the own test window. Waits until nobody uses the PC"""
 import ctypes, multiprocessing, os, subprocess, sys, time
 from pathlib import Path
 HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 os.chdir(HERE)
-os.environ.setdefault("MINDSYNC_TEST", "_record")
+os.environ.setdefault("VERONICA_TEST", "_record")
 
 
 def burn(stop):
@@ -50,14 +50,14 @@ def main():
         slow = test_apps.FORM.replace("Application.EnableVisualStyles();", "System.Threading.Thread.Sleep(2500);Application.EnableVisualStyles();")
         assert slow.count("Sleep(2500)") == 1
         (box / "form.cs").write_text(slow, encoding="utf-8")
-        subprocess.run([r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe", "/nologo", "/target:winexe", f"/out:{box / 'MindSyncTestSlow.exe'}", str(box / "form.cs")], check=True, capture_output=True)
+        subprocess.run([r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe", "/nologo", "/target:winexe", f"/out:{box / 'VeronicaTestSlow.exe'}", str(box / "form.cs")], check=True, capture_output=True)
         test_window.nobody(10)
         for kind in ("normal", "busy PC", "slow window"):
             stop, load = multiprocessing.Event(), []
             if kind == "busy PC":
                 load = [multiprocessing.Process(target=burn, args=(stop,), daemon=True) for _ in range(max(2, os.cpu_count() - 2))]
                 [p.start() for p in load]
-            f = test_apps.Form("Form A", name="MindSyncTestSlow" if kind == "slow window" else test_apps.NAME)
+            f = test_apps.Form("Form A", name="VeronicaTestSlow" if kind == "slow window" else test_apps.NAME)
             try:
                 for i in range(n):
                     if not u.IsWindow(f.hwnd):
@@ -71,7 +71,7 @@ def main():
                     r = w.run(("ui.press", {"keys": "enter"}))
                     got = f.log()
                     pressed = "click Delete account" in got
-                    say(f"asked {w.asked}, MindSync says {r['lines']}, the window got {got}")
+                    say(f"asked {w.asked}, Veronica says {r['lines']}, the window got {got}")
                     asked += len(w.asked) == 1
                     bad += pressed and not w.asked
                     extra = [x for x in test_copies.real["windows"]() if x["pid"] == f.program.pid and x["hwnd"] != f.hwnd]
@@ -82,7 +82,7 @@ def main():
                     if small:
                         f.close()
                         time.sleep(0.3)
-                        f = test_apps.Form("Form A", name="MindSyncTestSlow" if kind == "slow window" else test_apps.NAME)
+                        f = test_apps.Form("Form A", name="VeronicaTestSlow" if kind == "slow window" else test_apps.NAME)
                     time.sleep(0.1)
             finally:
                 stop.set()

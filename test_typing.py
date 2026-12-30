@@ -2,7 +2,7 @@
 python test_typing.py                        6 apps, 3 texts, 20 runs each
 python test_typing.py --caps --other         with Caps Lock on, and with the Gujarati keyboard in the test window
 python test_typing.py --apps new,classic --runs 3        only some of it. Apps: new, classic, brave, code, word, excel
-The truth does not come from the way that MindSync reads: window text (Notepad), title of the page (Brave), saved file (VS Code), Office itself (Word, Excel)
+The truth does not come from the way that Veronica reads: window text (Notepad), title of the page (Brave), saved file (VS Code), Office itself (Word, Excel)
 For "new" it makes a test copy of the new Notepad and removes it at the end (needs the developer mode of Windows). By hand: --copy and --remove. Word and Excel are left out if they are already open"""
 import ctypes, json, os, re, shutil, statistics, subprocess, sys, time, winreg
 from pathlib import Path
@@ -34,22 +34,22 @@ def copy_notepad():
     shutil.copytree(old, COPY)
     f = COPY / "AppxManifest.xml"
     s = f.read_text(encoding="utf-8-sig")
-    s = re.sub(r"<Identity [^>]*?/>", '<Identity Name="MindSyncTest.Notepad" Publisher="CN=MindSyncTest" Version="1.0.0.0" ProcessorArchitecture="x64"/>', s, count=1)
+    s = re.sub(r"<Identity [^>]*?/>", '<Identity Name="VeronicaTest.Notepad" Publisher="CN=VeronicaTest" Version="1.0.0.0" ProcessorArchitecture="x64"/>', s, count=1)
     s = re.sub(r"<mp:PhoneIdentity[^>]*/>", "", s)
     i = s.index("<Extensions>")
     s = s[:i] + s[s.index("</Extensions>", i) + 13:]
     for name in ("AppStoreName", "AppDisplayName_Notepad", "AppDescription_Notepad"):
-        s = s.replace("ms-resource:Resources/" + name, "MindSyncTestNotepad11")
+        s = s.replace("ms-resource:Resources/" + name, "VeronicaTestNotepad11")
     f.write_text(s, encoding="utf-8")
     for x in ("AppxSignature.p7x", "AppxBlockMap.xml"):
         (COPY / x).unlink(missing_ok=True)
     shutil.rmtree(COPY / "AppxMetadata", ignore_errors=True)
-    print(shell(f"Add-AppxPackage -Register '{f}'; (Get-AppxPackage MindSyncTest.Notepad).PackageFamilyName"))
+    print(shell(f"Add-AppxPackage -Register '{f}'; (Get-AppxPackage VeronicaTest.Notepad).PackageFamilyName"))
 
 
 def remove_notepad():
-    shell("Get-AppxPackage MindSyncTest.Notepad | Remove-AppxPackage")
-    left = shell("(Get-AppxPackage MindSyncTest.Notepad).Name")
+    shell("Get-AppxPackage VeronicaTest.Notepad | Remove-AppxPackage")
+    left = shell("(Get-AppxPackage VeronicaTest.Notepad).Name")
     shutil.rmtree(COPY, ignore_errors=True)
     print("still there: " + left if left else "the test copy of the new Notepad is removed")
 
@@ -62,7 +62,7 @@ class App:
         file, office = BOX / "typing_test.txt", lambda exe: winreg.QueryValue(winreg.HKEY_LOCAL_MACHINE, rf"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{exe}").strip('"')
         title, path = "typing_test", None
         if name == "new":
-            family, title, path = shell("(Get-AppxPackage MindSyncTest.Notepad).PackageFamilyName"), "", str(COPY / "Notepad/Notepad.exe").lower()
+            family, title, path = shell("(Get-AppxPackage VeronicaTest.Notepad).PackageFamilyName"), "", str(COPY / "Notepad/Notepad.exe").lower()
             go = lambda: os.startfile(f"shell:AppsFolder\\{family}!App")
         elif name == "classic":
             exe = BOX / "classic/notepad.exe"
@@ -176,13 +176,13 @@ def main():
         return remove_notepad()
     names, runs, table = option("--apps", ",".join(APPS)).split(","), int(option("--runs", 20)), []
     BOX.mkdir(parents=True, exist_ok=True)
-    tools = Windows(BOX / "engine", [BOX], lambda text: print("   MindSync:", text))
+    tools = Windows(BOX / "engine", [BOX], lambda text: print("   Veronica:", text))
     tools.close_office = lambda: True
     test_window.nobody()
-    made = "new" in names and not shell("(Get-AppxPackage MindSyncTest.Notepad).Name")
+    made = "new" in names and not shell("(Get-AppxPackage VeronicaTest.Notepad).Name")
     if made:
         copy_notepad()
-        first = App("new")                                   # its very first start shows a message about the Microsoft account, with the cursor on "Learn more". MindSync does not type there, and that is right
+        first = App("new")                                   # its very first start shows a message about the Microsoft account, with the cursor on "Learn more". Veronica does not type there, and that is right
         ok(ui.bring(first.hwnd) and (ui.focus(first.hwnd) or {}).get("button") is not None, "the first start of the new Notepad")
         first.close()
         time.sleep(1.5)
@@ -234,8 +234,8 @@ def run(names, runs, tools, table):
                     time.sleep(0.15)
                     there = app.truth(text)
                     good += there == text
-                    ok(there == text, f"{APPS[name]}, {what}, run {i + 1}: {there!r}, MindSync said: {said}")
-                    ok(told == (there == text), f"{APPS[name]}, {what}, run {i + 1}: MindSync says {'it worked' if told else 'it did not work'}, really: {there!r}")
+                    ok(there == text, f"{APPS[name]}, {what}, run {i + 1}: {there!r}, Veronica said: {said}")
+                    ok(told == (there == text), f"{APPS[name]}, {what}, run {i + 1}: Veronica says {'it worked' if told else 'it did not work'}, really: {there!r}")
                 table.append((APPS[name], what, runs, good, ", ".join(sorted(said)), statistics.median(seconds)))
                 print("   {:26} {:13} {:>3} runs {:>3} exactly right   {}   {:.1f} s".format(*table[-1]), flush=True)
         finally:

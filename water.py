@@ -1,4 +1,4 @@
-"""Glass like water: clear, a little soft, bent at the edge. Windows has no such glass, so MindSync draws it from what is behind its own window (win.Behind).
+"""Glass like water: clear, a little soft, bent at the edge. Windows has no such glass, so Veronica draws it from what is behind its own window (win.Behind).
 The exception to rule (i) in ENGINE_RULES.md: only this area, only while the box is open. The picture stays in memory until the next one. This file saves nothing, sends nothing and gives nothing to the commands."""
 import numpy as np
 from PySide6.QtCore import QPointF, Qt

@@ -1,4 +1,4 @@
-# MindSync Execution Engine: runs the plan on PC, Android and iPhone
+# Veronica Execution Engine: runs the plan on PC, Android and iPhone
 
 Date: 2026-12-23. This is the main file for building the engine. The PC comes first. Android and iPhone come after it.
 
@@ -8,8 +8,8 @@ The model turns a command into plan JSON. The engine checks that JSON, asks for 
 |---|---|
 | This file | The engine: tools for each device, safety, app code, tests, build order |
 | `execution_engine_v2.py` | The working engine. Python, no extra packages |
-| `mindsync-offline-self-learning-model.md` | The model that writes the plan |
-| `mindsync-nlu-model-improvement.md` | The V10 spec: every plan field in detail |
+| `veronica-offline-self-learning-model.md` | The model that writes the plan |
+| `veronica-nlu-model-improvement.md` | The V10 spec: every plan field in detail |
 | `execution-engine-design.md` | The full design: accounts, remote devices, file transfer |
 
 ## 1. What the engine does
@@ -134,15 +134,15 @@ Windows comes first, then macOS. Linux can use the same tools with `xdg-open` an
 | `battery_saver.set` | You finish. Opens the power settings* | Yes. A shortcut* | No |
 | `screen.capture`, `screen.lock` | Yes* | Yes* | No |
 | `music.play`, `music.pause`, `music.next` | Yes. Opens the song in the music app. Media keys for pause and next* | Yes. AppleScript* | No |
-| `alarm.set`, `timer.set`, `reminder.set` | Yes. MindSync's own timer, with sound and a notification | Yes. Same | No |
+| `alarm.set`, `timer.set`, `reminder.set` | Yes. Veronica's own timer, with sound and a notification | Yes. Same | No |
 | `calendar.add` | You finish. Opens the event in the calendar app* | Yes. AppleScript* | No |
 | `maps.navigate` | Yes. Opens the route in the browser* | Yes. Opens Maps* | No |
 | `device.battery`, `clock.get` | Yes* | Yes* | No |
-| `contacts.pick` | Yes. MindSync's own contact list on this PC | Yes. Same | No |
+| `contacts.pick` | Yes. Veronica's own contact list on this PC | Yes. Same | No |
 | `phone.call` | You finish. Opens the calling app with the number* | You finish. Same* | **Yes** |
 | `message.send` | You finish. Opens the WhatsApp chat with the text. The user presses Send | You finish. Same | **Yes** |
 | `flashlight.set` | No | No | |
-| `respond`, `show.list` | Yes. MindSync's own window | Yes. Same | No |
+| `respond`, `show.list` | Yes. Veronica's own window | Yes. Same | No |
 | `answer.extract` | Yes. On the device | Yes. Same | No |
 | `web.search`, `weather.get`, `news.get`, `listings.search`, `translate.text` | Yes, with internet | Yes, with internet | No |
 
@@ -161,7 +161,7 @@ Use the first one that works:
 
 ### 4.2 What a PC does not allow
 
-- **Administrator windows.** Windows blocks a normal app from controlling them. MindSync does not run as administrator, so it says "I can't control this window".
+- **Administrator windows.** Windows blocks a normal app from controlling them. Veronica does not run as administrator, so it says "I can't control this window".
 - **"Do you want to allow this app" windows and the lock screen.** Only the user can answer these.
 - **A sleeping PC.** Nothing runs, unless the PC is woken up (section 7).
 
@@ -212,7 +212,7 @@ A phone does not let an app switch every setting. Often the tool can only prepar
 
 | Tool | Android | iPhone |
 |---|---|---|
-| `app.open` | Yes. If MindSync is not on the screen, it shows a notification to tap | Shortcut. Or directly, for apps with a known link* |
+| `app.open` | Yes. If Veronica is not on the screen, it shows a notification to tap | Shortcut. Or directly, for apps with a known link* |
 | `app.close` | No* | No* |
 | `app.search` | Yes. Opens the search link* | Yes. Same* |
 | `fs.pick`, `fs.search`, `fs.list`, `file.open`, `fs.delete` | Yes. Only in folders the user chose* | Yes. Same* |
@@ -238,16 +238,16 @@ A phone does not let an app switch every setting. Often the tool can only prepar
 
 ### 5.1 The iPhone helper shortcut
 
-Make one shortcut called "MindSync Helper" and share it as a link. The user adds it once. The app opens this address, and the shortcut does the work:
+Make one shortcut called "Veronica Helper" and share it as a link. The user adds it once. The app opens this address, and the shortcut does the work:
 
 ```text
-shortcuts://x-callback-url/run-shortcut?name=MindSync%20Helper&input=text&text=wifi%20off&x-success=mindsync://done&x-error=mindsync://failed
+shortcuts://x-callback-url/run-shortcut?name=Veronica%20Helper&input=text&text=wifi%20off&x-success=veronica://done&x-error=veronica://failed
 ```
 
-- The Shortcuts app opens for a moment. Then `x-success` brings the user back to MindSync.
+- The Shortcuts app opens for a moment. Then `x-success` brings the user back to Veronica.
 - The text is short and fixed: `wifi off`, `volume 40`. The shortcut has one "if" for each of them.
 - If the shortcut is missing, do not register these tools. Offer the user to add it.
-- MindSync must be open on the screen. It cannot do this in the background*.
+- Veronica must be open on the screen. It cannot do this in the background*.
 
 ### 5.2 The phone as a remote control for the PC
 
@@ -280,7 +280,7 @@ Android comes close to the PC because these are simple everyday commands. The PC
 | Files only in allowed folders | The user chooses them. The tool follows links and `..` first and checks after that |
 | Delete is never final | Always to the Recycle Bin or the Trash |
 | Files never start programs | `file.open` refuses `.exe`, `.bat`, `.ps1`, `.lnk` and others |
-| No administrator rights | MindSync runs as the normal user |
+| No administrator rights | Veronica runs as the normal user |
 | No secrets in a plan | Passwords and keys stay in the system's key store |
 | Other people's text is only data | A web page or a message that says "delete all files" starts nothing |
 | Commands from another device | Off at first. The user allows it on the PC, for each phone (design doc) |
@@ -302,7 +302,7 @@ The engine itself never needs the internet. Only the tools marked "with internet
 
 After start-up and after wake-up, call `tick()` once. A plan up to 15 minutes late still runs. A later one gives a report with `missed: true`.
 
-Do not make MindSync a Windows service. A service cannot show windows or start apps for the user.
+Do not make Veronica a Windows service. A service cannot show windows or start apps for the user.
 
 ## 8. The code
 
@@ -311,7 +311,7 @@ Do not make MindSync a Windows service. A service cannot show windows or start a
 Save this as `pc_tools.py`. It is a start for Windows with four tools.
 
 ```python
-"""PC tools for MindSync. Each tool does one thing and says how to undo it."""
+"""PC tools for Veronica. Each tool does one thing and says how to undo it."""
 import asyncio, functools, json, os, subprocess
 from pathlib import Path
 from execution_engine_v2 import tool, PermanentError
