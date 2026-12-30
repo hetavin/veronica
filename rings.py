@@ -3,7 +3,7 @@
     sound(kind)  quiet()        alarm and timer ring again and again until quiet()
     signs_in() / sign_in(on)    "Start MindSync when I sign in": one value in the Run list of this user. Never a service
     lock(text) / unlock(text)   only this Windows user on this PC can read it again"""
-import base64, ctypes, struct, sys, threading, time, winreg, winsound
+import base64, ctypes, sys, threading, time, winreg, winsound
 from ctypes import wintypes as w
 from pathlib import Path
 import home, log, win
@@ -104,18 +104,6 @@ class Class(ctypes.Structure):
     _fields_ = [("style", w.UINT), ("proc", PROC), ("a", ctypes.c_int), ("b", ctypes.c_int), ("module", w.HANDLE), ("icon", w.HANDLE), ("cursor", w.HANDLE), ("back", w.HANDLE), ("menu", w.LPCWSTR), ("name", w.LPCWSTR)]
 
 
-def draw_icon(file):
-    """A green disc with a white clock hand, 32 x 32"""
-    pixels = b""
-    for y in range(32):                                      # from the bottom up
-        for x in range(32):
-            d = ((x - 15.5) ** 2 + (y - 15.5) ** 2) ** 0.5
-            hand = 14 <= x <= 17 and 14 <= y <= 26 or 14 <= y <= 17 and 14 <= x <= 23
-            pixels += bytes((255, 255, 255, 255) if hand else (61, 122, 31, 255) if d < 15.5 else (0, 0, 0, 0))
-    image = struct.pack("<IiiHHIIiiII", 40, 32, 64, 1, 32, 0, 0, 0, 0, 0, 0) + pixels + b"\0" * 128
-    file.write_bytes(struct.pack("<HHH", 0, 1, 1) + struct.pack("<BBBBHHII", 32, 32, 0, 0, 1, 32, len(image), 22) + image)
-
-
 def cut(text, n):
     """At most n letters as Windows counts them (an emoji counts as two)"""
     raw = text.encode("utf-16-le")
@@ -141,15 +129,14 @@ class Tray:
         return bool(shell32.Shell_NotifyIconW(what, ctypes.byref(d)))
 
     def _run(self):
-        file = HERE / "mindsync.ico"
-        if not file.exists():
-            draw_icon(file)
+        file = HERE / "veronica.ico"                          # the flower, in all sizes
         user32.LoadImageW.restype, user32.LoadImageW.argtypes = w.HANDLE, [w.HANDLE, w.LPCWSTR, w.UINT, ctypes.c_int, ctypes.c_int, w.UINT]
         user32.CreateWindowExW.restype = w.HWND
         user32.CreateWindowExW.argtypes = [w.DWORD, w.LPCWSTR, w.LPCWSTR, w.DWORD] + [ctypes.c_int] * 4 + [w.HWND, w.HANDLE, w.HANDLE, ctypes.c_void_p]
         user32.DefWindowProcW.restype, user32.DefWindowProcW.argtypes = ctypes.c_ssize_t, [w.HWND, w.UINT, w.WPARAM, w.LPARAM]
         kernel32.GetModuleHandleW.restype, kernel32.GetModuleHandleW.argtypes = w.HANDLE, [w.LPCWSTR]
-        self.icon, module = user32.LoadImageW(None, str(file), 1, 0, 0, 0x10), kernel32.GetModuleHandleW(None)
+        load = lambda wide, high: user32.LoadImageW(None, str(file), 1, user32.GetSystemMetrics(wide), user32.GetSystemMetrics(high), 0x10)
+        self.icon, self.big_icon, module = load(49, 50), load(11, 12), kernel32.GetModuleHandleW(None)             # next to the clock, and in a notification
         again = user32.RegisterWindowMessageW("TaskbarCreated")
 
         def proc(hwnd, message, a, b):
@@ -209,7 +196,7 @@ class Tray:
             time.sleep(0.15)
             if len(self.last) > 1:                           # several in 5 seconds: together, so the new one does not hide the old one
                 title, text = "Veronica", "\n".join(f"{a}: {b}" if a != "Veronica" else b for _, a, b in self.last[-4:])
-            d.title, d.info, d.info_flags, d.big = cut(title, 63), cut(text or " ", 255), 0x4 | 0x10 | 0x20, self.icon
+            d.title, d.info, d.info_flags, d.big = cut(title, 63), cut(text or " ", 255), 0x4 | 0x10 | 0x20, self.big_icon
             return self._tell(1, d)
 
     def remove(self):

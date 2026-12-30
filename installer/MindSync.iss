@@ -16,7 +16,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 OutputDir=..\build\out
 OutputBaseFilename=Veronica-Setup-{#Version}-build{#Build}
-SetupIconFile=..\mindsync.ico
+SetupIconFile=..\veronica.ico
 UninstallDisplayIcon={app}\MindSync.exe
 Compression=lzma2/max
 SolidCompression=yes
@@ -25,8 +25,8 @@ AppMutex=MindSyncIsRunning
 CloseApplications=no
 
 [Messages]
-SetupAppRunningError=Veronica is running. Please quit it first: right-click the green clock next to the Windows clock, then Quit. Then click OK.
-UninstallAppRunningError=Veronica is running. Please quit it first: right-click the green clock next to the Windows clock, then Quit. Then click OK.
+SetupAppRunningError=Veronica is running. Please quit it first: right-click its icon next to the Windows clock (the blue flower, up to build 3 a green clock), then Quit. Then click OK.
+UninstallAppRunningError=Veronica is running. Please quit it first: right-click its icon next to the Windows clock (the blue flower, up to build 3 a green clock), then Quit. Then click OK.
 
 [InstallDelete]
 ; an older version: no old parts stay

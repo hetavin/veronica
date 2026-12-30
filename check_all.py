@@ -41,7 +41,7 @@ def hands():
     file = open(HERE / "build/test_all.txt", "w", encoding="utf-8")
     sys.stdout = Both(file)
     if running():
-        print("Please quit MindSync first: right-click the green clock near the time, then Quit. I wait ...", flush=True)
+        print("Please quit MindSync first: right-click its icon near the time, then Quit. I wait ...", flush=True)
         while running():
             time.sleep(1)
     print("Do not use the PC now, no mouse and no keys. It begins after 20 seconds of rest.\n", flush=True)

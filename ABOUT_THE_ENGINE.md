@@ -13,7 +13,7 @@ You type a command in simple words, and Veronica does it on your Windows PC. Exa
 
 ## 2. Progress
 
-**Built and installed: yes. All 50 tools work on the real PC.** Still to do: the last test (all tests 3 times in a row), a new build with the safety repair, one week of real use, other people, and the learning helper.
+**Built and installed: yes. All 50 tools work on the real PC.** Still to do: the last test (all tests 3 times in a row), installing build 4, one week of real use, other people, and the learning helper.
 
 | Prompt | Part | Status |
 |---|---|---|
@@ -46,6 +46,7 @@ The build numbers started again at 1 on 30 December 2026.
 | 1 | Search box with Ctrl + Alt + Space, top right corner, files and folders really open in VS Code, safer typing |
 | 2 | Look like water and glass |
 | 3 | Alt + Tab closes the box and jumps to the next window. Icons grow with the text size of Windows |
+| 4 | New name Veronica, new icon (blue flower), safer keys and clicks. Not all tests done yet |
 
 ## 3. What it can do: the 50 tools
 
@@ -216,7 +217,7 @@ The full rules are in `ENGINE_RULES.md`. They change only with your yes.
 ## 8. What comes next
 
 1. Pass all tests 3 times in a row (about 1 hour without mouse and keyboard).
-2. Build 4 with the safety repair, and you install it.
+2. You install build 4 (it is ready: `build/out/Veronica-Setup-0.1.0-build4.exe`).
 3. You look if your data is fine. Only then the copy `data_copy_2026-12-29` may be deleted.
 4. Prompt 17: one week of real use.
 5. Prompt 18: five other people for one week.

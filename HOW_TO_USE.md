@@ -6,7 +6,7 @@
 2. The first time, Veronica makes a list of the names of your files (about half a minute). It never reads what is in a file.
 3. Write a command and press Enter. **Ctrl + Alt + Space** brings the window to the front from everywhere.
 4. The window is one small bar of glass. A card opens under it for a question, the progress and the result, and closes again. Then the last line shows "Last: ...". Move the window by pulling an empty place with the mouse.
-5. Escape hides the window. (An **X** is only there when the window came by itself, for example for a reminder.) An open question then gets a No, and a countdown is cancelled. Veronica goes on working: look for the green clock next to the Windows clock. To really end it, right-click the green clock, then **Quit**. The gear has Quit too. A right-click on the green clock also has **Open**.
+5. Escape hides the window. (An **X** is only there when the window came by itself, for example for a reminder.) An open question then gets a No, and a countdown is cancelled. Veronica goes on working: look for the blue flower next to the Windows clock. To really end it, right-click the blue flower, then **Quit**. The gear has Quit too. A right-click on the blue flower also has **Open**.
 
 ## The cursor stays here
 
@@ -86,7 +86,7 @@ These things do not ask, so be careful: closing an app (the app itself asks if s
 
 | Setting | At the start | What it does |
 |---|---|---|
-| Start Veronica when I sign in | on (installed program) | Veronica starts by itself, only as an icon next to the clock. Useful for alarms. It can take about a minute after signing in until the green clock is there, maybe behind the little arrow |
+| Start Veronica when I sign in | on (installed program) | Veronica starts by itself, only as an icon next to the clock. Useful for alarms. It can take about a minute after signing in until the blue flower is there, maybe behind the little arrow |
 | Close the Office activation window | on | Clicks "Close" in the activation window of Excel, Word and PowerPoint, nothing else |
 | Glass strength | clear | How much you see through the window: clear, normal or frosted. Text stays readable with all three. Without glass (dark and plain): if "Transparency effects" of Windows is off, if battery saver is on, or on Windows 10 |
 | Show reminder text in notifications | on | Off: the message only says "Reminder from Veronica" |
@@ -105,7 +105,7 @@ The page Settings also shows all other settings, for example how long an alarm r
 | "I was stopped in the middle of this step ..." | The PC or Veronica ended while it was working. Look if the step is already done. yes does it now, no leaves it |
 | "I don't know if I could ..." | An app did not answer in time. Look at the result yourself. Veronica does not try again |
 | An alarm made no sound | Veronica does not change the volume. Switch the sound on |
-| Veronica does not come | Click the green clock next to the Windows clock, or start Veronica again from the Start menu |
+| Veronica does not come | Click the blue flower next to the Windows clock, or start Veronica again from the Start menu |
 | "Something went wrong, so I stopped." | An error in Veronica. Try the next command. One line about it is in `log.txt`: the time, the place in the code and the kind of error, never your words or names of files |
 | Veronica hangs | End "Veronica" in the Task Manager and start it again. It asks before it goes on with something |
 

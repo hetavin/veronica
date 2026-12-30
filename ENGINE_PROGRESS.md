@@ -90,7 +90,9 @@ The 5 commands (2026-12-28, real output, one run each):
 
 ## Now
 
-**2026-12-30, repair "Enter on Delete account without a question". Repaired in the source code, NOT in the installed build 3. Still to do: all tests 3 times in a row (the user wants this later, start it only when they say so), then build 4.**
+**2026-12-30, build 4 is made (order of the user, before the 3 rounds of all tests):** `build/out/Veronica-Setup-0.1.0-build4.exe`, SHA256 fe75c2d6b62aa5d3f647dfdf14ffcde7f8d3fc255a9d59eca68e91747cdd0caf. New: the safety repair (175 to 178), the name Veronica (179), the flower (180). Checked: the finished program starts (hidden, pretend tools, own folder), Defender finds no threats. NOT tested: installing over build 3, the tests with the new name and icon, all tests 3 times in a row. The installers of builds 1 to 3 are deleted (order of the user). Not installed yet.
+
+**2026-12-30, repair "Enter on Delete account without a question". Repaired, in build 4, NOT in the installed build 3. Still to do: all tests 3 times in a row (the user wants this later, start it only when they say so).**
 
 The cause of the failed run (`test_apps.py` 63 of 81):
 
@@ -1288,6 +1290,8 @@ Trials with an own background, 1920 x 1080, no test files: one picture 18 to 21 
 178. **Known limit:** Enter in a text box can press the default button of a window. MindSync can't read which one that is, outside of small question windows.
 
 179. **New name: Veronica** (wish of the user, 2026-12-30, spelled with "c"), in the source code, from build 4 on. Everything that the user sees has the new name. My safer choice: these keep the old name inside, so nothing has to be moved and build 4 installs over build 3: `MindSync.exe`, the program folder, the data folder, the sign-in entry, the mark that it is running, AppId, `MindSync.bat`. NOT tested yet, no build made. ENGINE_RULES.md is unchanged.
+
+180. **New icon: the blue flower** (chosen by the user, 2026-12-30; Veronica is also the name of this flower). `veronica.ico` has 9 sizes from 16 to 256, the small ones with fuller petals. `veronica.svg` is the drawing. The tray takes the small size and a notification the bigger one. From build 4 on, not tested with the real tray yet.
 
 ## Open problems
 
