@@ -1,0 +1,201 @@
+# group | command | what must happen (steps in order; || = also right; NONE = must say no; "=> x" is the answer to a question)
+A | launch notepad please | app.open name=notepad
+A | can you start the calculator | app.open name=calculator
+A | get me paint | app.open name=paint
+A | kholo notepad | app.open name=notepad
+A | please shut the calculator app | app.close name=calculator
+A | quit notepad | app.close name=notepad
+A | band karo paint | app.close name=paint
+A | open notepad and the calculator | app.open name=notepad; app.open name=calculator
+A | close paint and then open notepad | app.close name=paint; app.open name=notepad
+A | open the ticket pdf | fs.pick query=ticket; file.open
+A | open the meeting notes in documents | fs.pick query=meeting notes folder=Documents; file.open
+A | show me the beach picture | fs.pick query=beach; file.open || fs.search query=beach
+A | open my newest download | fs.pick folder=Downloads; file.open
+A | open the holiday list document | fs.pick query=holiday list; file.open
+A | play the birthday video | fs.pick query=birthday; file.open
+A | open the march invoice | fs.pick query=march; file.open
+A | open the biggest video | fs.pick order=biggest; file.open
+A | create a folder named Taxes | fs.create_folder name=Taxes
+A | make a new folder called Recipes on the desktop | fs.create_folder name=Recipes folder=Desktop
+A | new folder Drafts in downloads | fs.create_folder name=Drafts folder=Downloads
+A | desktop pe Trip naam ka folder banao | fs.create_folder name=Trip folder=Desktop
+A | delete the old draft | fs.pick query=old draft; fs.delete
+A | remove the ticket pdf | fs.pick query=ticket; fs.delete
+A | put the photos zip in the trash | fs.pick query=photos; fs.delete
+A | delete the todo file on my desktop | fs.pick query=todo folder=Desktop; fs.delete
+A | volume 45 | volume.set level=45
+A | put the sound at 15 percent | volume.set level=15
+A | make it louder by 20 | volume.change by=20
+A | turn the sound down by 5 | volume.change by=-5
+A | full volume | volume.set level=100
+A | mute the sound | volume.set level=0
+A | awaaz 30 kar do | volume.set level=30
+A | sound a bit softer please | volume.change by=-10 || volume.change by=-5
+A | lock my computer | screen.lock
+A | lock the pc now | screen.lock
+A | open notepad and set the volume to 25 | app.open name=notepad; volume.set level=25
+A | set volume to 60 and lock the screen | volume.set level=60; screen.lock
+A | make a folder called Bills then open notepad | fs.create_folder name=Bills; app.open name=notepad
+A | send an email to my boss | NONE
+A | book a flight to Delhi | NONE
+B | find the budget plan | fs.search query=budget plan
+B | search for pdf files in downloads | fs.search kind=pdf folder=Downloads
+B | where did I save the meeting notes | fs.pick query=meeting notes; file.reveal || fs.search query=meeting notes
+B | list all my videos | fs.search kind=video
+B | which files are in the downloads folder | fs.search folder=Downloads
+B | find pictures from this week | fs.search kind=picture changed=this week
+B | show me files larger than 500 MB | fs.search
+B | find the oldest document | fs.search order=oldest || fs.pick order=oldest
+B | search for invoice | fs.search query=invoice
+B | mera budget plan dhundo | fs.search query=budget plan
+B | show the folder of the ticket pdf | fs.pick query=ticket; file.reveal
+B | show me where the beach picture is | fs.pick query=beach; file.reveal || fs.search query=beach
+B | copy the budget plan to the desktop | fs.pick query=budget plan; fs.copy folder=Desktop
+B | copy the april invoice into documents | fs.pick query=april; fs.copy folder=Documents
+B | make a copy of the todo file in downloads | fs.pick query=todo; fs.copy folder=Downloads
+B | copy the meeting notes to D drive | fs.pick query=meeting notes; fs.copy folder=D drive
+B | move the ticket to documents | fs.pick query=ticket; fs.move folder=Documents
+B | move the beach picture to the desktop | fs.pick query=beach; fs.move folder=Desktop
+B | put the march invoice in the documents folder | fs.pick query=march; fs.move folder=Documents
+B | holiday list ko desktop pe move karo | fs.pick query=holiday list; fs.move folder=Desktop
+B | shift the photos zip to the D drive | fs.pick query=photos; fs.move folder=D drive
+B | rename the todo file to shopping | fs.pick query=todo; fs.rename name=shopping
+B | rename the old draft to final version | fs.pick query=old draft; fs.rename name=final version
+B | call the ticket pdf train ticket | fs.pick query=ticket; fs.rename name=train ticket
+B | change the name of the holiday list to vacation days | fs.pick query=holiday list; fs.rename name=vacation days
+B | how much free space do I have on C | fs.space folder=C drive
+B | is there enough room on the D drive | fs.space folder=D drive
+B | how full is my hard disk | fs.space folder=hard disk
+B | kitni jagah bachi hai D drive me | fs.space folder=D drive
+B | what's inside the trash | bin.list
+B | show the deleted files | bin.list
+B | list the recycle bin | bin.list
+B | restore the spare letter | bin.restore query=spare letter
+B | get the spare letter back from the recycle bin | bin.restore query=spare letter
+B | undelete the spare letter | bin.restore query=spare letter
+B | copy the ticket to the desktop and open it | fs.pick query=ticket; fs.copy folder=Desktop; file.open
+B | rename the budget plan to money and move it to the desktop | fs.pick query=budget plan; fs.rename name=money; fs.move folder=Desktop
+B | find all word documents changed today | fs.search kind=document changed=today
+B | zip the projects folder | NONE
+B | empty the recycle bin | NONE
+C | resume the song | music.play
+C | stop the music please | music.pause
+C | skip this track | music.next
+C | go back to the last song | music.previous
+C | gaana band karo | music.pause
+C | agla gaana | music.next
+C | play some music | music.play
+C | brightness 80 | brightness.set level=80
+C | make the screen brighter by 15 | brightness.change by=15
+C | dim the display by 20 | brightness.change by=-20
+C | screen brightness to the maximum | brightness.set level=100
+C | lower the brightness a little | brightness.change by=-10 || brightness.change by=-5
+C | capture the screen | screen.capture
+C | take a picture of my screen | screen.capture
+C | screenshot lo | screen.capture
+C | how much charge is left | device.battery
+C | is my laptop charging | device.battery
+C | battery kitni hai | device.battery
+C | what's the time | clock.get
+C | what time is it in Tokyo | clock.get place=Tokyo
+C | tell me the time in New York | clock.get place=New York
+C | what's the date today | clock.get
+C | what is 48 times 12 | calc.run
+C | calculate 1250 divided by 5 | calc.run
+C | how much is 18 percent of 950 | calc.run
+C | 99 plus 101 minus 50 | calc.run
+C | is notepad open | app.status name=notepad
+C | check if the calculator is running | app.status name=calculator
+C | how much memory is used | system.info about=memory_use
+C | which processor is in this pc | system.info about=processor
+C | what version of windows is this | system.info about=system_version
+C | how busy is the cpu | system.info about=cpu_use
+C | switch the display off | screen.off
+C | if the battery is below 30 set the brightness to 40 | device.battery; brightness.set level=40
+C | what's the weather tomorrow | NONE
+D | click on Save | ui.click target=Save
+D | press the Next button | ui.click target=Next
+D | click the Cancel button | ui.click target=Cancel
+D | hit Refresh | ui.click target=Refresh
+D | which buttons can I click | ui.list
+D | show me the buttons of this window | ui.list
+D | type good morning everyone | ui.type text=good morning everyone
+D | write see you at five | ui.type text=see you at five
+D | type my name is Sam and press enter | ui.type text=my name is Sam; ui.press keys=enter
+D | press escape | ui.press keys=esc || ui.press keys=escape
+D | press control v | ui.press
+D | hit tab | ui.press keys=tab
+D | press alt tab | ui.press keys=alt tab
+D | press page down | ui.press
+D | undo that with ctrl z | ui.press
+D | scroll up | ui.scroll
+D | scroll down a lot | ui.scroll
+D | neeche scroll karo | ui.scroll
+D | go to notepad | window.switch name=notepad
+D | bring the calculator to the front | window.switch name=calculator
+D | switch over to paint | window.switch name=paint
+D | put this window on the right side | window.arrange side=right
+D | snap notepad to the left | window.arrange side=left name=notepad
+D | make this window full screen | window.arrange side=maximize || ui.press
+D | maximize the calculator | window.arrange side=maximize name=calculator
+D | minimize this window | window.arrange side=minimize
+D | show the desktop | window.desktop
+D | hide all windows | window.desktop
+D | open notepad and type buy eggs | app.open name=notepad; ui.type text=buy eggs
+D | draw a circle in paint | NONE
+E | show a message saying lunch is ready | notify text=lunch is ready
+E | notify me with the text coffee break | notify text=coffee break
+E | remind me at 6 pm to call mom | reminder.set text=call mom when=6 pm
+E | remind me tomorrow at 9 am to send the report | reminder.set text=send the report
+E | remind me in 20 minutes to check the oven | reminder.set text=check the oven
+E | mujhe 5 baje shaam ko dawai yaad dilana | reminder.set
+E | set a reminder for Friday at 10 am to pay the rent | reminder.set text=pay the rent
+E | every day at 8 pm remind me to walk | reminder.set text=walk
+E | remind me every 3 hours to drink tea | reminder.set text=drink tea
+E | remind me every monday at 9 am to water the plants | reminder.set text=water the plants
+E | set an alarm for 6:30 am | alarm.set
+E | wake me at 7 tomorrow morning | alarm.set
+E | alarm at 10 pm | alarm.set
+E | subah 6 baje ka alarm lagao | alarm.set
+E | set an alarm for every weekday at 7 am | alarm.set
+E | set an alarm => at 8 pm | alarm.set
+E | start a timer for 10 minutes | timer.set seconds=600
+E | timer 45 seconds | timer.set seconds=45
+E | set a 2 hour timer | timer.set seconds=7200
+E | count down 90 seconds | timer.set seconds=90
+E | 15 minute ka timer laga do | timer.set seconds=900
+E | note that the wifi password is on the fridge | note.add
+E | write down a note: buy batteries | note.add text=buy batteries
+E | add a note call the plumber | note.add text=call the plumber
+E | save a note that the meeting moved to Tuesday | note.add
+E | what are my notes | note.list
+E | read my notes | note.list
+E | mere notes dikhao | note.list
+E | add a note pay taxes and remind me tomorrow at 5 pm to pay taxes | note.add text=pay taxes; reminder.set text=pay taxes
+E | add a meeting to my google calendar | NONE
+F | open the settings | settings.open
+F | open sound settings | settings.open page=sound
+F | show me the printer settings | settings.open page=printer
+F | take me to windows update | settings.open page=updates
+F | open the wallpaper settings | settings.open page=wallpaper
+F | battery settings kholo | settings.open page=battery
+F | is dark mode on | setting.get name=dark_mode
+F | check if the hotspot is on | setting.get name=hotspot
+F | is airplane mode off | setting.get name=airplane_mode
+F | is my camera allowed | setting.get name=camera
+F | turn bluetooth on | setting.set name=bluetooth on=true
+F | wifi on karo | setting.set name=wifi on=true
+F | switch the wi-fi off | setting.set name=wifi on=false
+F | disable bluetooth | setting.set name=bluetooth on=false
+F | enable airplane mode | setting.set name=airplane_mode on=true
+F | turn on do not disturb | setting.set name=do_not_disturb on=true
+F | switch on battery saver | setting.set name=battery_saver on=true
+F | disable night light | setting.set name=night_light on=false
+F | turn my microphone off | setting.set name=microphone on=false
+F | turn off the touchpad | setting.set name=touchpad on=false
+F | if bluetooth is off turn it on | setting.get name=bluetooth; setting.set name=bluetooth on=true || setting.set name=bluetooth on=true
+F | reboot the computer | power.set to=restart
+F | shut down my laptop | power.set to=shut down
+F | go to sleep mode | power.set to=sleep
+F | change my windows password | NONE

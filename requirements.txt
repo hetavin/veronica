@@ -1,0 +1,3 @@
+Viper-Nlu==0.1.0
+tzdata==2026.6
+PySide6-Essentials==6.12.1
