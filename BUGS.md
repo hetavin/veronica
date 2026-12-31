@@ -627,7 +627,7 @@ After looking at thousands of buttons she cleans her list, and the window in use
 ## How the repairs were tested
 
 - `test_bugs.py` has a test for the bugs with their numbers. It runs on computers of GitHub with Windows and macOS, together with all older tests. The tests fail with the old code.
-- Only the text was checked, nobody has tried it for real: **M7** and **L8** (uninstalling on Windows).
+- The uninstaller of Windows (M7, L8) is really run on a computer of GitHub.
 - Tested only with a made-up system, because GitHub has nothing real for it: OneDrive (H9), the sleep of a computer (H7), a second keyboard language (H15), "Deny" for the Keychain (M5), iCloud (M19), a restart of the Mac (M22), music apps (L12, L14, M21), an older Windows 10 (L15), another drive for folders (M4, L10), start at sign-in after moving the app (M6, L20), the button "Empty" of the Finder (H1), an app without a window (H14), hiding the Finder (L21).
 
 ## Maybe bugs, to try on a real Mac first

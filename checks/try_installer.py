@@ -38,8 +38,8 @@ def install():
 
 
 def uninstall(*more):
-    subprocess.run([str(APP / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", *more], check=True, timeout=180)
-    ok(until(lambda: not (APP / "Veronica.exe").exists()), "uninstalled")
+    subprocess.run([str(next(APP.glob("unins*.exe"))), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", *more], check=True, timeout=180)
+    ok(until(lambda: not (APP / "Veronica.exe").exists() and not list(APP.glob("unins*"))), "uninstalled")          # it deletes itself a moment later
 
 
 def programs():
