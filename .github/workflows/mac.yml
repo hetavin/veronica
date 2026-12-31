@@ -14,17 +14,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, macos-15]
-        part:                                                # independent of each other, each on its own Mac
-          - tests.py
-          - test_mac.py paths programs gate never_over files trash not_yet
-          - test_mac.py apps index information notes keychain
-          - check_tools.py
-          - test_translate.py
-          - test_convert.py && python test_past.py
-    name: ${{ matrix.os }} ${{ matrix.part }}
+        os: [macos-15, macos-26]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,4 +27,18 @@ jobs:
           cache: pip
           cache-dependency-path: requirements_mac.txt
       - run: python -m pip install --disable-pip-version-check -q -r requirements_mac.txt
-      - run: python ${{ matrix.part }}
+      - run: sw_vers; python tests.py                       # alone: it measures times
+      - name: All other tests, at the same time
+        if: always()
+        run: |
+          mkdir out; i=0; pids=()
+          run() { i=$((i+1)); (python "$@" > "out/$i $*.txt" 2>&1; echo $? > "out/$i.code") & }
+          run test_mac.py paths programs gate never_over files trash not_yet
+          run test_mac.py apps index information notes keychain
+          run check_tools.py
+          run test_translate.py
+          run test_convert.py
+          run test_past.py
+          wait
+          for f in out/*.txt; do echo "=== $f"; cat "$f"; done
+          test "$(cat out/*.code | sort -u)" = 0
