@@ -3,7 +3,7 @@ name: Mac
 on:
   push:
     branches: [macos]
-    paths-ignore: ["*.md", "checks/mac_look.py", ".github/workflows/mac_look.yml", ".github/workflows/mac.yml"]                                   # only words changed: nothing to test
+    paths-ignore: ["*.md", "checks/mac_look.py", ".github/workflows/mac_look.yml", ".github/workflows/mac.yml", ".github/mac_icons.sh"]                                   # only words changed: nothing to test
   workflow_dispatch:
 permissions:
   contents: read
