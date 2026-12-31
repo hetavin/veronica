@@ -5,7 +5,7 @@ python check_all.py --times 3   everything 3 times
 python check_all.py --hands     only the seven tests with real keys, and the two with folder links. test_all.bat starts it, the result is also in build/test_all.txt
 python check_all.py --only "tests.py,test_full.py --stops"      only these. The computers of GitHub use it, each one runs a part: .github/workflows/windows.yml
 The rest needs you or your ok: test_window.py --real, test_apps.py --commands, test_rings.py --real, test_screen.py --music, --off and --commands, test_settings.py --real, --excel and --sleep, test_full.py --real, --wifi, --notepad, --pen and --login-on"""
-import os, re, subprocess, sys, time
+import shutil, os, re, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -69,6 +69,9 @@ def one(test):
     n, passed = found[-1] if found else ("0", "0")
     good = code == 0 and n == passed != "0" and not new      # no count at all is not a success
     print(f"{'OK   ' if good else 'WRONG'} {test.replace(' --wait 600', ''):27} {passed:>4} of {n:>4} checks {time.time() - start:5.0f} s" + (f"   left behind: {', '.join(new)}" if new else ""), flush=True)
+    if new and os.environ.get("GITHUB_ACTIONS"):            # only there: the computer is thrown away after the test, and the next test needs the place
+        for n in new:
+            shutil.rmtree(HERE / n, ignore_errors=True)
     if not good:
         lines = [x for x in text.splitlines() if x.strip()]
         print("\n".join("      " + x[:400] for x in ([x for x in lines if "WRONG" in x][:15] or lines[-8:])), flush=True)

@@ -384,7 +384,10 @@ def main():
     if (BOX).exists():
         sys.exit("test_real exists already")
     test_files.make()
-    old = win.get_brightness()
+    try:
+        old = win.get_brightness()
+    except OSError:
+        old = None
     try:
         if "--commands" in sys.argv:
             return commands()
@@ -401,7 +404,8 @@ def main():
             words(), picture(tools), same(w)
         return count.end() if count.n else 0
     finally:
-        win.set_brightness(old)
+        if old is not None:
+            win.set_brightness(old)
         test_windows.tidy()
 
 
