@@ -45,7 +45,13 @@ class Before:
         return mac_ui.front_window(pid) if pid and mac_ui.allowed() else None
 
     def app(self):
+        """In the thread of the tools the exact way, see mac_ui.front_pid(). The window itself must not ask macOS about itself: it would wait for its own answer"""
+        import mac_ui
         self.note()
+        if threading.current_thread() is not threading.main_thread() and mac_ui.allowed():
+            pid = mac_ui.front_pid()
+            if pid and pid != os.getpid():
+                self.pid = pid
         return self.pid if self.pid and alive(self.pid) else None
 
     def __call__(self):

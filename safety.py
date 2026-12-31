@@ -347,7 +347,7 @@ def step_question(step, args, real, front, last):
         count = sum(1 for _, _ in zip(p.rglob("*"), range(1000))) if p.is_dir() else 0
         fill.update(thing=clean(p.name) if not p.is_dir() else f"the folder {clean(p.name)} with {'1000 or more' if count == 1000 else count} thing{'s' * (count != 1)} in it,", folder=clean(p.parent.name or p.parent))
     if args.get("to") == "sleep":
-        return "Put this PC to sleep now?"
+        return f"Put this {'Mac' if MAC else 'PC'} to sleep now?"
     return re.sub(r"\{([^{}]+)\}", lambda m: str(fill[m[1]]), TOOLS[step["tool"]]["question"])
 
 

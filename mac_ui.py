@@ -52,6 +52,13 @@ def _pid(x):
     return pid if code == 0 else None
 
 
+def front_pid():
+    """The app that has the keyboard at this moment, asked from macOS itself. NSWorkspace learns it only a moment later, so after a switch it still names the old app. None: can't say"""
+    every = A.AXUIElementCreateSystemWide()
+    A.AXUIElementSetMessagingTimeout(every, 0.5)
+    return _pid(get(every, "AXFocusedApplication"))
+
+
 def _app(pid):
     x = A.AXUIElementCreateApplication(pid)
     A.AXUIElementSetMessagingTimeout(x, 1.5)                 # an app that hangs must not stop Veronica
@@ -295,9 +302,10 @@ def _letter(pid, c):
 
 def _code(c):
     """The key on which this letter is, on the keyboard of this user"""
+    from AppKit import NSEvent
     for code in range(50):
-        n, text = Q.CGEventKeyboardGetUnicodeString(Q.CGEventCreateKeyboardEvent(None, code, True), 4, None, None)
-        if text == c:
+        e = NSEvent.eventWithCGEvent_(Q.CGEventCreateKeyboardEvent(None, code, True))
+        if e is not None and e.charactersIgnoringModifiers() == c:
             return code
     return None
 

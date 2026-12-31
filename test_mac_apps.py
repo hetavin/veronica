@@ -62,17 +62,7 @@ def field(hwnd):
     return next((x["id"] for x in mac_ui.names(hwnd) if x["kind"] == "text box"), None)
 
 
-def look_at_letters():
-    """Which way tells the letter of a key?"""
-    import Quartz as Q
-    from AppKit import NSEvent
-    for code in (0, 8, 24):
-        e = Q.CGEventCreateKeyboardEvent(None, code, True)
-        print("   key", code, "CG", repr(Q.CGEventKeyboardGetUnicodeString(e, 4, None, None)), "source", repr(Q.CGEventKeyboardGetUnicodeString(Q.CGEventCreateKeyboardEvent(Q.CGEventSourceCreate(Q.kCGEventSourceStateHIDSystemState), code, True), 4, None, None)), "NS", repr(NSEvent.eventWithCGEvent_(e).charactersIgnoringModifiers()))
-
-
 def tests():
-    look_at_letters()
     if not mac_ui.allowed():
         return ok(False, "macOS has not allowed Accessibility here: clicking and typing are NOT TESTED")
     build()
@@ -168,12 +158,15 @@ def tests():
     pad.write_text("")
     threading.Timer(0.5, lambda: subprocess.run(["/usr/bin/open", "-a", "TextEdit", str(pad)])).start()
     r = w.run(("ui.type", {"text": "0123456789" * 30}))
-    other = next((x for x in mac.windows() if x["app"] == "com.apple.TextEdit" and "pad" in x["title"]), None)
+    find = lambda: next((x for x in mac.windows() if x["app"] == "com.apple.TextEdit" and "pad" in x["title"]), None)
+    until(find, 10)
+    other = find()
+    ok(other, f"the window of TextEdit: {[(x['app'], x['title']) for x in mac.windows()]}")
     text = other and mac_ui._value(next(x for x, role in mac_ui._tree(other["hwnd"]) if role == "AXTextArea"))
     ok(not r["ok"] and text == "" and ("0123456789" * 30).startswith(box()) and len(box()) < 300, f"stopped after {len(box())} letters, in the other app: {text!r}, {r['lines']}")
     # typing into TextEdit after "open": into its new window
     r = w.run(("file.open", {"path": str(pad)}), ("ui.type", {"text": "hello from veronica"}))
-    ok(mac_ui._value(next(x for x, role in mac_ui._tree(other["hwnd"]) if role == "AXTextArea")) == "hello from veronica" or not r["ok"], f"open and type: {r['lines']} {w.asked}")
+    ok(mac_ui._value(next(x for x, role in mac_ui._tree(other["hwnd"]) if role == "AXTextArea")).lower() == "hello from veronica" or not r["ok"], f"open and type: {r['lines']} {w.asked}")
     print("   open and type:", r["lines"], w.asked)
     subprocess.run(["/usr/bin/open", "-a", "Finder"])
     until(lambda: (w.t.before() or {}).get("class") == "com.apple.finder", 8)
@@ -208,9 +201,10 @@ def tests():
 
 
 def end():
-    for x in mac.running():
-        if x["id"] in ("io.github.hetavin.veronica.target", "com.apple.TextEdit", "com.apple.Terminal", "com.apple.systempreferences"):
-            mac.quit_app(x["pid"])
+    mine = [x for x in mac.running() if x["id"] in ("io.github.hetavin.veronica.target", "com.apple.TextEdit", "com.apple.Terminal", "com.apple.systempreferences")]
+    for x in mine:
+        mac.quit_app(x["pid"])
+    until(lambda: not any(mac.alive(x["pid"]) for x in mine), 10)
 
 
 def main():

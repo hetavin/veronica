@@ -5,7 +5,7 @@
     r = t.reply("morning")                             r = {"kind": "plan", "plan": {...}, "say": "The alarm is set ...", "ask_steps": []}
     kind "nothing": only "say".  buttons ["Yes", "No"]: only these two answers count.
     ask_steps: the ids of the steps that the engine must ask about, with the real names, before they run."""
-import json, re
+import json, re, sys
 from datetime import datetime
 from pathlib import Path
 import convert
@@ -160,7 +160,8 @@ def sentence(step, steps, results=None, field="done"):
     if field == "do":                                        # stands in the middle of a sentence
         if not fill["setting"].startswith(("Wi-Fi", "Bluetooth")):
             fill["setting"] = fill["setting"][:1].lower() + fill["setting"][1:]
-        fill["power"] = "put this PC to sleep" if a.get("to") == "sleep" else f"{a.get('to')} this PC"
+        computer = "Mac" if sys.platform == "darwin" else "PC"
+        fill["power"] = f"put this {computer} to sleep" if a.get("to") == "sleep" else f"{a.get('to')} this {computer}"
     text = re.sub(r"\{([^{}]+)\}", lambda m: str(fill[m[1]]), tool[field])
     return text if field == "do" else text[0].upper() + text[1:]
 
