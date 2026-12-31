@@ -15,20 +15,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-26]
+        os: [macos-15, macos-26, macos-15-intel, macos-26-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/cache@v4
         with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements_mac.txt
-      - run: python -m pip install --disable-pip-version-check -q -r requirements_mac.txt
-      - run: sw_vers; python tests.py                       # alone: it measures times
+          path: ~/veronica_env
+          key: env-${{ matrix.os }}-${{ hashFiles('requirements_mac.txt', '.github/mac_env.sh') }}
+      - run: bash .github/mac_env.sh
+      - run: sw_vers; uname -m; python tests.py             # alone: it measures times
       - name: Real clicks and keys                         # alone: it needs the keyboard
         if: always()
         run: python test_mac_apps.py
@@ -38,7 +37,7 @@ jobs:
       - name: All other tests, at the same time
         if: always()
         run: |
-          mkdir out; i=0; pids=()
+          mkdir out; i=0
           run() { i=$((i+1)); (c=0; python "$@" > "out/$i $*.txt" 2>&1 || c=$?; echo "$c" > "out/$i.code") & }
           run test_mac.py paths programs gate never_over files trash not_yet
           run test_mac.py apps index information last_tools notes keychain
@@ -51,20 +50,9 @@ jobs:
           grep -H . out/*.code
           test "$(cat out/*.code | wc -l | tr -d " ")" = "$i"      # every test has told how it ended
           test "$(cat out/*.code | sort -u)" = 0
+      - name: The app, made and tried. Nothing is uploaded
+        if: always() && startsWith(matrix.os, 'macos-15')
+        run: python make_mac.py
       - name: The lock, at the very end
         if: always()
         run: python test_mac_lock.py
-  app:                                                       # only makes and tries the app. Nothing is uploaded
-    runs-on: macos-15
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements_mac.txt
-      - run: python -m pip install --disable-pip-version-check -q -r requirements_mac.txt pyinstaller==6.22.3
-      - run: python make_mac.py

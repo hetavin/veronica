@@ -1,10 +1,11 @@
+# The newest versions that still run on macOS 12 and on Intel Macs. The app itself is made with .github/mac_env.sh
 Viper-Nlu==0.1.0
 tzdata==2026.6
-cryptography==51.0.1
+cryptography==48.0.1
 pyobjc-framework-Cocoa==12.2.2
 pyobjc-framework-ApplicationServices==12.2.2
 pyobjc-framework-FSEvents==12.2.2
 pyobjc-framework-Security==12.2.2
 pyobjc-framework-Quartz==12.2.2
-PySide6-Essentials==6.12.1
+PySide6-Essentials==6.9.3
 numpy==2.2.6

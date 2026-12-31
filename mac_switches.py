@@ -15,6 +15,19 @@ WAYS = {"wifi": {"way": "direct", "how": "networksetup", "otherwise": P + "com.a
         "dark_mode": finish(P + "com.apple.Appearance-Settings.extension"), "night_light": finish(PAGES["display"]), "do_not_disturb": finish(P + "com.apple.Focus-Settings.extension"), "battery_saver": finish(PAGES["battery"]), "microphone": finish(PAGES["sound"]),
         "camera": finish(PAGES["camera"]), "location": finish(PRIVACY + "?Privacy_LocationServices"), "touchpad": finish(P + "com.apple.Trackpad-Settings.extension")}
 
+# until macOS 12 the app was "System Preferences" and its pages had other names
+O = P + "com.apple.preference"
+OLD_PRIVACY = O + ".security"
+OLD_PAGES = {"sound": O + ".sound", "display": O + ".displays", "network": O + ".network", "bluetooth": P + "com.apple.preferences.Bluetooth", "battery": O + ".battery", "power": O + ".battery", "printer": O + ".printfax", "apps": P + "com.apple.preferences.users", "updates": P + "com.apple.preferences.softwareupdate",
+             "privacy": OLD_PRIVACY + "?Privacy", "date_time": O + ".datetime", "language": P + "com.apple.Localization", "keyboard": O + ".keyboard", "mouse": O + ".mouse", "storage": None, "accounts": P + "com.apple.preferences.users", "wallpaper": O + ".desktopscreeneffect",
+             "notifications": O + ".notifications", "microphone": OLD_PRIVACY + "?Privacy_Microphone", "camera": OLD_PRIVACY + "?Privacy_Camera"}
+OLD_WAYS = {"wifi": {"way": "direct", "how": "networksetup", "otherwise": O + ".network"}, "bluetooth": finish(OLD_PAGES["bluetooth"]), "airplane_mode": finish(O + ".network"), "hotspot": finish(P + "com.apple.preferences.sharing"),
+            "dark_mode": finish(O + ".general"), "night_light": finish(O + ".displays"), "do_not_disturb": finish(O + ".notifications"), "battery_saver": finish(O + ".battery"), "microphone": finish(O + ".sound"),
+            "camera": finish(OLD_PAGES["camera"]), "location": finish(OLD_PRIVACY + "?Privacy_LocationServices"), "touchpad": finish(O + ".trackpad")}
+FIRST = P + "com.apple.systempreferences.GeneralSettings"
+if mac.version() < 13:
+    PAGES, WAYS, FIRST = OLD_PAGES, OLD_WAYS, O + ".general"
+
 
 class NoDevice(Exception):
     pass

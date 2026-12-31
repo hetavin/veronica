@@ -4,7 +4,7 @@ Nothing here writes over an existing file: rename() and copy_file() let macOS it
 import sys
 if sys.platform != "darwin":
     sys.exit("This part is only for macOS.")
-import ctypes, errno, hashlib, json, os, plistlib, re, shutil, subprocess, threading, time, uuid
+import functools, ctypes, errno, hashlib, json, os, plistlib, re, shutil, subprocess, threading, time, uuid
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -502,6 +502,17 @@ def cpu_use():
     if len(found) < 2:                                       # the first number is since the start of the Mac
         raise OSError("no number")
     return max(0, min(100, round(100 - float(found[-1]))))
+
+
+@functools.lru_cache
+def version():
+    """12, 13, 14, 15, 26 ..."""
+    return int(tool("/usr/bin/sw_vers", "-productVersion").split(".")[0])
+
+
+def place(part):
+    """Where the user finds a permission. Until macOS 12 the app had another name"""
+    return ("System Settings, Privacy & Security, " if version() >= 13 else "System Preferences, Security & Privacy, Privacy, ") + part
 
 
 def start(address):

@@ -18,7 +18,7 @@ READY = {"app.open", "app.close", "app.status", "fs.pick", "fs.search", "show.li
          "ui.click", "ui.list", "ui.type", "ui.press", "ui.scroll", "window.switch", "window.arrange", "window.desktop",
          "settings.open", "setting.get", "setting.set", "screen.lock", "screen.off", "brightness.set", "brightness.change", "music.play", "music.pause", "music.next", "music.previous", "power.set"}
 LIST["setting.set"]["ways"], LIST["settings.open"]["links"] = mac_switches.WAYS, mac_switches.PAGES
-ALLOW = "macOS does not let me use the windows of other apps yet. Please allow it: System Settings, Privacy & Security, Accessibility, Veronica. Then try it again."
+ALLOW = "macOS does not let me use the windows of other apps yet. Please allow it: " + mac.place("Accessibility, Veronica. Then try it again.")
 BLOCKED = ({"cmd", "q", "shift"}, {"cmd", "q", "ctrl"}, {"cmd", "q", "alt"}, {"cmd", "alt", "esc"}, {"cmd", "space"}, {"ctrl", "space"}, {"cmd", "tab"})          # log out, lock, force quit, and what belongs to macOS itself
 NOT_YET = "I can't do this on a Mac yet, so I did nothing."
 SAME_NAME = {errno.ENOTSUP, errno.EINVAL, errno.ENOSYS}     # this disk can't promise that nothing is written over
@@ -224,12 +224,15 @@ class Mac(Windows):
 
     def screen_capture(self):
         if not mac.may_picture() and not mac.ask_picture():
-            raise ToolError("macOS does not let me take a picture of the screen. Please allow it in System Settings, Privacy & Security, Screen Recording, then start Veronica again.")
+            raise ToolError("macOS does not let me take a picture of the screen. Please allow it: " + mac.place("Screen Recording, Veronica. Then start Veronica again."))
         return super().screen_capture()
 
     # ---- settings, music, screen ----
     def settings_open(self, page=None):
-        if mac.start(mac_switches.PAGES[page] if page else mac_switches.P + "com.apple.systempreferences.GeneralSettings"):
+        address = mac_switches.PAGES[page] if page else mac_switches.FIRST
+        if address is None:                                  # only "storage", until macOS 12
+            raise ToolError("This macOS has no settings page for it. Click the Apple menu, About This Mac, Storage.")
+        if mac.start(address):
             raise ToolError(wrong("settings.open", "failed"))
 
     def screen_off(self):
@@ -253,7 +256,7 @@ class Mac(Windows):
             while want is not None and self._loud() is not want and time.monotonic() < end:
                 time.sleep(0.1)
         except (OSError, subprocess.TimeoutExpired):
-            raise ToolError("macOS does not let me control the music. Please allow it: System Settings, Privacy & Security, Automation, Veronica.")
+            raise ToolError("macOS does not let me control the music. Please allow it: " + mac.place("Automation, Veronica."))
         return {"undo": {"tool": "music.pause" if what == "play" else "music.play", "args": {}}} if want is not None else {}
 
     def _loud(self):

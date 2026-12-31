@@ -472,7 +472,15 @@ def last_tools():
             print("  ", name, w.run(("setting.get", {"name": name}))["lines"])
         except Exception as e:
             ok(False, f"{name}: {e!r}")
-    ok(set(TOOLS["settings.open"]["inputs"]["page"]["values"]) == set(mac_switches.PAGES), "all pages")
+    ok(set(TOOLS["settings.open"]["inputs"]["page"]["values"]) == set(mac_switches.PAGES) == set(mac_switches.OLD_PAGES), "all pages")
+    ok(set(mac_switches.WAYS) == set(mac_switches.OLD_WAYS), "all switches, old macOS too")
+    # the old names, for macOS 12: newer systems still have these parts in their folder
+    have = {plistlib.loads(f.read_bytes()).get("CFBundleIdentifier", "").lower() for f in Path("/System/Library/PreferencePanes").glob("*.prefPane/Contents/Info.plist")}
+    want = {x.split(":")[1].split("?")[0].lower() for x in [*mac_switches.OLD_PAGES.values(), *(y.get("otherwise") or y["how"] for y in mac_switches.OLD_WAYS.values())] if x}
+    print("   old pages known here:", len(want & have), "of", len(want), "NOT TESTED:", sorted(want - have))
+    real, mac.version = mac.version, lambda: 12
+    ok(mac.place("X") == "System Preferences, Security & Privacy, Privacy, X", "the words of macOS 12")
+    mac.version = real
     print("   brightness:", w.run(("brightness.set", {"level": 50}))["lines"])
 
 
