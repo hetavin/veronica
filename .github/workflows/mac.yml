@@ -3,6 +3,7 @@ name: Mac
 on:
   push:
     branches: [macos]
+    paths-ignore: ["*.md"]                                   # only words changed: nothing to test
   workflow_dispatch:
 permissions:
   contents: read

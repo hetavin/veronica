@@ -90,7 +90,23 @@ The 5 commands (2026-12-28, real output, one run each):
 
 ## Now
 
-**2026-12-30, Veronica 0.1.0 build 1 is made and published (order of the user: with the new name the build numbers start again at 1).** `build/out/Veronica-Setup-0.1.0-build1.exe`, SHA256 58459b7d11df7fd98f6d8921d4d78654fd7e2a3019d927a791b8dde6466fb51c (made again with the new name everywhere, see 179; the move of the data was checked with the finished program and made-up data). On GitHub: release `v0.1.0` of `hetavin/veronica`, a test version, the repo is private. It replaced an installer with the same number and SHA256 e7dc99c8... New since build 3 of the old name: the safety repair (175 to 178), the name (179), the flower (180). It is the same code as a "Veronica build 4" of the same evening, only number and texts differ; that one and the installers 1 to 3 of the old name are deleted (order of the user). Checked: the finished program starts (hidden, pretend tools, own folder), Defender finds no threats. NOT tested: installing over the old program, the tests with the new name and icon, all tests 3 times in a row. "Build 1" to "build 3" further down mean the builds under the old name.
+**2026-12-31, Veronica for macOS (order of the user: "update veronica, make it perfect for mac os", "create new branch and go on but keep in mind safety is first").** It is only on the branch `macos`, `development` is unchanged. All 50 tools have a Mac version. Tested on GitHub's Macs with macOS 15.8.3 and 26.7.3 (run 52904803172), the same result on both:
+
+| Test | Passed |
+|---|---|
+| `tests.py` | 8 of 8 |
+| `test_mac_apps.py` (real clicks, letters, keys in a test app and TextEdit) | 78 of 78 |
+| `test_mac_window.py` | 35 of 35 |
+| `test_mac.py` | 274 of 274 |
+| `check_tools.py`, translate, convert, past | 502, 59, 105, 38: all |
+| `test_mac_lock.py` | 2 of 2 |
+
+`make_mac.py` made `Veronica-0.1.0-build1-arm64.dmg` (99 MB) there; the app out of it started, with its file helper, and stayed open. The file was not kept or published.
+
+Only with a made-up macOS: music, restart, shut down, sleep. Not tested at all: a real Mac of a person, Wi-Fi, brightness, battery, sound, the first start with the permission questions, Intel Macs.
+**The Windows test suites were NOT run after these changes.** Shared files changed (`safety.py`, `windows_tools.py`, `core.py`, `window.py`, `win.py`, `file_index.py`, `translate.py` and others). On Windows only this was checked: the parts load, and `check_tools.py`. Before a merge into `development` all Windows tests must run, when the user says so.
+
+**2026-12-30, Veronica 0.1.0 build 1 is made and published (order of the user: with the new name the build numbers start again at 1).** `build/out/Veronica-Setup-0.1.0-build1.exe`, SHA256 58459b7d11df7fd98f6d8921d4d78654fd7e2a3019d927a791b8dde6466fb51c (made again with the new name everywhere, see 179; the move of the data was checked with the finished program and made-up data). On GitHub: release `v0.1.0` of `hetavin/veronica`, a test version. The repo was private then and is public now. It replaced an installer with the same number and SHA256 e7dc99c8... New since build 3 of the old name: the safety repair (175 to 178), the name (179), the flower (180). It is the same code as a "Veronica build 4" of the same evening, only number and texts differ; that one and the installers 1 to 3 of the old name are deleted (order of the user). Checked: the finished program starts (hidden, pretend tools, own folder), Defender finds no threats. NOT tested: installing over the old program, the tests with the new name and icon, all tests 3 times in a row. "Build 1" to "build 3" further down mean the builds under the old name.
 
 **2026-12-30, repair "Enter on Delete account without a question". Repaired, in Veronica build 1, NOT in build 3 of the old name. Still to do: all tests 3 times in a row (the user wants this later, start it only when they say so).**
 
@@ -1292,6 +1308,18 @@ Trials with an own background, 1920 x 1080, no test files: one picture 18 to 21 
 179. **New name: Veronica, everywhere** (wish of the user, 2026-12-30). The program was called "MindSync" before; this file uses the new name also for older days. Program file, program folder, data folder, sign-in entry, file names, code, rules and tests have the new name. The old name is left only where it is needed or outside of this project: `home.py` `OLD_NAME` and `installer/Veronica.iss` `Old` (to take over the old data and program), the names of old installers, the project folder `Train_Model_For_MindSync`, and records of old test runs. At the first start the program copies the data from `%LOCALAPPDATA%\MindSync` to `%LOCALAPPDATA%\Veronica`, compares every file, and then renames the old folder to `Veronica_data_copy_<date>`: it stays as a copy. The installer takes over the start at sign-in and deletes the old program folder after the new one is there. The move from the source code version is taken out: it was used once and is done. `ENGINE_RULES.md`: only the name was changed.
 
 180. **New icon: the blue flower** (chosen by the user, 2026-12-30; Veronica is also the name of this flower). `veronica.ico` has 9 sizes from 16 to 256, the small ones with fuller petals. `veronica.svg` is the drawing. The tray takes the small size and a notification the bigger one. From Veronica build 1 on, not tested with the real tray yet.
+
+181. **macOS starts now** (order of the user, 2026-12-31). Rule j "Windows first" stays as it is in `ENGINE_RULES.md`; this order is the yes for the Mac.
+182. The Mac code is in its own files (`mac*.py`). A tool that is not in `READY` of `mac_tools.py` refuses.
+183. Files on a Mac: rename and copy never write over a file, by a function of macOS itself. Only the Trash, never delete for good. The inside of apps and photo libraries is never changed.
+184. A key counts as typed by a person only if macOS says it comes from the hardware. If that can't be seen, it does not count.
+185. Keys and letters go only to the one app that was checked, never to "whatever is in front". Which app is in front is asked from macOS itself, because the easier way is a moment late.
+186. A button is also risky if only its help text says so ("Go" with the help "Deletes the account"), also with word forms like "deletes". Enter names the button that it would press.
+187. While typing, a changed capital letter or round quote mark counts as arrived: macOS does that itself. A missing letter still stops it.
+188. Of the switches only Wi-Fi is direct. For the others Veronica opens the page. What it can't read it says honestly.
+189. Music only in Music and Spotify, and only if they run. macOS gives no safe way to the player of a browser.
+190. The Mac app has no paid signature, so macOS warns. The guide tells the normal way through System Settings, no command that switches the protection off.
+191. No water glass on the Mac: it would need the permission to see the screen all the time.
 
 ## Open problems
 

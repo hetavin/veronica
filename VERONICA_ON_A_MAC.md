@@ -1,0 +1,60 @@
+# Veronica on a Mac
+
+This is a test version for Macs. It passed its tests on GitHub's Macs, but no person has used it on their own Mac yet. Try it first with files that you don't need.
+
+## What you need
+
+- macOS 15 or 26. Other versions are not tested.
+- A Mac with an Apple processor (M1 or newer). There is no app for Intel Macs yet.
+
+## Install
+
+1. Open `Veronica-0.1.0-build1-arm64.dmg` and pull Veronica into the folder Applications.
+2. Open Veronica. macOS stops it the first time, because the app has no paid signature of Apple.
+3. Open System Settings, Privacy & Security, scroll down and click "Open Anyway" next to Veronica. Do this only if you got the file from the GitHub page of Veronica.
+4. Press **Control + Option + Space**. The box opens. Type a command, for example `open notes`, and press Return.
+
+Veronica has no icon in the Dock. The blue flower in the menu bar has "Open" and "Quit".
+
+## Permissions
+
+macOS asks you for each one. Without it, only that part does not work.
+
+| Permission | For what |
+|---|---|
+| Accessibility | Click, type, press keys, and move windows in other apps |
+| Screen Recording | Screenshots |
+| Automation | Music, restart, shut down |
+| Files and Folders | Files in Desktop, Documents and Downloads |
+
+After a new version you may have to allow Accessibility again: take Veronica out of the list and add it again.
+
+## What it can do
+
+- Open, close and switch apps, arrange windows
+- Find, open, copy, move and rename files, and put them into the Trash
+- Volume, screenshot, brightness (only on screens that allow it)
+- Notes, timers and reminders
+- Click, type and press keys in other apps
+- Music, but only in the apps Music and Spotify, and only while they are open
+- Lock, screen off, sleep, restart, shut down
+- Open the pages of System Settings
+
+## What is different from Windows
+
+- Veronica can switch only Wi-Fi by itself. For Bluetooth, dark mode, night light and the others it opens the right page, and you click the switch.
+- Reminders come in Veronica's own box, not as a notification of macOS.
+- The box has a plain look, without the water glass.
+
+## Safety
+
+- Before a risky step Veronica asks, and you must type the full word `yes`. Keys sent by another program do not count.
+- It never deletes for good. Files go only to the Trash, and it never empties the Trash.
+- It never writes over a file that is already there.
+- It does not type into Terminal or other command windows.
+- It does not change files of macOS, or the inside of apps and photo libraries.
+- Restart, shut down and sleep need your yes and then wait with a countdown that you can stop.
+
+## Not tested on a real Mac yet
+
+Wi-Fi, brightness, music with a real player, sound that a person hears, battery, a real restart, shut down and sleep, a person typing `yes`, two screens, keyboards of other languages, and the first start with all permission questions.
