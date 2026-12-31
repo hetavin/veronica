@@ -11,7 +11,7 @@ To see which one you have: Apple menu, About This Mac. "Chip: Apple M..." means 
 
 ## Install
 
-1. Open the right file and pull Veronica into the folder Applications:
+1. Download the right file from https://github.com/hetavin/veronica/releases (version "for Mac"), open it and pull Veronica into the folder Applications:
    - Apple processor: `Veronica-0.1.0-build1-arm64.dmg`
    - Intel processor: `Veronica-0.1.0-build1-x86_64.dmg`
 2. Open Veronica. macOS stops it the first time, because the app has no paid signature of Apple.

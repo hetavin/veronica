@@ -1,0 +1,26 @@
+# Builds the two Mac installers of a tagged version and keeps them for one day. It publishes nothing and has no right to change this repo
+name: Mac installers
+on:
+  push:
+    tags: ["v*-mac-build*"]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash .github/mac_env.sh
+      - run: python make_mac.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: build/out/Veronica-*
+          if-no-files-found: error
+          retention-days: 1
