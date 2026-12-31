@@ -82,7 +82,7 @@ def behaviour():
     # 6. time
     r, m = talk("alarm tomorrow at 7", says(ready(("alarm.set", {"when": "tomorrow at 7"}))), "evening")
     ok(r[0]["question"] == convert.AMPM and r[1]["plan"]["steps"][0]["args"]["when"] == {"at": "2026-12-29T19:00:00+05:30"} and len(m.calls) == 1, "7: morning or evening")
-    ok(r[1]["say"] == "The alarm is set for Tuesday 29 December, 19:00. It only rings while this PC is on and awake and Veronica runs.", r[1].get("say"))
+    ok(r[1]["say"] == "The alarm is set for Tuesday 29 December, 19:00. It only rings while this " + ("Mac" if sys.platform == "darwin" else "PC") + " is on and awake and Veronica runs.", r[1].get("say"))
     r = talk("every monday at 9 am open Zoom", says(ready(("app.open", {"name": "Zoom"}), time="every monday at 9 am")))[0][0]
     ok(r["plan"]["schedule"] == {"repeat": "weekly", "days": ["mon"], "time": "09:00", "timezone": ZONE} and not errors(r["plan"]), "a plan for later")
     r = talk("timer for dedh ghanta", says(ready(("timer.set", {"seconds": "dedh ghanta"}))))[0][0]

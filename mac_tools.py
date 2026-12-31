@@ -4,7 +4,8 @@ READY: the tools that are written for the Mac and tested on one. Every other too
 import errno, os, re, shutil, stat, time
 from datetime import datetime
 from pathlib import Path
-import log, mac, mac_files, mac_safety, private, safety, windows_tools
+import safety                                                # first: it takes in mac_safety
+import log, mac, mac_files, mac_safety, private, windows_tools
 from check_tools import TOOLS as LIST
 from common import load, save
 from engine import MaybeDone, ToolError

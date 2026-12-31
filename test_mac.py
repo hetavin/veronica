@@ -1,10 +1,11 @@
-"""python test_mac.py      The Mac parts: safety checks, files, Trash, apps, Keychain, file index, information. Only on a Mac.
+"""python test_mac.py [part ...]      The Mac parts: safety checks, files, Trash, apps, Keychain, file index, information. Only on a Mac.
 Every file is in an own folder that is deleted at the end. System folders are only looked at. It opens and quits TextEdit and Calculator, and changes the volume and sets it back.
 For the Macs of GitHub. On your own Mac: only if TextEdit and Calculator are closed (it checks that first)."""
 import json, os, plistlib, shutil, stat, subprocess, sys, tempfile, threading, time, uuid
 from pathlib import Path
+import safety                                                # first: it takes in mac_safety
 import file_index as fi
-import mac, mac_files, mac_rings, mac_safety, private, safety
+import mac, mac_files, mac_rings, mac_safety, private
 from check_tools import TOOLS
 from engine import PlanError
 from mac_tools import NOT_YET, READY, Mac
@@ -437,7 +438,10 @@ def main():
         safety.MAIN[f] = TOP / f
     mac_rings.SERVICE = shared = f"Veronica test {uuid.uuid4().hex[:8]}"
     try:
-        for test in (paths, programs, gate, never_over, files, trash, not_yet, apps, index, information, notes, keychain):
+        every = (paths, programs, gate, never_over, files, trash, not_yet, apps, index, information, notes, keychain)
+        if set(sys.argv[1:]) - {f.__name__ for f in every}:
+            sys.exit("There is no such part.")
+        for test in [f for f in every if not sys.argv[1:] or f.__name__ in sys.argv[1:]]:
             print(test.__name__, flush=True)
             mac_rings.SERVICE = shared
             try:

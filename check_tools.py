@@ -119,7 +119,7 @@ def check_list():
         ok((t["asks"]["when"] == "always") == (t["level"] == "risky") == (m["ask_first"] == "always"), f"{name}: asks")
         ok(t["windows"]["way"] in DOC["about"]["ways"] and type(t["limit_s"]) is int and 1 <= t["limit_s"] <= 300, f"{name}: way or time limit")
         ok(t["undo"] == "none" or {"how", "asks"} <= set(t["undo"]) and t["undo"].get("tool", name) in TOOLS, f"{name}: undo")
-        ok(t["errors"] and all(e[0].isupper() or e[0] == "{" for e in t["errors"].values()) and all(e.endswith((".", '"')) for e in t["errors"].values()), f"{name}: errors")
+        ok(t["errors"] and all(e[0].isupper() or e[0] == "{" or e.startswith("macOS") for e in t["errors"].values()) and all(e.endswith((".", '"')) for e in t["errors"].values()), f"{name}: errors")
         for a, s in t["inputs"].items():
             values = _core.SETTINGS if name.startswith("setting.") and a == "name" else _core.KEYS if a == "keys" else _core.FOLDERS if a == "folder" else _core.VALUES.get(a)
             ok(set(s.get("values", [])) == (values or set()), f"{name}.{a}: values")
