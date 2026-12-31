@@ -3,7 +3,7 @@ name: Mac
 on:
   push:
     branches: [macos]
-    paths-ignore: ["*.md", "checks/mac_look.py", ".github/workflows/mac_look.yml", ".github/workflows/mac.yml", ".github/mac_icons.sh"]                                   # only words changed: nothing to test
+    paths-ignore: ["*.md", "checks/mac_look.py"]             # nothing to test
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,13 +27,15 @@ jobs:
           path: ~/veronica_env
           key: env-${{ matrix.os }}-${{ hashFiles('requirements_mac.txt', '.github/mac_env.sh') }}
       - run: bash .github/mac_env.sh
+      - id: icons
+        run: bash .github/mac_icons.sh ${{ matrix.os }}
       - run: sw_vers; uname -m; python tests.py             # alone: it measures times
       - name: Real clicks and keys                         # alone: it needs the keyboard
-        if: always()
+        if: always() && steps.icons.outputs.windows != 'no'
         timeout-minutes: 7
         run: python -u test_mac_apps.py
       - name: The window                                   # alone too
-        if: always()
+        if: always() && steps.icons.outputs.windows != 'no'
         timeout-minutes: 4
         run: python -u test_mac_window.py
       - name: All other tests, at the same time
@@ -43,7 +45,7 @@ jobs:
           mkdir out; i=0
           run() { i=$((i+1)); (c=0; python "$@" > "out/$i $*.txt" 2>&1 || c=$?; echo "$c" > "out/$i.code") & }
           run test_mac.py paths programs gate never_over files trash not_yet
-          run test_mac.py apps index information last_tools notes keychain
+          run test_mac.py ${{ steps.icons.outputs.windows != 'no' && 'apps' || '' }} index information last_tools notes keychain
           run check_tools.py
           run test_translate.py
           run test_convert.py

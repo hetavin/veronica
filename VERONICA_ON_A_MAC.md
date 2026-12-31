@@ -4,14 +4,22 @@ This is a test version for Macs. It passed its tests on GitHub's Macs, but no pe
 
 ## What you need
 
-- macOS 15 or 26. Other versions are not tested.
-- A Mac with an Apple processor (M1 or newer). There is no app for Intel Macs yet.
+- macOS 12 or newer. It is tested on macOS 15 and 26. On macOS 12, 13 and 14 nobody has tried it yet.
+- A Mac with an Apple processor (M1 or newer) or with an Intel processor. Each has its own file.
+
+To see which one you have: Apple menu, About This Mac. "Chip: Apple M..." means Apple, "Processor: ... Intel" means Intel.
 
 ## Install
 
-1. Open `Veronica-0.1.0-build1-arm64.dmg` and pull Veronica into the folder Applications.
+1. Open the right file and pull Veronica into the folder Applications:
+   - Apple processor: `Veronica-0.1.0-build1-arm64.dmg`
+   - Intel processor: `Veronica-0.1.0-build1-x86_64.dmg`
 2. Open Veronica. macOS stops it the first time, because the app has no paid signature of Apple.
-3. Open System Settings, Privacy & Security, scroll down and click "Open Anyway" next to Veronica. Do this only if you got the file from the GitHub page of Veronica.
+3. Allow it:
+   - macOS 13 or newer: open System Settings, Privacy & Security, scroll down and click "Open Anyway" next to Veronica.
+   - macOS 12: open System Preferences, Security & Privacy, General, and click "Open Anyway".
+
+   Do this only if you got the file from the GitHub page of Veronica.
 4. Press **Control + Option + Space**. The box opens. Type a command, for example `open notes`, and press Return.
 
 Veronica has no icon in the Dock. The blue flower in the menu bar has "Open" and "Quit".
@@ -38,7 +46,7 @@ After a new version you may have to allow Accessibility again: take Veronica out
 - Click, type and press keys in other apps
 - Music, but only in the apps Music and Spotify, and only while they are open
 - Lock, screen off, sleep, restart, shut down
-- Open the pages of System Settings
+- Open the pages of System Settings (macOS 12: System Preferences)
 
 ## What is different from Windows
 
@@ -57,4 +65,4 @@ After a new version you may have to allow Accessibility again: take Veronica out
 
 ## Not tested on a real Mac yet
 
-Wi-Fi, brightness, music with a real player, sound that a person hears, battery, a real restart, shut down and sleep, a person typing `yes`, two screens, keyboards of other languages, and the first start with all permission questions.
+macOS 12, 13 and 14, windows and clicks on an Intel Mac with macOS 26, Wi-Fi, brightness, music with a real player, sound that a person hears, battery, a real restart, shut down and sleep, a person typing `yes`, two screens, keyboards of other languages, and the first start with all permission questions.
