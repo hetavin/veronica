@@ -23,7 +23,10 @@ else:
     import switches, ui, win
     from win import pid_of
 
-SURE = ("yes", "ok", "continue", "proceed", "allow", "agree", "accept", "next", "ja")          # what these buttons do is only in the text of their window
+LANGUAGES = {"en", "de", "fr", "es", "it", "pt", "nl"}      # the risky words of tools.json are there for these
+SURE = ("oui", "sí", "sì", "sim", "si", "weiter", "zulassen", "continuer", "autoriser", "accepter", "continuar", "aceptar", "permitir", "aceitar", "continua", "consenti", "accetta", "doorgaan", "toestaan", "yes", "ok", "continue", "proceed", "allow", "agree", "accept", "next", "ja")          # what these buttons do is only in the text of their window
+ONLINE = 0x1000 | 0x40000 | 0x400000                         # the content is not on this PC: offline, recall on open, recall on data access
+HOLDING = {"ctrl", "shift", "alt", "win", "cmd", "mod"}
 ANSWERS = {"enter", "space", "y", "j"}                       # keys that can answer a question window
 INTO = {"ui.type": "Type into", "ui.press": "Press the keys in", "ui.click": "Click in", "ui.scroll": "Scroll in"}
 OFFICE = {"excel.exe", "winword.exe", "powerpnt.exe"}
@@ -466,7 +469,8 @@ class Windows:
         about = self._about("ui.click", hwnd) if sure else ""
         if sure and self._silent(hwnd):
             ready.setdefault("must", SAY["silent"].replace("{app}", self._friendly(hwnd)).replace("{do}", f'click "{mine[0]["name"]}"'))
-        out = [{"label": f"{x['name']}  ({x['kind']}, {x['where']})", "real": {"hwnd": hwnd, "name": x["name"], "id": x["id"], **({"about": about} if about else {}), **({"sure": True} if sure else {})}} for x in mine]
+        strange = win.language() not in LANGUAGES            # the lists of risky words do not know this language
+        out = [{"label": f"{x['name']}  ({x['kind']}, {x['where']})", "real": {"hwnd": hwnd, "name": x["name"], "id": x["id"], **({"foreign": True} if strange else {}), **({"about": about} if about else {}), **({"sure": True} if sure else {})}} for x in mine]
         must = {"must": ready["must"]} if "must" in ready else {}
         return {**out[0], **must} if len(out) == 1 else {"choose": [{**x, **must} for x in out], "ask": SAY["choose_button"]}
 
@@ -514,6 +518,8 @@ class Windows:
         at = ui.focus(hwnd)
         if at and at["button"]:                              # the place has changed while Veronica asked
             raise ToolError(wrong("ui.type", "on_button"))
+        if at and re.match(r"(?i)terminal\b", at["name"]):   # also after a Yes: the question was about the window, not about the terminal in it
+            raise ToolError(safety.SAY["terminal"])
         end = time.monotonic() + 170                         # before the time limit of the engine: no letter comes after "it took too long"
         n, how = ui.type_text(*([hwnd] if MAC else []), text, lambda: ui.is_front(hwnd) and not self.stopped() and time.monotonic() < end)
         self.want = self.new = None
@@ -546,6 +552,8 @@ class Windows:
             out["real"]["focus"], doubt = self._pressed(hwnd)
         if ks & ANSWERS and self._silent(hwnd):
             doubt = doubt or "silent"
+        if ks & {"enter", "space"} and ks - {"enter", "space"} - HOLDING and not doubt:          # "tab enter": after tab another button has the focus than the one that was looked at
+            doubt = "moves"
         if doubt:
             out["real"]["doubt"] = doubt
             say = SAY[doubt].replace("{app}", app()).replace("{do}", f"press {keys}").replace("{keys}", keys)
@@ -1285,6 +1293,8 @@ class Windows:
     def fs_delete(self, path):
         """Only the Recycle Bin. What does not fit in there is not deleted, because Windows would delete it for good"""
         p, started = Path(path), time.time()
+        if any(getattr(f.lstat(), "st_file_attributes", 0) & ONLINE for f in ([p] if p.is_file() else [p, *p.rglob("*")])):
+            raise ToolError(f"{p.name} is only online (OneDrive), or something in it is. It would not go to the Recycle Bin of this PC, so I don't delete it. Open it once, then try again.")
         total = p.stat().st_size if p.is_file() else sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
         if len(str(p)) >= 250 or total >= win.bin_room(p):
             raise ToolError(wrong("fs.delete", "no_bin") if win.bin_room(p) == 0 else "This does not fit in the Recycle Bin, so I don't delete it.")

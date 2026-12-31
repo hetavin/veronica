@@ -9,7 +9,7 @@
         r["say"]  one sentence for the user
     gate.done(step, args)                          after the step has worked
     command_question(plan, said, setting)          the two measured tests. They are OFF in settings.py"""
-import ctypes, functools, os, re, stat, sys
+import ctypes, functools, os, re, stat, sys, unicodedata
 from pathlib import Path
 import log
 from check_tools import DOC, LINK, PLAN, TOOLS, conditions, wrong_value
@@ -157,7 +157,15 @@ if MAC:
 
 # ---- check 1: the whole plan ----------------------------------------------------------------------------------------
 
-def fixed_case(step, args):
+EMPTY = r"(?i)(empty|leeren|entleeren|vider|vaciar|svuota|vuota|esvaziar|leegmaken|legen)\b"          # the button in the Trash window of the Finder is only called "Empty"
+
+
+def foreign(name):
+    """A button with letters that the lists of words do not know, for example Russian or Hindi: nobody can say what it does, so it asks"""
+    return any(c.isalpha() and not unicodedata.name(c, "").startswith("LATIN") for c in name)
+
+
+def fixed_case(step, args, real_app=""):
     """Forbidden cases that can be seen in the values alone. The same function is used in both checks"""
     tool = step["tool"]
     if tool == "ui.press":
@@ -168,7 +176,7 @@ def fixed_case(step, args):
             raise Refused(SAY["forever"])
     if tool == "ui.type" and re.search(r"[\x00-\x1f\x7f]", args["text"]):
         raise Refused(SAY["one_line"])                       # a new line works like the Enter key, and Enter must ask
-    if tool == "ui.click" and has_words(args["target"], S["forever"]):
+    if tool == "ui.click" and (has_words(args["target"], S["forever"]) or MAC and real_app == "com.apple.finder" and re.match(EMPTY, args["target"].strip())):
         raise Refused(SAY["forever"])
     if tool in ("app.open", "app.close", "app.status", "window.switch", "window.arrange") and re.search(r"[;|<>`$\\/:\"\x00-\x1f]", args.get("name", "")):
         raise Refused(SAY["not_an_app"])                     # names are only compared with the list of apps, this is one more wall
@@ -316,11 +324,11 @@ def look(step, args, real, front, last):
     if tool == "ui.click":
         if not real.get("name"):
             raise NotThere(SAY["no_button"])
-        fixed_case(step, {"target": real["name"]})
+        fixed_case(step, {"target": real["name"]}, (front or {}).get("class", "").lower())
     checked = {**step, "args": {**args, "target": f"{args['target']} {real['name']} {real.get('about', '')}"} if tool == "ui.click" else args}
     keys = set(args.get("keys", "").split())
     explorer = (front or {}).get("process", "").lower() == "explorer.exe" and "d" in keys and keys & {"ctrl", "mod", "cmd"}         # Ctrl + D deletes in Explorer
-    if not step_asks(checked, last) and not explorer and not real.get("about") and not ({"alt", "f4"} <= keys and (front or {}).get("class") in ("Progman", "WorkerW", "Shell_TrayWnd")):
+    if not step_asks(checked, last) and not explorer and not real.get("about") and not (tool == "ui.click" and (real.get("foreign") or foreign(real["name"]))) and not ({"alt", "f4"} <= keys and (front or {}).get("class") in ("Progman", "WorkerW", "Shell_TrayWnd")):
         return args, None                                    # alt f4 on the desktop opens the shut down box of Windows
     return args, step_question(step, args, real, front, last)
 
@@ -359,12 +367,12 @@ class Gate:
 
     def step(self, step, args, real=None, must_ask=None, given=None, instead=None):
         """must_ask: a question that is needed for another reason, for example after a power cut. True = the fixed question of the tool. It can only add a question
-        given: the Yes that the user gave when a later plan was made, for exactly these values. See early()"""
+        given: the Yes that the user gave when a later plan was made, for exactly these values. See early(). It never counts for a question that the user could not know then: must_ask as a text"""
         try:
             front = self.front()
             new, question = look(step, args, real, front, self.last)
             question = instead or question or (step_question(step, new, real or {}, front, self.last) if must_ask is True else must_ask)          # instead: something has changed directly before a key, and this question says what
-            if question and not (given and self._given(given, step, new, real or {})):
+            if question and not (given and not isinstance(must_ask, str) and not instead and self._given(given, step, new, real or {})):
                 before = self._which(new)
                 answer, _, in_time = limited(lambda: self.ask(question), self.wait)
                 if not in_time:
@@ -392,7 +400,7 @@ class Gate:
 
     def _given(self, given, step, new, real):
         """Is this still what the user said Yes to? A button must have exactly the name that was asked"""
-        if real.get("about") or real.get("doubt"):           # the user could not know then what has the focus now
+        if real.get("about") or real.get("doubt") or step["tool"] == "ui.click" and (real.get("foreign") or foreign(real["name"])):           # the user could not know then what has the focus now
             return False
         return given["args"] == new and given["which"] == self._which(new) and (step["tool"] != "ui.click" or real["name"].strip().lower() == new["target"].strip().lower())
 

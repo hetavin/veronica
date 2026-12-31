@@ -20,7 +20,7 @@ To see which one you have: Apple menu, About This Mac. "Chip: Apple M..." means 
    - macOS 12: open System Preferences, Security & Privacy, General, and click "Open Anyway".
 
    Do this only if you got the file from the GitHub page of Veronica.
-4. Press **Control + Option + Space**. The box opens. Type a command, for example `open notes`, and press Return.
+4. Press **Control + Option + Space**. The box opens. (If your Mac has two or more keyboard languages, macOS uses these keys itself. Then it is **Control + Option + V**. The box and Settings show the right one.) Type a command, for example `open notes`, and press Return.
 
 Veronica has no icon in the Dock. The blue flower in the menu bar has "Open" and "Quit".
 

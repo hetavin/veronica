@@ -126,6 +126,14 @@ def window(app, h):
     ok(h.do(lambda: bool(app.question)) and old.exists(), "a key that can't be checked is no answer")
     h.do(lambda: app.type_answer("no"))
     h.until(lambda: not app.question and not app.busy)
+    # opened again in the Finder: macOS tells it with an Apple event (H13 of BUGS.md)
+    def again():
+        from Foundation import NSAppleEventDescriptor
+        me = NSAppleEventDescriptor.currentProcessDescriptor()
+        NSAppleEventDescriptor.appleEventWithEventClass_eventID_targetDescriptor_returnID_transactionID_(0x61657674, 0x72617070, me, -1, 0).sendEventWithOptions_timeout_error_(1, 5, None)
+    count_before = len(app.shown)
+    h.do(again)
+    ok(h.until(lambda: len(app.shown) == count_before + 1), f"opened again: it is told {len(app.shown) - count_before} times")
     # hide, come back without the keyboard, the settings page
     h.do(app.hide)
     ok(not h.do(app.is_shown) and h.until(lambda: mac.front_pid() != os.getpid(), 4), "closed: another app has the keyboard")
@@ -160,6 +168,7 @@ def with_app(test):
             error[:] = [e]
         app.news.put(("call", app.end))
     taken, shown = [], []
+    app.shown = shown
     lock = mac.only_one("Veronica test " + home.parent.name, home)
     ok(lock, "the first one runs")
     mac.listen(lock, lambda: shown.append(1), lambda: taken.append(1), lambda: shown.append("keys"))

@@ -596,6 +596,12 @@ def copy_file(old, new):
         raise ctypes.WinError(ctypes.get_last_error())
 
 
+def language():
+    """The language of Windows: "en", "de", "hi" ..."""
+    import locale
+    return locale.windows_locale.get(kernel32.GetUserDefaultUILanguage(), "?")[:2].lower()
+
+
 rename = os.rename                                          # Windows itself refuses a name that is taken. A Mac does not: see mac.py
 
 

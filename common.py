@@ -1,5 +1,5 @@
 """What several files need: safe saving, a time limit for a call, the time rules of later plans, and small spelling mistakes."""
-import calendar, json, os, threading, time as clock
+import calendar, json, os, sys, threading, time as clock
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 import convert
@@ -14,6 +14,11 @@ def near(a, b):
     return convert.one_off(a, b) or min(len(a), len(b)) >= 8 and any(convert.one_off(a[:i] + a[i + 1:], b) for i in range(len(a)))
 
 
+def steady():
+    """Seconds that never jump back and also go on while the computer sleeps. The normal clock of Python stands still then on a Mac, and a question of the evening would still be open in the morning"""
+    return clock.clock_gettime(clock.CLOCK_MONOTONIC_RAW) if sys.platform == "darwin" else clock.monotonic()
+
+
 def limited(fn, seconds):
     """Runs fn in its own thread, so a slow call cannot freeze the engine. Returns (result, error, finished in time)."""
     box = {}
@@ -25,7 +30,9 @@ def limited(fn, seconds):
             box["error"] = e
     thread = threading.Thread(target=work, daemon=True)
     thread.start()
-    thread.join(seconds)
+    end = steady() + seconds
+    while thread.is_alive() and (left := end - steady()) > 0:
+        thread.join(min(left, 1))                            # short, so that the time of a sleep counts too
     return box.get("result"), box.get("error"), not thread.is_alive()
 
 

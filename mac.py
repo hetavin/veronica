@@ -221,6 +221,19 @@ def name_program(name):
 KEEP = []                                                    # what macOS calls later must stay in the memory
 
 
+@functools.lru_cache
+def hot_key():
+    """(the key, its name). With two or more keyboard languages, macOS itself takes ctrl + option + space for the next language. Then it is ctrl + option + V"""
+    from Foundation import CFPreferencesCopyAppValue
+    try:
+        languages = [x for x in CFPreferencesCopyAppValue("AppleEnabledInputSources", "com.apple.HIToolbox") or [] if x.get("InputSourceKind") in ("Keyboard Layout", "Input Mode")]
+        own = (CFPreferencesCopyAppValue("AppleSymbolicHotKeys", "com.apple.symbolichotkeys") or {}).get("61") or {}
+        taken = len(languages) > 1 and bool(own.get("enabled", True))
+    except (AttributeError, TypeError):
+        taken = False
+    return (9, "V") if taken else (49, "Space")
+
+
 def listen(event, call, taken, keys=None):
     """Call it in the main thread, it comes back at once. call(): Veronica was started again. keys(): ctrl + option + space, from anywhere. macOS gives only these three keys together, no other key is ever seen"""
     import objc
@@ -230,9 +243,19 @@ def listen(event, call, taken, keys=None):
     class VeronicaShow(NSObject):
         def show_(self, note):
             call()
+
+        def again_reply_(self, event, reply):
+            """The user has opened the app again in the Finder, Launchpad or Spotlight: macOS starts no second one, it only tells it"""
+            call()
+
+        def late_(self, _):
+            """Only now, because macOS puts in its own answer while the app starts"""
+            from Foundation import NSAppleEventManager
+            NSAppleEventManager.sharedAppleEventManager().setEventHandler_andSelector_forEventClass_andEventID_(me, objc.selector(me.again_reply_, signature=b"v@:@@"), 0x61657674, 0x72617070)          # "aevt", "rapp"
     me = VeronicaShow.alloc().init()
     NSDistributedNotificationCenter.defaultCenter().addObserver_selector_name_object_suspensionBehavior_(me, objc.selector(me.show_, signature=b"v@:@"), SHOW, event[1], 4)
     KEEP.append(me)
+    me.performSelector_withObject_afterDelay_("late:", None, 1.0)
     c = ctypes.CDLL("/System/Library/Frameworks/Carbon.framework/Carbon")
 
     class Kind(ctypes.Structure):
@@ -250,7 +273,7 @@ def listen(event, call, taken, keys=None):
     c.RegisterEventHotKey.argtypes = [ctypes.c_uint32, ctypes.c_uint32, Id, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p]
     fn, target, ref = proc(pressed), c.GetApplicationEventTarget(), ctypes.c_void_p()
     KEEP.extend([fn, ref])
-    if c.InstallEventHandler(target, fn, 1, ctypes.byref(Kind(0x6B657962, 5)), None, None) or c.RegisterEventHotKey(49, 0x1000 | 0x800, Id(0x5645524F, 1), target, 0, ctypes.byref(ref)):          # "keyb", a hot key goes down. 49 = space
+    if c.InstallEventHandler(target, fn, 1, ctypes.byref(Kind(0x6B657962, 5)), None, None) or c.RegisterEventHotKey(hot_key()[0], 0x1000 | 0x800, Id(0x5645524F, 1), target, 0, ctypes.byref(ref)):          # "keyb", a hot key goes down. 49 = space
         taken()
 
 
@@ -515,6 +538,12 @@ def cpu_use():
     if not sum(did):
         raise OSError("no number")
     return round(100 * (sum(did) - did[2]) / sum(did))
+
+
+def language():
+    """The first language of this user: "en", "de", "hi" ..."""
+    from Foundation import NSLocale
+    return str((NSLocale.preferredLanguages() or ["?"])[0])[:2].lower()
 
 
 @functools.lru_cache

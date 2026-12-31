@@ -9,7 +9,7 @@ import shutil, os, re, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-QUIET = ["tests.py", "check_tools.py", "test_rules.py", "test_errors.py", "test_runner.py", "test_safety.py", "test_translate.py", "test_convert.py", "test_past.py", "test_index.py", "test_home.py", "test_files.py", "test_screen.py", "test_settings.py", "test_settings.py --hidden",
+QUIET = ["tests.py", "test_bugs.py", "check_tools.py", "test_rules.py", "test_errors.py", "test_runner.py", "test_safety.py", "test_translate.py", "test_convert.py", "test_past.py", "test_index.py", "test_home.py", "test_files.py", "test_screen.py", "test_settings.py", "test_settings.py --hidden",
          "test_rings.py", "test_glass.py", "test_box.py", "test_pages.py", "test_window.py files", "test_windows.py --pretend", "test_full.py", "test_full.py --stops", "test_full.py --danger"]
 KEYS = ["test_typing.py --runs 2 --wait 600", "test_box.py --keys --wait 600", "test_window.py --wait 600", "test_cursor.py --wait 600", "test_apps.py --wait 600", "test_apps.py --notepad --wait 600", "test_apps.py --slow --wait 600"]
 LAST = re.compile(r"(\d+) checks, (\d+) passed")

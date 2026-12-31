@@ -522,6 +522,14 @@ class Engine:
         """[step] that changed something, or maybe did, last one first"""
         return [s for s in reversed(open_steps(rec)) if s["tool"] in self.tools and changes(s["tool"])]
 
+    def _possible(self, s, x, way):
+        """Would the first check allow this way back? One that is forbidden must not stop the others, for example a name that is a program again"""
+        try:
+            self.check({"plan_version": "1", "goal": "Undo", "steps": [{"id": "s1", "tool": s["tool"] if "back" in way else way["tool"], "args": x["args"] if "back" in way else way["args"]}]})
+            return True
+        except PlanError:
+            return False
+
     def undo(self, run_id):
         """Takes a run back, last change first. Returns the report, with "left": the steps without a way back"""
         with self.busy:
@@ -529,7 +537,7 @@ class Engine:
             for s in self._changed(old):
                 x = old["steps"][s["id"]]
                 way = x["output"].get("undo") if x["status"] == "succeeded" else None
-                if way and ("back" in way or way["tool"] in self.tools):
+                if way and ("back" in way or way["tool"] in self.tools) and self._possible(s, x, way):
                     i = f"s{len(steps) + 1}"
                     steps.append({"id": i, "tool": s["tool"] if "back" in way else way["tool"], "args": x["args"] if "back" in way else way["args"], "on_failure": "continue"})
                     extra[i], source[i] = {k: way[k] for k in ("if", "real", "back") if k in way}, s["id"]
@@ -545,8 +553,8 @@ class Engine:
                 return {"run_id": None, "ok": False, "steps": {}, "plan": plan, "left": left, "of": old, "undo": {}}
             r = self._work({"id": f"{run_id}-undo-{uuid.uuid4().hex[:4]}", "of": run_id, "plan": plan, "status": "running", "steps": {}, "undo": extra})
             for i, sid in source.items():
-                if r["steps"][i].get("reason") == "denied" or r["steps"][i]["status"] == "cancelled":
-                    old["steps"][sid].pop("closed")         # the user said no: Undo can be asked again
+                if r["steps"][i].get("reason") == "denied" or r["steps"][i]["status"] == "cancelled" or r["steps"][i]["status"] == "failed" and r["steps"][i].get("reason") != "maybe_done" and not cannot_undo(extra[i]):
+                    old["steps"][sid].pop("closed")         # the user said no, or nothing was changed, for example "in use": Undo can be asked again
             self._save(old)
             self._list()
             return {**r, "left": left, "of": old, "undo": extra}
@@ -797,14 +805,17 @@ class Later:
             approved[s["id"]] = worth
         return None
 
-    def _fire(self, item, due, fresh=False):
-        """fresh: the user is here now, so a Yes from before does not count any more"""
+    def _fire(self, item, due, fresh=False, was=None):
+        """fresh: the user is here now, so a Yes from before does not count any more. was: the time that the saved plan must still have. None: it was cancelled in the last moment"""
         with self.engine.busy:                              # the run and its result in the plan belong together
-            return self._fire_now(item, due, fresh)
+            return self._fire_now(item, due, fresh, was)
 
-    def _fire_now(self, item, due, fresh):
-        item["runs"], item["last"] = item["runs"] + 1, "started"
-        self._save(item)                                    # saved BEFORE it runs: a crash cannot send it twice
+    def _fire_now(self, item, due, fresh, was=None):
+        with self.lock:                                     # Cancel comes from another thread: either it is first, or the plan has started
+            if was and not self._still(item, was):
+                return None
+            item["runs"], item["last"] = item["runs"] + 1, "started"
+            self._save(item)                                # saved BEFORE it runs: a crash cannot send it twice
         try:
             self.engine.check({**item["plan"], "schedule": item["schedule"]})     # a tool may be gone since
             self.running = not fresh
@@ -842,6 +853,8 @@ class Later:
                 break                                       # the user pressed Stop: this plan stays, and is due again the next time
             due, following = item["next_run"], next_time(item["schedule"], now)
             late = self._late(item, datetime.fromisoformat(due), now)
+            if not self._still(item):                        # another plan has just run for minutes, and the user has cancelled this one meanwhile
+                continue
             if item.get("ring") and self.ring and not late:
                 continue                                    # start_rings() does it
             item.update(next_run=following.isoformat() if following else None, status="active" if following else "missed" if late else "done")
@@ -849,8 +862,18 @@ class Later:
                 self._save({**item, "last": "missed"})
                 reports.append({"schedule_id": sid, "goal": item["plan"].get("goal"), "due": due, "missed": True, "plan": item["plan"], "ring": item.get("ring")})
             else:
-                reports.append(self._fire(item, due))
+                report = self._fire(item, due, was=due)
+                if report:
+                    reports.append(report)
         return reports
+
+    def _still(self, item, due=None):
+        """Is this plan still as it was read, or was it cancelled, skipped or deleted since?"""
+        try:
+            now = self._load(item["id"])
+        except (OSError, ValueError, KeyError, ToolError):
+            return False
+        return now["status"] == "active" and now["next_run"] == (due or item["next_run"])
 
     def run_now(self, sid):
         """The "Run it now" button after a missed plan."""

@@ -14,6 +14,7 @@ import ctypes, sys, time
 from ctypes import wintypes as w
 from pathlib import Path
 import core, home, log, water
+from common import steady
 from core import HERE, KEYS, MAC, QUICK, WAIT, Core, win
 if not MAC:
     import winreg
@@ -796,7 +797,7 @@ class App(Core):
         if self.card_text:
             self.escape()
         if self.first_x():                                   # the window stays a moment, so the user can read it. A second X hides it at once
-            since = self.since = time.monotonic()
+            since = self.since = steady()
             return self.after(8000, lambda: self.since == since and not self.card_text and not self.busy and self.hide())
         self.hide()
 

@@ -6,6 +6,7 @@ This file only puts Hinglish, number words and "half past six" into words that w
     seconds("dedh ghanta")                   -> (5400, None)"""
 import ctypes, re, sys
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 import when
 
 AMPM, EXACTLY = "In the morning or in the evening?", "At what time exactly? For example: 7 pm."
@@ -90,6 +91,7 @@ def one_time(text, now, zone):
     n = length(t)
     if n:
         return {"at": (now + timedelta(seconds=n)).isoformat(timespec="seconds")}, None
+    now = now.astimezone(ZoneInfo(zone))                     # from here on the clock on the wall: after a change to summer time 8 am is still 8 am
     every = re.fullmatch(r"every (?:(\d+) )?hour", t)
     if every and 1 <= int(every[1] or 1) <= 12:
         return {"repeat": "hourly", "every": int(every[1] or 1), "from": now.isoformat(timespec="seconds"), "timezone": zone}, None

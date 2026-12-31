@@ -113,7 +113,15 @@ class Mac(Windows):
             self.keys = set()
 
     def seen_window_switch(self, args, result):
-        return bool(self.want) and mac_ui.is_front(self.want["hwnd"])
+        if self.want:
+            return mac_ui.is_front(self.want["hwnd"])
+        end = time.monotonic() + 8                           # it was closed, or had no window: then the app itself must come to the front
+        while time.monotonic() < end and not self.stopped():
+            pid = mac_ui.front_pid() if mac_ui.allowed() else mac.front_pid()
+            if any(x["pid"] == pid for x in self._mine(self._app(args["name"], False))):
+                return True
+            time.sleep(0.1)
+        return False
 
     def window_desktop(self):
         """Every app is hidden, like cmd + H. Undo shows them again"""

@@ -119,7 +119,14 @@ def _pattern(x, number):
 
 def press_it(hwnd, number, name):
     """False: it is gone or has another name now. A click that opens a window may only come back when that window is closed: after 2 seconds it counts as done"""
-    box, over = [], threading.Event()
+    box, over, gate, late = [], threading.Event(), threading.Lock(), []
+
+    def go():
+        """Directly before the click: False if press_it() has already said that nothing was pressed"""
+        with gate:
+            if not late:
+                box.append(True)
+            return not late
 
     def work():
         try:
@@ -128,17 +135,20 @@ def press_it(hwnd, number, name):
                     if kind in KIND and " ".join(title.split()) == name and _number(x) == number:
                         own = _out(x, 36, ctypes.c_void_p).value
                         if kind in (50000, 50002, 50013) and own and "button" in win.text_of(own, user32.GetClassNameW).lower():
-                            box.append(True)                 # a button of an old Windows program: a message that does not wait. Else nobody could read the question window that it opens
+                            if not go():                     # a button of an old Windows program: a message that does not wait. Else nobody could read the question window that it opens
+                                return
                             user32.PostMessageW(w.HWND(own), 0xF5, 0, 0)
                             return
                         if kind in (50004, 50003, 50029) and not _pattern(x, 10000):
-                            method(x, 3)()
-                            box.append(True)
+                            if go():
+                                method(x, 3)()
                             return
                         for pattern, call in ((10000, 3), (10010, 3), (10015, 3), (10005, 3), (10018, 4)):
                             p = _pattern(x, pattern)
                             if p:
-                                box.append(True)
+                                if not go():
+                                    release(p)
+                                    return
                                 over.set()
                                 try:
                                     method(p, call)()
@@ -154,6 +164,8 @@ def press_it(hwnd, number, name):
     t.start()
     over.wait(10)
     t.join(2)
+    with gate:                                               # from here on the old thread clicks nothing any more
+        late.append(True)
     error = next((x for x in box if isinstance(x, OSError)), None)
     if error and True not in box:
         raise error

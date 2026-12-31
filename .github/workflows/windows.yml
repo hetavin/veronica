@@ -16,7 +16,7 @@ jobs:
       matrix:
         include:                                             # python check_all.py --parts: is every test here?
           - part: rules
-            tests: "tests.py,check_tools.py,test_rules.py,test_errors.py,test_safety.py,test_home.py"
+            tests: "tests.py,test_bugs.py,check_tools.py,test_rules.py,test_errors.py,test_safety.py,test_home.py"
           - part: words
             tests: "test_translate.py,test_convert.py,test_past.py,test_runner.py,test_pages.py"
           - part: files

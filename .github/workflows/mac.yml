@@ -46,6 +46,7 @@ jobs:
           run test_mac.py paths programs gate never_over files trash not_yet
           run test_mac.py ${{ steps.icons.outputs.windows != 'no' && 'apps' || '' }} index information last_tools notes keychain
           run check_tools.py
+          run test_bugs.py
           run test_translate.py
           run test_convert.py
           run test_past.py

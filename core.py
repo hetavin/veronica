@@ -21,7 +21,7 @@ from ctypes import wintypes as w
 from datetime import datetime
 from pathlib import Path
 import home, log
-from common import save
+from common import save, steady
 from settings import ALL, Settings
 MAC = sys.platform == "darwin"
 if MAC:
@@ -35,7 +35,7 @@ YES, FULL, NO, CANCEL = ("y", "yes", "haan"), ("yes", "haan"), ("n", "no", "nahi
 Y_N, TYPE_YES, FREE = "Type Y or N", "Type yes to do it, or no.", "Type your answer and press Enter, or no."
 ONLY_YES, OLD, STOP_IT = "For this step, type the full word yes.", "This old window can't approve this. Please use the new one, or type no.", "Type no, or press Cancel, to stop it."
 X = "Veronica keeps running in the tray, so alarms can ring. Quit it from the tray icon."
-KEYS = "Ctrl + Option + Space" if MAC else "Ctrl + Alt + Space"
+KEYS = f"Ctrl + Option + {win.hot_key()[1]}" if MAC else "Ctrl + Alt + Space"
 if MAC:
     X = "Veronica keeps running, so alarms can ring. Quit it from its icon in the menu bar."
 READ = 1000                                                 # ms. So long a risky question must be visible before an answer counts
@@ -54,7 +54,7 @@ class Question:
 
     def __init__(self, q, wait, do=None, full=True):
         self.do, self.full = do, full                        # full: only the full word yes counts
-        self.text, self.choices, self.answer, self.over, self.end = q["question"], q.get("choices"), None, threading.Event(), time.monotonic() + wait
+        self.text, self.choices, self.answer, self.over, self.end = q["question"], q.get("choices"), None, threading.Event(), steady() + wait
         self.tool = q.get("tool")                            # None: a question that belongs to no step
 
 
@@ -73,8 +73,8 @@ class Core:
         self.tab_on, self.tabs = False, win.TabKeys(lambda: self.news.put(("alt_tab", None)))          # is Alt + Tab ours just now?
         self.active, self.been, self.gone, self.told_at = False, False, None, -99.0          # active: the box was opened for the keyboard. been: it really had it since it came. gone: since when another app is in front. told_at: the last new line
         self.stay = False                                    # stay: the user has given a command here, so the keyboard comes back to this window: keep_cursor()
-        self.idle, self.quiet = time.monotonic(), True         # quiet: the other thread works, but not for a command of the user
-        self.runner, self.engine, self.busy, self.ready, self.quitting, self.gap, self.last_tick, self.times = None, None, True, False, False, 0.0, time.monotonic(), {}
+        self.idle, self.quiet = steady(), True         # quiet: the other thread works, but not for a command of the user
+        self.runner, self.engine, self.busy, self.ready, self.quitting, self.gap, self.last_tick, self.times = None, None, True, False, False, 0.0, steady(), {}
         self.question, self.reply_end, self.waiting, self.plans, self.counting = None, None, None, None, None
         self.seen, self.buttons = None, False                # seen: since when the question is visible, in the clock of the keys. buttons: the question of the model wants yes or no
         self.alive, self.lines, self.status_text, self.card_text, self.title_text, self.note_text = True, [], "", "", f"{name} {log.VERSION}", ""         # lines: all that the window has told
@@ -90,7 +90,7 @@ class Core:
         self._poll()
 
     def tell(self, text, tag=""):
-        self.told_at = time.monotonic()
+        self.told_at = steady()
         self.lines.append(text)
         del self.lines[:-1000]
         self._line(text, tag)
@@ -154,7 +154,7 @@ class Core:
         if kind not in rings.LOUD:
             return
         self.ringing.append(text)
-        self.ring_end = max(self.ring_end or 0, time.monotonic() + 60 * self.settings.get(f"{kind}_minutes"))
+        self.ring_end = max(self.ring_end or 0, steady() + 60 * self.settings.get(f"{kind}_minutes"))
         self._bell(self.ringing[-4:])
         self._visible()
 
@@ -194,9 +194,9 @@ class Core:
         """Called from the engine thread. True only if the window has shown it to its end. Cancel, Stop, Escape, or a window that does not answer: False"""
         c = {"text": text, "seconds": seconds, "end": None, "over": threading.Event(), "go": False}
         self.news.put(("countdown", c))
-        last = time.monotonic() + seconds + 3
+        last = steady() + seconds + 3
         while not c["over"].wait(0.05):
-            if self.engine.halt.is_set() or time.monotonic() > last:
+            if self.engine.halt.is_set() or steady() > last:
                 self.news.put(("countdown_end", c))
                 return False
         return c["go"] and not self.engine.halt.is_set()
@@ -209,7 +209,7 @@ class Core:
         self.card_text = text
         self._countdown(text)
         self._visible()
-        self.counting, c["end"], c["shown"] = c, time.monotonic() + c["seconds"], text
+        self.counting, c["end"], c["shown"] = c, steady() + c["seconds"], text
         self._to_box()
         self.say(STOP_IT, RED)
         if self.tray and win.front() != self.hwnd():            # a later plan: the user may be in another app
@@ -255,7 +255,7 @@ class Core:
         import file_index
         if self.helper and self.windows.index is None:
             self.open_index()
-        if self.helper and self.helper.program and self.helper.program.poll() is not None and time.monotonic() - self.helper.began > 60:
+        if self.helper and self.helper.program and self.helper.program.poll() is not None and steady() - self.helper.began > 60:
             log.line("the program of the file index has ended by itself, I start it again")
             self.helper.start()                             # it has stopped by itself
         x = self.windows.index
@@ -338,15 +338,15 @@ class Core:
         question = Question(q, self.wait)
         self.news.put(("question", question))
         while not question.over.wait(0.05):
-            if self.engine and self.engine.halt.is_set() or time.monotonic() > question.end + 0.2:
+            if self.engine and self.engine.halt.is_set() or steady() > question.end + 0.2:
                 self.news.put(("close", question))
                 return None
         return question.answer
 
     def note_stop(self, why):
         """One line about "the next command after Stop did not run". The words of the user are not in it"""
-        state = {"after stop": f"{time.monotonic() - self.stopped_at:.1f} s", "busy": self.busy, "quiet": self.quiet, "ready": self.ready, "waiting": bool(self.waiting), "jobs": self.jobs.qsize(), "news": self.news.qsize(), "halt": bool(self.engine and self.engine.halt.is_set()),
-                 "question": bool(self.question), "reply": bool(self.reply_end), "letters in the box": len(self.typed()), "focus": self.focus(), "in front": self.before.note(), "longest pause": round(self.gap, 2), "command": self.wanted and [round(time.monotonic() - self.wanted[0], 1), *self.wanted[1:]]}
+        state = {"after stop": f"{steady() - self.stopped_at:.1f} s", "busy": self.busy, "quiet": self.quiet, "ready": self.ready, "waiting": bool(self.waiting), "jobs": self.jobs.qsize(), "news": self.news.qsize(), "halt": bool(self.engine and self.engine.halt.is_set()),
+                 "question": bool(self.question), "reply": bool(self.reply_end), "letters in the box": len(self.typed()), "focus": self.focus(), "in front": self.before.note(), "longest pause": round(self.gap, 2), "command": self.wanted and [round(steady() - self.wanted[0], 1), *self.wanted[1:]]}
         log.line(f"{why} | " + ", ".join(f"{k}: {v}" for k, v in state.items()))
         self.wanted, self.stopped_at = None, 0.0            # one line is enough
 
@@ -407,7 +407,7 @@ class Core:
         if not self.stay:
             return
         if self.windows and self.windows.using:
-            if time.monotonic() - self.hand.mouse < 0.7:                          # a click into another app during the step
+            if steady() - self.hand.mouse < 0.7:                          # a click into another app during the step
                 self.stay = False
             self.used = True
             return
@@ -417,7 +417,7 @@ class Core:
         if mine or not front:                                # nothing in front: Windows is just changing, or the PC is locked
             self.away = None
             return
-        kind, clock = win.kind(front), time.monotonic()
+        kind, clock = win.kind(front), steady()
         self.away = self.away or clock
         if kind == "ForegroundStaging" or not now and clock - self.away < 0.08:        # a click is reported in this time
             return
@@ -499,7 +499,7 @@ class Core:
         self._destroy()
 
     def _news(self):
-        now = time.monotonic()
+        now = steady()
         self.gap, self.last_tick = max(self.gap, now - self.last_tick), now
         mine = self.before.note()
         self.keep_cursor(mine)
@@ -580,6 +580,9 @@ class Core:
 
     def _on_event(self, e):
         if e.get("status") == "running" and "plan" in e:
+            if self.quiet:                                  # a later plan really does something now: the user must be able to stop it
+                self.quiet = False
+                getattr(self, "_parts", lambda: None)()
             step = next(s for s in e["plan"]["steps"] if s["id"] == e["step"])
             if step["tool"].startswith("app.") and step["args"]["name"].islower():
                 step = {**step, "args": {**step["args"], "name": step["args"]["name"].capitalize()}}
@@ -593,7 +596,7 @@ class Core:
             elif isinstance(result, dict) and result["kind"] == "error":
                 self.note_stop("the command after Stop ended with an error")
             self.wanted = None
-        self.busy, self.idle = False, time.monotonic()
+        self.busy, self.idle = False, steady()
         own = bool(self.question and self.question.do)       # a question of the window itself, for example "Quit now?": it stays
         if not own:
             self._close()
@@ -665,7 +668,7 @@ class Core:
         """From the model or the translator: yes or no, or a free answer"""
         self._close()
         self.buttons = bool(a.get("buttons"))
-        self.card_text, self.reply_end = a["question"], time.monotonic() + self.wait
+        self.card_text, self.reply_end = a["question"], steady() + self.wait
         self._reply(a)
         self._visible()
         self.say("I need your answer.", INK)
@@ -743,8 +746,8 @@ class Core:
             return self.type_answer(text)
         if not text:
             return
-        if time.monotonic() - self.stopped_at < 60:         # the first command after Stop is watched
-            self.wanted, self.stopped_at = [time.monotonic(), len(text), False], self.stopped_at if self.busy else 0.0
+        if steady() - self.stopped_at < 60:         # the first command after Stop is watched
+            self.wanted, self.stopped_at = [steady(), len(text), False], self.stopped_at if self.busy else 0.0
         if self.user(lambda: self.command(text)):
             self.set_box("")
         elif self.wanted:
@@ -763,7 +766,7 @@ class Core:
             self.answer(self.question, False)
         if self.busy and self.ready:
             self.engine.stop()
-            self.stopped_at = time.monotonic()
+            self.stopped_at = steady()
             self._close()
             self.say("Stopping ...", INK)
         elif self.reply_end:
@@ -783,7 +786,7 @@ class Core:
     def enter_outside(self):
         """Enter runs the command also if the box has lost the focus"""
         if not self.card_text and self.typed().strip():
-            if time.monotonic() - self.stopped_at < 60:
+            if steady() - self.stopped_at < 60:
                 self.note_stop("Enter after Stop, but the box had no focus. I run it now")
             self.enter()
 
