@@ -4,7 +4,7 @@ Nothing here writes over an existing file: rename() and copy_file() let macOS it
 import sys
 if sys.platform != "darwin":
     sys.exit("This part is only for macOS.")
-import ctypes, errno, hashlib, json, os, plistlib, re, shutil, subprocess, time, uuid
+import ctypes, errno, hashlib, json, os, plistlib, re, shutil, subprocess, threading, uuid
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -21,14 +21,226 @@ def tool(*args, seconds=20):
     return r.stdout.decode("utf-8", "replace")
 
 
+# ---- the app in front, and the window of Veronica ----
 class Before:
-    """The app in front of the user. Comes with the stage "click and type", nothing uses it before"""
+    """The app that the user worked with before the Veronica window. Call note() often. As front= of the Runner it gives this app, never Veronica itself"""
+    PASS = ()
+
+    def __init__(self):
+        self.pid = None
 
     def note(self):
-        pass
+        """Returns True if a window of this program is in front"""
+        pid = front_pid()
+        if pid == os.getpid():
+            return True
+        if pid:
+            self.pid = pid
+        return False
 
     def window(self):
+        """The process id of this app, or None if it was closed"""
+        self.note()
+        return self.pid if self.pid and alive(self.pid) else None
+
+    def __call__(self):
+        import safety
+        pid = self.window()
+        return safety.front_window(pid) if pid else None
+
+
+class Hand:
+    """On Windows it helps to take the keyboard back after a command. On a Mac Veronica never takes it back from another app, so this does nothing"""
+
+    def __init__(self):
+        self.active, self.mouse, self.keys = threading.Event(), -99.0, -99.0
+
+    def on(self, hwnd):
+        pass
+
+    def off(self):
+        pass
+
+    def left(self):
+        return True
+
+
+class TabKeys:
+    """macOS switches the apps itself: nothing to do"""
+
+    def __init__(self, call):
+        pass
+
+    def on(self):
+        pass
+
+    def off(self):
+        pass
+
+
+class Behind:
+    """What is behind the window. A Mac would need the right to record the screen for it, so there is no such picture: the box has its plain look"""
+
+    def __init__(self, number):
+        pass
+
+    def take(self):
         return None
+
+
+def front_pid():
+    from AppKit import NSWorkspace
+    app = NSWorkspace.sharedWorkspace().frontmostApplication()
+    return app.processIdentifier() if app else None
+
+
+def front():
+    """The number of the window of Veronica if it has the keyboard, else minus the process id of the app in front: never the same as a window number"""
+    import objc
+    from AppKit import NSApplication
+    app = NSApplication.sharedApplication()
+    window = app.keyWindow() if app.isActive() else None
+    if window:
+        return objc.pyobjc_id(window.contentView())
+    return -(front_pid() or 0)
+
+
+def kind(hwnd):
+    return ""
+
+
+def tick():
+    """The clock of the key messages, in ms: since the Mac was started"""
+    from Foundation import NSProcessInfo
+    return round(NSProcessInfo.processInfo().systemUptime() * 1000)
+
+
+def later(a, b):
+    return a - b
+
+
+def key_event(pointer):
+    """A message of macOS -> {"time" in ms, "code", "real"} if a key goes down, else None.
+    real: only if macOS says that it comes from a keyboard. A key that another program makes has the number of this program in it, or no origin at all: False"""
+    import objc
+    from Quartz import CGEventGetIntegerValueField, kCGEventSourceStateID, kCGEventSourceUnixProcessID
+    e = objc.objc_object(c_void_p=pointer)
+    if e.type() != 10:                                       # NSEventTypeKeyDown
+        return None
+    try:
+        raw = e.CGEvent()
+        real = raw is not None and CGEventGetIntegerValueField(raw, kCGEventSourceUnixProcessID) == 0 and CGEventGetIntegerValueField(raw, kCGEventSourceStateID) == 1
+    except (AttributeError, TypeError, ValueError):          # not knowing means no
+        real = False
+    return {"time": round(e.timestamp() * 1000), "code": e.keyCode(), "real": bool(real)}
+
+
+def quiet_program():
+    """No picture in the Dock, like the search of macOS: only the icon in the menu bar"""
+    from AppKit import NSApplication
+    NSApplication.sharedApplication().setActivationPolicy_(1)
+
+
+def to_front(hwnd):
+    """Only for the own window, after the user has asked for it"""
+    from AppKit import NSApplication
+    NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
+    return True
+
+
+def give_back():
+    """The box is closed: the app before gets the keyboard again"""
+    from AppKit import NSApplication
+    NSApplication.sharedApplication().hide_(None)
+
+
+def without_keyboard():
+    """Before the box comes by itself, for example for an alarm: it becomes visible, but the keyboard stays where it is"""
+    from AppKit import NSApplication
+    NSApplication.sharedApplication().unhideWithoutActivation()
+
+
+def flash(hwnd):
+    from AppKit import NSApplication
+    NSApplication.sharedApplication().requestUserAttention_(10)
+
+
+def box(text, question=False):
+    """A window with a sentence. question: True only after OK"""
+    from AppKit import NSAlert, NSApplication
+    NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
+    x = NSAlert.alloc().init()
+    x.setMessageText_("Veronica")
+    x.setInformativeText_(text)
+    x.addButtonWithTitle_("OK")
+    if question:
+        x.addButtonWithTitle_("Cancel")
+    return x.runModal() == 1000
+
+
+# ---- only one Veronica for each data folder ----
+SHOW = "io.github.hetavin.veronica.show"
+
+
+def only_one(name, folder):
+    """An open file that is locked as long as this program lives, or None if Veronica runs already: then that one shows its window"""
+    import fcntl
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    f = open(folder / "running.lock", "w")
+    try:
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        f.close()
+        from Foundation import NSDistributedNotificationCenter
+        NSDistributedNotificationCenter.defaultCenter().postNotificationName_object_userInfo_deliverImmediately_(SHOW, name, None, True)
+        return None
+    return f, name
+
+
+def is_running(name):
+    """Only asked for the old name of Veronica: it never was on a Mac"""
+    return False
+
+
+def name_program(name):
+    pass
+
+
+KEEP = []                                                    # what macOS calls later must stay in the memory
+
+
+def listen(event, call, taken, keys=None):
+    """Call it in the main thread, it comes back at once. call(): Veronica was started again. keys(): ctrl + option + space, from anywhere. macOS gives only these three keys together, no other key is ever seen"""
+    import objc
+    from Foundation import NSDistributedNotificationCenter, NSObject
+    KEEP.append(event)
+
+    class VeronicaShow(NSObject):
+        def show_(self, note):
+            call()
+    me = VeronicaShow.alloc().init()
+    NSDistributedNotificationCenter.defaultCenter().addObserver_selector_name_object_suspensionBehavior_(me, objc.selector(me.show_, signature=b"v@:@"), SHOW, event[1], 4)
+    KEEP.append(me)
+    c = ctypes.CDLL("/System/Library/Frameworks/Carbon.framework/Carbon")
+
+    class Kind(ctypes.Structure):
+        _fields_ = [("group", ctypes.c_uint32), ("kind", ctypes.c_uint32)]
+
+    class Id(ctypes.Structure):
+        _fields_ = [("sign", ctypes.c_uint32), ("id", ctypes.c_uint32)]
+    proc = ctypes.CFUNCTYPE(ctypes.c_int32, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p)
+
+    def pressed(_, __, ___):
+        (keys or call)()
+        return 0
+    c.GetApplicationEventTarget.restype = ctypes.c_void_p
+    c.InstallEventHandler.argtypes = [ctypes.c_void_p, proc, ctypes.c_ulong, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+    c.RegisterEventHotKey.argtypes = [ctypes.c_uint32, ctypes.c_uint32, Id, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p]
+    fn, target, ref = proc(pressed), c.GetApplicationEventTarget(), ctypes.c_void_p()
+    KEEP.extend([fn, ref])
+    if c.InstallEventHandler(target, fn, 1, ctypes.byref(Kind(0x6B657962, 5)), None, None) or c.RegisterEventHotKey(49, 0x1000 | 0x800, Id(0x5645524F, 1), target, 0, ctypes.byref(ref)):          # "keyb", a hot key goes down. 49 = space
+        taken()
 
 
 # ---- files: never write over anything ----
@@ -40,7 +252,7 @@ def _raise(path):
 def rename(old, new):
     """Fails if the new name is taken, also if another program makes it in the same moment. os.rename of a Mac would write over it"""
     old, new = str(old), str(new)
-    if os.path.lexists(new) and os.path.samefile(old, new) and os.path.dirname(old) == os.path.dirname(new) and old != new:
+    if os.path.lexists(new) and os.path.samestat(os.lstat(old), os.lstat(new)) and os.path.dirname(old) == os.path.dirname(new) and old != new:
         return os.rename(old, new)                           # only other capital letters: the same file
     if libc.renamex_np(os.fsencode(old), os.fsencode(new), ctypes.c_uint(4)):          # RENAME_EXCL
         _raise(new)

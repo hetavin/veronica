@@ -106,7 +106,7 @@ def own(p):
 def not_main(p):
     """Refused for Desktop, Documents, a disk, the user's folder and everything above them"""
     keep = [HOME, Path("/Users/Shared"), *(Path(os.path.realpath(m)) for m in [*safety.MAIN.values(), *safety.REAL_MAIN])]
-    if p == Path("/") or os.path.ismount(p) or any(inside(k, p) for k in keep):
+    if p in (Path("/"), Path("/Volumes")) or os.path.ismount(p) or any(inside(k, p) for k in keep):
         raise _no("main")
 
 
@@ -140,9 +140,9 @@ def keys_forbidden(keys):
 
 
 def front_window(window=None):
-    """{"process", "class", "title"} of the app in front, or None. class: its id. The title needs a permission of macOS, so it stays empty"""
-    from AppKit import NSWorkspace
-    app = NSWorkspace.sharedWorkspace().frontmostApplication()
+    """{"process", "class", "title"} of the app in front, or of the app with this process id, or None. class: its id. The title needs a permission of macOS, so it stays empty"""
+    from AppKit import NSRunningApplication, NSWorkspace
+    app = NSRunningApplication.runningApplicationWithProcessIdentifier_(window) if window else NSWorkspace.sharedWorkspace().frontmostApplication()
     return {"process": str(app.localizedName() or ""), "class": str(app.bundleIdentifier() or ""), "title": ""} if app else None
 
 

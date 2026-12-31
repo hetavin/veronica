@@ -30,8 +30,8 @@ class Mac(Windows):
         raise ToolError(NOT_YET)
 
     def front(self):
-        """For the safety checks"""
-        return safety.front_window()
+        """For the safety checks: the app of the user, never Veronica itself"""
+        return self.before()
 
     # ---- apps. On a Mac an app can run without a window ----
     def _mine(self, app):

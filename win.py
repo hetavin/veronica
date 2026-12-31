@@ -187,6 +187,20 @@ def later(a, b):
     return (a - b + 2 ** 31) % 2 ** 32 - 2 ** 31
 
 
+def front():
+    return user32.GetForegroundWindow()
+
+
+def kind(hwnd):
+    """The class of a window"""
+    return text_of(hwnd, user32.GetClassNameW)
+
+
+def box(text, question=False):
+    """A window with a sentence. question: True only after OK"""
+    return user32.MessageBoxW(None, text, "Veronica", 0x1 | 0x40 | 0x40000 if question else 0x10) == 1
+
+
 def close(hwnd):
     """The same as the X button. False = Windows does not allow it, or a small window of the app is open and waits for an answer: then the X does nothing either"""
     return bool(user32.IsWindowEnabled(hwnd)) and bool(user32.PostMessageW(hwnd, 0x10, 0, 0))
@@ -298,7 +312,7 @@ def flash(hwnd):
     user32.FlashWindowEx(ctypes.byref(Info(ctypes.sizeof(Info), hwnd, 2 | 12, 0, 0)))
 
 
-def only_one(name):
+def only_one(name, folder=None):
     """An event for this name, or None if Veronica runs already: then that one shows its window"""
     kernel32.CreateEventW.restype, kernel32.CreateEventW.argtypes = w.HANDLE, [ctypes.c_void_p, w.BOOL, w.BOOL, w.LPCWSTR]
     event = kernel32.CreateEventW(None, False, False, "Local\\" + name)

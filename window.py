@@ -10,20 +10,22 @@
 --times F      writes into this file how long the start took
 
 This file is only the look. The three rules (one other thread, a typed yes, every question ends) are in core.py"""
-import ctypes, sys, time, winreg
+import ctypes, sys, time
 from ctypes import wintypes as w
 from pathlib import Path
-import core, home, log, water, win
-from core import HERE, QUICK, WAIT, Core
+import core, home, log, water
+from core import HERE, KEYS, MAC, QUICK, WAIT, Core, win
+if not MAC:
+    import winreg
 
 if __name__ == "__main__" and sys.argv[1:2] == ["--file_index"]:                    # the installed program: the helper program of the file index is the same exe
     import file_index
     sys.exit(file_index.main(sys.argv[2:]))
-if __name__ == "__main__" and "--old-window" in sys.argv and not home.FROZEN:
+if __name__ == "__main__" and "--old-window" in sys.argv and not home.FROZEN and not MAC:
     import old_window
     sys.exit(core.main(old_window.App))                     # without Qt
 
-from PySide6.QtCore import QByteArray, QEventLoop, QPoint, QPointF, QRectF, QSize, Qt, QTimer
+from PySide6.QtCore import QAbstractNativeEventFilter, QByteArray, QEventLoop, QPoint, QPointF, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QLinearGradient, QPainterPath, QColor, QCursor, QGuiApplication, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QApplication, QCheckBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QLayout, QLineEdit, QListWidget, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout, QWidget
@@ -37,7 +39,7 @@ ICON = {"spark": '<path d="M9 5l1.7 4.3L15 11l-4.3 1.7L9 17l-1.7-4.3L3 11l4.3-1.
         "check": '<path d="M4 13l5 5L20 7"/>', "dot": '<circle cx="12" cy="12" r="3"/>', "stop": '<rect x="5" y="5" width="14" height="14" rx="2"/>', "undo": '<path d="M8 6L4 10l4 4M4 10h11a4.500 4.500 0 0 1 0 9h-3"/>', "back": '<path d="M14 5l-7 7 7 7"/>', "bell": '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20.500h4"/>',
         "close": '<path d="M6 6l12 12M18 6L6 18"/>',
         "gear": '<circle cx="12" cy="12" r="3"/><path d="M12 2.800l1.500 2.700 3-.7.6 3 3 .7-.8 3 2.200 2.200-2.200 1.700.8 3-3 .7-.6 3-3-.8L12 21.200l-1.500-2.700-3 .8-.6-3-3-.7.8-3L2.500 12l2.200-2.200-.8-3 3-.7.6-3 3 .7z"/>'}
-RISKY = {"fs.delete": "It goes to the Recycle Bin.", "power.set": "You have 10 seconds to cancel it."}       # the grey line for these tools
+RISKY = {"fs.delete": "It goes to the Trash." if MAC else "It goes to the Recycle Bin.", "power.set": "You have 10 seconds to cancel it."}       # the grey line for these tools
 
 
 # ---- Windows: glass, battery saver, text size -----------------------------------------------------------------
@@ -64,11 +66,13 @@ def new_enough():
 
 
 def glass_now():
-    return new_enough() and transparency() and not battery_saver()
+    return not MAC and new_enough() and transparency() and not battery_saver()
 
 
 def text_size():
     """The text size of Windows (Settings, Accessibility): 1 to 2.25"""
+    if MAC:
+        return 1.0
     x = _value(r"Software\Microsoft\Accessibility", "TextScaleFactor", 100)
     return min(2.25, max(1.0, x / 100)) if isinstance(x, int) else 1.0
 
@@ -197,6 +201,7 @@ class Glass(QWidget):
         super().__init__(None, Qt.Tool | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint | Qt.WindowStaysOnTopHint)
         self.app, self.glass, self.letter, self.shots = app, False, False, ([], [])
         self.setAttribute(Qt.WA_TranslucentBackground)
+        self.setAttribute(Qt.WA_MacAlwaysShowToolWindow)     # else a Mac hides it as soon as another app is in front
         self.setFocusPolicy(Qt.StrongFocus)
         self.number = int(self.winId())
         self.water, self.behind = water.Water(), win.Behind(self.number)
@@ -225,6 +230,8 @@ class Glass(QWidget):
             self.update()
 
     def nativeEvent(self, kind, message):
+        if MAC:                                              # see MacKeys
+            return False, 0
         m = w.MSG.from_address(int(message))
         if m.message in (0x100, 0x104):                         # WM_KEYDOWN: while a question is open, only keys that a person has pressed late enough. Escape always works, it only means no
             self.letter = m.wParam == 0x1B or self.app.counts(m.time, win.real_key())
@@ -270,6 +277,24 @@ class Glass(QWidget):
             self.app.box.keyPressEvent(e)
 
 
+class MacKeys(QAbstractNativeEventFilter):
+    """The same rule as Glass.nativeEvent, for a Mac: while a question is open, only keys that a person has pressed late enough. All others are thrown away before Qt sees them. Escape always works, it only means no"""
+
+    def __init__(self, app):
+        super().__init__()
+        self.app = app
+
+    def nativeEventFilter(self, kind, message):
+        try:
+            if not self.app.card_text or self.app.counting:
+                return False, 0
+            k = win.key_event(int(message))
+            return bool(k) and k["code"] != 53 and not self.app.counts(k["time"], k["real"]), 0
+        except Exception as e:                               # not knowing means no
+            log.error("a key", e)
+            return True, 0
+
+
 class Box(QLineEdit):
     """The command box. While a yes or no is wanted it only takes pressed letters: nothing pasted, dropped, taken back or set by another program"""
 
@@ -284,6 +309,11 @@ class Box(QLineEdit):
 
     def focusNextPrevChild(self, forward):
         return False
+
+    def inputMethodEvent(self, e):
+        """Dictation and other programs can send text without a key: never as an answer"""
+        if not (MAC and self.app.strict()):
+            super().inputMethodEvent(e)
 
     def keyPressEvent(self, e):
         if e.key() in (Qt.Key_Return, Qt.Key_Enter):
@@ -329,6 +359,10 @@ class App(Core):
         self.qt = QApplication.instance() or QApplication(sys.argv[:1])
         self.qt.setWindowIcon(QIcon(str(HERE / "veronica.ico")))
         self.qt.setQuitOnLastWindowClosed(False)
+        if MAC:
+            win.quiet_program()
+            self.mac_keys = MacKeys(self)
+            self.qt.installNativeEventFilter(self.mac_keys)
         self.command_text = HINT
         self.loop, self.size, self.top, self.put, self.last = QEventLoop(), text_size(), 0, 0, ("", True)
         self.panel = self.page = self.page_name = self.settings_window = self.files_window = self.bell_row = None
@@ -351,7 +385,7 @@ class App(Core):
         line.setSpacing(8)
         self.close_button = self._button("", self.close_window, "close")
         self.close_button.setAccessibleName("Close")
-        self.close_button.setToolTip("Close the window. Veronica goes on working. Ctrl+Alt+Space opens it again")
+        self.close_button.setToolTip("Close the window. Veronica goes on working. " + KEYS.replace(" ", "") + " opens it again")
         for b in (self.gear, self.close_button):
             b.setProperty("round", True)
             b.setProperty("bar", True)
@@ -404,7 +438,7 @@ class App(Core):
         px = lambda n: f"{round(n * s)}px"
         self.wide = min(round(WIDE * s) + 2 * water.EDGE, self._screen().width() - 20)
         self.root.setStyleSheet(f"""
-            QWidget {{ font-family: 'Segoe UI'; font-size: {px(13)}; font-weight: 500; color: {ink(TEXT)}; }}
+            QWidget {{ font-family: '{'.AppleSystemUIFont' if MAC else 'Segoe UI'}'; font-size: {px(13)}; font-weight: 500; color: {ink(TEXT)}; }}
             QLabel, QScrollArea, QScrollArea > QWidget > QWidget {{ background: transparent; }}
             QLabel[small="true"] {{ font-size: {px(12)}; }}
             QFrame[panel="true"] {{ background: transparent; border: none; }}
@@ -831,7 +865,7 @@ class App(Core):
             return self._on_broken() if self.broken else self.say("The model is still loading.")
         lay = self._page("Files")
         page = self.files_window = self.page
-        lay.addWidget(label("Veronica keeps a list with the names of your files, only on this PC. It never reads what is in a file. System, program and hidden folders are not in it.", SOFT, True))
+        lay.addWidget(label(f"Veronica keeps a list with the names of your files, only on this {'Mac' if MAC else 'PC'}. It never reads what is in a file. System, program and hidden folders are not in it.", SOFT, True))
         self.files_note = label(self.note_text, TEXT, True)
         lay.addWidget(self.files_note)
         lay.addWidget(label("Also leave out these folders:"))
@@ -887,8 +921,10 @@ class App(Core):
             lay.addWidget(b)
             lay.addWidget(label(about, SOFT, True))
             return b
-        self.sign_button = button("Start Veronica when I sign in", on, self.sign_in, "It waits hidden, and Ctrl+Alt+Space opens the box. Alarms and reminders ring only while Veronica runs.")
+        self.sign_button = button("Start Veronica when I sign in", on, self.sign_in, f"It waits hidden, and {KEYS.replace(" ", "")} opens the box. Alarms and reminders ring only while Veronica runs.")
         self.office_button = button("Close the Office activation window", self.settings.get("close_office"), lambda x: self.set_setting("close_office", x), 'Only "Microsoft Office Activation Wizard", only its button "Close".')
+        if MAC:                                              # this window of Office is only on Windows
+            self.office_button.hide(), lay.itemAt(lay.count() - 1).widget().hide()
         self.text_button = button("Show reminder text in notifications", self.settings.get("reminder_text"), lambda x: self.set_setting("reminder_text", x), 'Off: the notification only says "Reminder from Veronica".')
         lay.addWidget(label("Glass strength"))
         row, self.glass_buttons = QHBoxLayout(), {}
@@ -947,6 +983,8 @@ class App(Core):
             self._flow()                                     # the glass is ready before the box is seen
             self.clock.start(33)
             self.root.setAttribute(Qt.WA_ShowWithoutActivating)
+            if MAC:
+                win.without_keyboard()
             self.root.show()
             self._fit()
 
@@ -961,6 +999,8 @@ class App(Core):
         self._tab_keys(False)
         self.clock.stop()
         self.root.hide()
+        if MAC and win.front_pid() == win.os.getpid():
+            win.give_back()
 
 
 if __name__ == "__main__":

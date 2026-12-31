@@ -40,6 +40,9 @@ class World:
         a = self.answer
         return 0 if a is True and q.get("choices") else a
 
+    def undo(self):
+        return self.r.engine.undo(self.last)
+
     def run(self, *steps):
         p = ready(*steps)
         del p["status"]
@@ -47,6 +50,7 @@ class World:
             r = self.r.engine.run({"plan_version": "2", "goal": "", **p})
         except PlanError as e:
             return {"ok": False, "how": ["refused"], "lines": [str(e.say)], "out": [None]}
+        self.last = r["run_id"]
         return {**r, "how": [x.get("reason") or x["status"] for x in r["steps"].values()], "lines": lines(r), "out": [x.get("output") for x in r["steps"].values()]}
 
 
@@ -127,7 +131,7 @@ def gate():
     for answer in (False, None, "yes", 1, "y"):
         ok(g(answer).step(step("fs.delete", {"path": str(p)}), {"path": str(p)})["do"] == "denied", f"{answer!r} is no Yes")
     r = Gate(lambda q: time.sleep(3) or True, wait=0.3, front=lambda: None).step(step("fs.delete", {"path": str(p)}), {"path": str(p)})
-    ok(r["do"] == "denied" and "Trash" in (r["question"] or ""), f"no answer means no: {r}")
+    ok(r["do"] == "denied" and (r["question"] or "").startswith("Delete ask.txt"), f"no answer means no: {r}")
 
     def swap(q):
         p.unlink()
@@ -194,17 +198,17 @@ def files():
     p = put("Downloads/holiday.txt", "sun")
     r = w.run(("fs.pick", {"query": "holiday"}), ("fs.copy", {"path": PATH, "folder": "Pictures"}))
     ok(r["ok"] and (TOP / "Pictures/holiday.txt").read_text() == "sun" and p.exists(), f"copy {r['lines']}")
-    u = w.r.engine.undo()
+    u = w.undo()
     ok(u["ok"] and not (TOP / "Pictures/holiday.txt").exists(), "undo a copy")
     r = w.run(("fs.move", {"path": str(p), "folder": "Pictures"}))
     ok(r["ok"] and not p.exists() and (TOP / "Pictures/holiday.txt").read_text() == "sun", f"move {r['lines']}")
-    ok(w.r.engine.undo()["ok"] and p.read_text() == "sun", "undo a move")
+    ok(w.undo()["ok"] and p.read_text() == "sun", "undo a move")
     r = w.run(("fs.rename", {"path": str(p), "name": "trip"}))
     ok(r["ok"] and (p.parent / "trip.txt").read_text() == "sun", f"rename {r['lines']}")
-    ok(w.r.engine.undo()["ok"] and p.exists(), "undo a rename")
+    ok(w.undo()["ok"] and p.exists(), "undo a rename")
     r = w.run(("fs.rename", {"path": str(p), "name": "Holiday"}))
     ok(r["ok"] and "Holiday.txt" in os.listdir(p.parent), f"only other capital letters: {r['lines']}")
-    w.r.engine.undo()
+    w.undo()
     ok(w.run(("fs.rename", {"path": str(a), "name": "holiday"}))["ok"] is False and a.read_text() == "new" and p.read_text() == "sun", "rename onto a taken name")
     pack = TOP / "Documents/budget.numbers"
     pack.mkdir()
@@ -215,7 +219,7 @@ def files():
     r = w.run(("fs.create_folder", {"name": "Neu", "folder": "Documents"}))
     ok(r["ok"] and (TOP / "Documents/Neu").is_dir(), "make a folder")
     ok(not w.run(("fs.create_folder", {"name": "neu", "folder": "Documents"}))["ok"], "the same folder again")
-    ok(w.r.engine.undo()["ok"] and not (TOP / "Documents/Neu").exists(), "undo a new folder")
+    ok(w.undo()["ok"] and not (TOP / "Documents/Neu").exists(), "undo a new folder")
     # a folder with things in it, and one with a link
     for i in range(3):
         put(f"Documents/big/in/{i}.txt", "x" * 1000)
@@ -250,7 +254,7 @@ def trash():
     ok(p.read_text() == "another" and (not r["ok"] or (p.parent / "bill 7x (2).txt").read_text() == "money"), f"back beside the new one: {r['lines']} {w.asked[-1]}")
     p2 = put("Documents/bill 8.txt", "eight")
     w.run(("fs.delete", {"path": str(p2)}))
-    ok(w.r.engine.undo()["ok"] and p2.read_text() == "eight", "undo a delete")
+    ok(w.undo()["ok"] and p2.read_text() == "eight", "undo a delete")
     # another thing in the Trash with the same name is not mine
     w.run(("fs.delete", {"path": str(p2)}))
     x = w.t._kept()[-1]
@@ -299,7 +303,7 @@ def apps():
     ok(r["out"][0]["running"] is False, r["lines"])
     r = w.run(("app.open", {"name": "calculator"}))
     ok(r["ok"] and w.t.app_status("calculator")["running"], f"open: {r['lines']} {r['how']}")
-    u = w.r.engine.undo()
+    u = w.undo()
     ok(u["ok"] and not w.t.app_status("calculator")["running"], f"undo closes it: {u['steps']}")
     p = put("Documents/open me.txt")
     r = w.run(("file.open", {"path": str(p)}))
@@ -413,7 +417,7 @@ def information():
     if old:
         r = w.run(("volume.set", {"level": 30}))
         ok(r["ok"] and abs(mac.get_volume()[0] - 0.3) < 0.02, f"volume: {r['lines']} {mac.get_volume()}")
-        ok(w.r.engine.undo()["ok"] and abs(mac.get_volume()[0] - old[0]) < 0.02, "undo the volume")
+        ok(w.undo()["ok"] and abs(mac.get_volume()[0] - old[0]) < 0.02, "undo the volume")
         mac.set_volume(*old)
     if mac.may_picture():
         r = w.run(("screen.capture", {}))
@@ -426,7 +430,7 @@ def notes():
     w = World("notes")
     ok(w.run(("note.add", {"text": "buy milk"}))["ok"] and any("buy milk" in x for x in w.run(("note.list", {}))["out"][0]["items"]), "a note")
     r = w.run(("timer.set", {"seconds": 600}))
-    ok(r["ok"] and w.r.engine.undo()["ok"], f"a timer and back: {r['lines']}")
+    ok(r["ok"] and w.undo()["ok"], f"a timer and back: {r['lines']}")
 
 
 def main():

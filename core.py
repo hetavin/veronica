@@ -20,9 +20,14 @@ import ctypes, queue, sys, threading, time
 from ctypes import wintypes as w
 from datetime import datetime
 from pathlib import Path
-import home, log, rings, win
+import home, log
 from common import save
 from settings import ALL, Settings
+MAC = sys.platform == "darwin"
+if MAC:
+    import mac as win, mac_rings as rings
+else:
+    import rings, win
 
 HERE, WAIT = Path(__file__).resolve().parent, 120
 GREY, INK, RED = "grey", "ink", "red"                       # kinds of text. Each look has its own colors for them
@@ -30,6 +35,9 @@ YES, FULL, NO, CANCEL = ("y", "yes", "haan"), ("yes", "haan"), ("n", "no", "nahi
 Y_N, TYPE_YES, FREE = "Type Y or N", "Type yes to do it, or no.", "Type your answer and press Enter, or no."
 ONLY_YES, OLD, STOP_IT = "For this step, type the full word yes.", "This old window can't approve this. Please use the new one, or type no.", "Type no, or press Cancel, to stop it."
 X = "Veronica keeps running in the tray, so alarms can ring. Quit it from the tray icon."
+KEYS = "Ctrl + Option + Space" if MAC else "Ctrl + Alt + Space"
+if MAC:
+    X = "Veronica keeps running, so alarms can ring. Quit it from its icon in the menu bar."
 READ = 1000                                                 # ms. So long a risky question must be visible before an answer counts
 QUICK = {"In the morning or in the evening?": ["In the morning", "In the evening"], "On or off?": ["On", "Off"], "Which folder?": ["Desktop", "Documents", "Downloads", "Pictures", "Music", "Videos"]}      # for these questions the answers are known
 DOUBLE = ("set", "put", "get", "run", "stop", "shut")
@@ -98,7 +106,10 @@ class Core:
         import try_folder
         from pretend import Pretend
         from runner import Runner
-        from windows_tools import Windows
+        if MAC:
+            from mac_tools import Mac as Windows
+        else:
+            from windows_tools import Windows
         if self.pretend:
             (self.folder / "pretend").mkdir(parents=True, exist_ok=True)
             tools = Pretend(self.folder / "pretend").tools
@@ -121,6 +132,9 @@ class Core:
         """The notification of Windows, the sound, and a line in the window. Never takes the keyboard"""
         title, words = (rings.TITLE[kind], text) if kind != "reminder" or self.settings.get("reminder_text") else ("Veronica", "Reminder from Veronica")
         shown = bool(self.tray) and self.tray.message(title, words)
+        if MAC and self.tray and not shown:                  # no notification of macOS: the box itself comes with the words, without the keyboard
+            self.news.put(("see", None))
+            shown = True
         if kind in rings.LOUD or not self.ringing:           # one more reminder does not end the sound of an alarm
             shown = rings.sound(kind) and shown
         self.news.put(("ring", (kind, text)))
@@ -130,6 +144,9 @@ class Core:
             except Exception as e:                          # only the list in the window
                 log.error("the list of plans", e)
         return shown
+
+    def _on_see(self, _):
+        self._visible()
 
     def _on_ring(self, data):
         kind, text = data
@@ -195,7 +212,7 @@ class Core:
         self.counting, c["end"], c["shown"] = c, time.monotonic() + c["seconds"], text
         self._to_box()
         self.say(STOP_IT, RED)
-        if self.tray and win.user32.GetForegroundWindow() != self.hwnd():            # a later plan: the user may be in another app
+        if self.tray and win.front() != self.hwnd():            # a later plan: the user may be in another app
             self.tray.message("Veronica", text)
         if not self.ringing:
             rings.sound("notify")
@@ -381,7 +398,7 @@ class Core:
 
     def here(self):
         """The user has just given a command or an answer in this window: from now on the cursor stays in the command box"""
-        if win.user32.GetForegroundWindow() == self.hwnd():
+        if win.front() == self.hwnd():
             self.stay, self.back = True, []
 
     def keep_cursor(self, mine, now=False):
@@ -396,11 +413,11 @@ class Core:
             return
         if self.used:                                        # keys like alt + f4 came from the step, not from the user
             self.used, self.hand.keys = False, -99.0
-        front = win.user32.GetForegroundWindow()
+        front = win.front()
         if mine or not front:                                # nothing in front: Windows is just changing, or the PC is locked
             self.away = None
             return
-        kind, clock = win.text_of(front, win.user32.GetClassNameW), time.monotonic()
+        kind, clock = win.kind(front), time.monotonic()
         self.away = self.away or clock
         if kind == "ForegroundStaging" or not now and clock - self.away < 0.08:        # a click is reported in this time
             return
@@ -412,7 +429,7 @@ class Core:
         if len(self.back) > 8 or ui.admin(win.pid_of(front)) or win.user32.IsHungAppWindow(w.HWND(front)) or not win.to_front(self.hwnd()) and len(self.back) > 3:
             self.stay = False                                # Windows refuses, or another program wants to be in front all the time: no fight
             win.flash(self.hwnd())
-        elif win.user32.GetForegroundWindow() == self.hwnd():
+        elif win.front() == self.hwnd():
             self.away = None
             self._cursor()
 
@@ -427,14 +444,14 @@ class Core:
                 self.active = True
                 self._active()
             return
-        front = win.user32.GetForegroundWindow()
+        front = win.front()
         if self.active and not self.been:                    # Windows did not give it the keyboard: it stays, with the X
             self.gone = self.gone or now
             if now - self.gone > 1:
                 self.active, self.gone = False, None
                 self._active()
             return
-        if not self.been or not front or self.stay or self.busy and not self.quiet or self.card_text or self.ringing or self.warnings or self.waiting or win.text_of(front, win.user32.GetClassNameW) == "ForegroundStaging":
+        if not self.been or not front or self.stay or self.busy and not self.quiet or self.card_text or self.ringing or self.warnings or self.waiting or win.kind(front) == "ForegroundStaging":
             self.gone = None
             return
         self.gone = self.gone or now
@@ -538,7 +555,7 @@ class Core:
 
     def _on_keys(self, _):
         """Ctrl + Alt + Space: opens the box. Is it open and has the keyboard? Then the same keys close it, but never while something works, asks or rings"""
-        if self.is_shown() and win.user32.GetForegroundWindow() == self.hwnd() and not (self.card_text or self.ringing or self.warnings or self.busy and not self.quiet):
+        if self.is_shown() and win.front() == self.hwnd() and not (self.card_text or self.ringing or self.warnings or self.busy and not self.quiet):
             return self.escape()
         self._on_show(None)
 
@@ -548,7 +565,7 @@ class Core:
             self.show()                                     # the user has just clicked Quit in the tray: the answer is typed here
 
     def _on_taken(self, _):
-        self.tell("Another program uses Ctrl + Alt + Space, so these keys don't open Veronica.")
+        self.tell(f"Another program uses {KEYS}, so these keys don't open Veronica.")
 
     def _on_note(self, text):
         if text != self.note_text:
@@ -616,7 +633,7 @@ class Core:
         if self.windows:
             self.windows.using = False                      # the step waits for the answer. After a Yes it takes its window again
         self.keep_cursor(self.before.note(), True)
-        if self.tray and win.user32.GetForegroundWindow() != self.hwnd():            # the user is in another app, for example a later plan asks. Veronica never takes the keyboard: Ctrl + Alt + Space gives it
+        if self.tray and win.front() != self.hwnd():            # the user is in another app, for example a later plan asks. Veronica never takes the keyboard: Ctrl + Alt + Space gives it
             self.tray.message("Veronica", "I need your answer.")                     # without the names of files: Windows keeps old notifications
             rings.sound("notify") if not self.ringing else None
 
@@ -829,7 +846,7 @@ class Core:
                 rings.sign_in(on, **{k: v for k, v in self.login.items() if k != "approved"})
             except OSError as e:
                 log.error("the start at sign-in", e)
-                note = "Windows did not let me change this."
+                note = f"{'macOS' if MAC else 'Windows'} did not let me change this."
         state = rings.signs_in(**self.login)
         if state == "off in Windows" and on is not False:
             note = "Windows has switched this off: Task Manager, Startup apps, Veronica. Please switch it on there."
@@ -877,6 +894,8 @@ class Core:
 
 def program_start():
     """When Windows has started this program, in seconds"""
+    if MAC:
+        return time.time()
     t = [ctypes.c_uint64() for _ in range(4)]
     win.kernel32.GetProcessTimes.argtypes = [w.HANDLE] + [ctypes.c_void_p] * 4
     win.kernel32.GetProcessTimes(win.kernel32.GetCurrentProcess(), *(ctypes.byref(x) for x in t))
@@ -888,7 +907,7 @@ def first_start(given=None):
     old = Path(given) if given else home.OLD_DATA
     if not home.can_move(old):
         return ""
-    ask = lambda text: win.user32.MessageBoxW(None, text, "Veronica", 0x1 | 0x40 | 0x40000) == 1
+    ask = lambda text: win.box(text, True)
     while any(win.is_running(home.event_name(old.resolve(), name)) for name in ("Veronica", home.OLD_NAME)):
         if not ask("The old version is still running. Please quit it first: right-click its icon next to the Windows clock, then Quit.\n\nThen click OK, and I move your data to the new place."):
             return None
@@ -909,7 +928,7 @@ def start(Look):
         return
     log.start(folder)
     log.catch_all()
-    event = win.only_one(home.event_name(folder))
+    event = win.only_one(home.event_name(folder), folder)
     if not event:
         return
     app = Look(folder, "--pretend" in a, float(option("--wait", WAIT)), started=program_start() if "--times" in a else None, only="--try" in a, tray=True)
@@ -923,7 +942,8 @@ def start(Look):
         app.start_by_itself()
     app.draw()
     app._time("window")
-    threading.Thread(target=win.listen, args=(event, lambda: app.news.put(("show", None)), lambda: app.news.put(("taken", None)), lambda: app.news.put(("keys", None))), daemon=True).start()
+    listen = lambda: win.listen(event, lambda: app.news.put(("show", None)), lambda: app.news.put(("taken", None)), lambda: app.news.put(("keys", None)))
+    listen() if MAC else threading.Thread(target=listen, daemon=True).start()          # macOS tells it to the main thread
     app.run()
 
 
@@ -933,4 +953,4 @@ def main(Look):
         start(Look)
     except Exception as e:                                  # there is no window that could say it
         log.error("the start", e)
-        win.user32.MessageBoxW(None, "Something is missing or broken, so Veronica can't start. Please start it again.", "Veronica", 0x10)
+        win.box("Something is missing or broken, so Veronica can't start. Please start it again.")
