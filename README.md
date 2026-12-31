@@ -14,7 +14,7 @@
 [![Windows tests](https://github.com/hetavin/veronica/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/hetavin/veronica/actions/workflows/windows.yml)
 [![Mac tests](https://github.com/hetavin/veronica/actions/workflows/mac.yml/badge.svg?branch=main)](https://github.com/hetavin/veronica/actions/workflows/mac.yml)
 
-[Download](#-download) · [What it can do](#-what-it-can-do) · [Safety](#-safety) · [Guides](#-guides) · [For developers](#-for-developers)
+[Download](#-download) · [What it can do](#-what-it-can-do) · [Safety](#-safety) · [Guides](#-guides) · [Help find bugs](#-help-find-bugs) · [For developers](#-for-developers)
 
 </div>
 
@@ -77,7 +77,16 @@ It never changes system folders, never types into a terminal and never starts pr
 - 🪟 [Guide for Windows](VERONICA_GUIDE.md)
 - 🍎 [Guide for the Mac](VERONICA_ON_A_MAC.md)
 
-Found a problem? [Open an issue](https://github.com/hetavin/veronica/issues) and write what you typed, what happened, and your version of Windows or macOS. Please leave out private words and file names.
+## 🐞 Help find bugs
+
+Veronica is new, so your help counts. Try it, and if something goes wrong, **[post it as an issue](https://github.com/hetavin/veronica/issues/new)**. You need a free GitHub account. Please write:
+
+1. What you typed
+2. What you expected, and what happened
+3. Your system, for example Windows 11 or macOS 15 with an Apple processor
+4. The version of Veronica: 0.1.0 pre-released
+
+Issues are public, so please leave out passwords, private words and file names. Look first if [somebody has posted it already](https://github.com/hetavin/veronica/issues).
 
 ## 🧩 How it works
 
