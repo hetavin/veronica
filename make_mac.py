@@ -123,7 +123,14 @@ def main():
     with tempfile.TemporaryDirectory() as t:
         run("/usr/bin/ditto", APP, Path(t, "Veronica.app"))
         os.symlink("/Applications", Path(t, "Applications"))
-        run("/usr/bin/hdiutil", "create", "-quiet", "-ov", "-volname", "Veronica", "-srcfolder", t, "-format", "UDZO", dmg)
+        for i in range(5):                                   # "Resource busy": macOS still looks at the new files
+            r = subprocess.run(["/usr/bin/hdiutil", "create", "-ov", "-volname", "Veronica", "-srcfolder", t, "-format", "UDZO", str(dmg)], capture_output=True, text=True)
+            if r.returncode == 0:
+                break
+            print("   hdiutil, try", i + 1, r.stderr.strip()[-300:], flush=True)
+            time.sleep(5)
+        r.check_returncode()
+        run("/usr/bin/hdiutil", "verify", "-quiet", dmg)
     # the app out of the finished dmg, as a user gets it
     with tempfile.TemporaryDirectory() as t:
         run("/usr/bin/hdiutil", "attach", "-quiet", "-nobrowse", "-readonly", "-mountpoint", t, dmg)
