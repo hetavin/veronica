@@ -331,6 +331,20 @@ def stop_after_the_clock():
     ok(not w.busy and said[-1] == "Ready.", f"then it is ready: {said}")
 
 
+def first_start():
+    """The very first start: the folder of the data does not exist yet. It must start at sign-in all the same"""
+    import types, core
+    box, asked = Path(tempfile.mkdtemp()), []
+    try:
+        old, core.MAC = core.MAC, False
+        w = types.SimpleNamespace(folder=box / "not/there", tell=lambda t: None, sign_in=lambda on=None: (asked.append(on), (bool(on), ""))[1])
+        core.Core.start_by_itself(w)
+        ok(asked == [None, True] and (w.folder / "sign_in.json").exists(), f"the first start sets the start at sign-in: {asked}")
+    finally:
+        core.MAC = old
+        shutil.rmtree(box)
+
+
 def every_name():
     """Each name in the code of both systems exists. A missing import in a Mac file was seen only on a Mac before"""
     import builtins, symtable
@@ -800,7 +814,7 @@ def signs_and_versions():
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    parts = [cancelled_later_plan, early_yes, words_of_buttons, sleep_counts, undo_goes_on, clock_change, stop_for_later_plan, times_and_sums, names_and_words, two_commands, own_settings, index_repairs, copied_folder, pasted_yes, damaged_index, stop_after_the_clock, every_name] + ([no_window, languages, hide_finder, mac_files_and_keys] if MAC else [late_click, keys_and_letters, only_online, folders, music, signs_and_versions])
+    parts = [cancelled_later_plan, early_yes, words_of_buttons, sleep_counts, undo_goes_on, clock_change, stop_for_later_plan, times_and_sums, names_and_words, two_commands, own_settings, index_repairs, copied_folder, pasted_yes, damaged_index, stop_after_the_clock, first_start, every_name] + ([no_window, languages, hide_finder, mac_files_and_keys] if MAC else [late_click, keys_and_letters, only_online, folders, music, signs_and_versions])
     try:
         for part in parts:
             try:

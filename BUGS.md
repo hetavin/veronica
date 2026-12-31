@@ -628,6 +628,8 @@ After looking at thousands of buttons she cleans her list, and the window in use
 
 **After Stop a command could go on (2026-12-31, repaired).** Veronica looks at the later plans every 5 seconds. If this look ended while a command was already waiting, she thought that nothing works, and Stop did nothing. In the program itself a command waits for this look, so it was seen only in a test, and there only sometimes. Now she counts her jobs.
 
+**The first start did not always set "start at sign-in" (2026-12-31, repaired).** Veronica saved this in a folder that another part of the program makes at the same moment. If the folder came later, she did not start at the next sign-in. The real installation test on GitHub found it. Now she makes the folder first.
+
 ## How the repairs were tested
 
 - `test_bugs.py` has a test for the bugs with their numbers. It runs on computers of GitHub with Windows and macOS, together with all older tests. The tests fail with the old code.

@@ -907,6 +907,7 @@ class Core:
         if file.exists():
             return
         try:
+            self.folder.mkdir(parents=True, exist_ok=True)   # at the very first start the other thread makes it at the same moment, sometimes later than this
             save(file, {"set": True})
         except OSError as e:
             return log.error("sign_in.json", e)
