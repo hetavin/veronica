@@ -57,5 +57,13 @@ int main(int c, const char **v) {
     a.activationPolicy = NSApplicationActivationPolicyRegular;
     Target *t = [Target new];
     a.delegate = t;
+    // like every normal app: cmd + A works only through the menu Edit
+    NSMenu *bar = [NSMenu new], *edit = [[NSMenu alloc] initWithTitle:@"Edit"];
+    [bar addItem:[NSMenuItem new]];                          // the first one is always the menu of the app
+    NSMenuItem *item = [NSMenuItem new];
+    [bar addItem:item];
+    item.submenu = edit;
+    [edit addItemWithTitle:@"Select All" action:@selector(selectAll:) keyEquivalent:@"a"];
+    a.mainMenu = bar;
     [a run];
 }
