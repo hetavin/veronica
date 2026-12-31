@@ -516,8 +516,12 @@ def main():
         mac_rings.SERVICE = shared
         forget()
         subprocess.run(["/bin/chmod", "-RN", str(TOP)], stderr=subprocess.DEVNULL)
-        shutil.rmtree(TOP, ignore_errors=True)
-    ok(not TOP.exists(), "the test folder is gone")
+        for _ in range(20):                                  # a program that just ends can still write
+            shutil.rmtree(TOP, ignore_errors=True)
+            if not TOP.exists():
+                break
+            time.sleep(0.5)
+    ok(not TOP.exists(), f"the test folder is gone: {[str(x.relative_to(TOP)) for x in TOP.rglob('*')][:9] if TOP.exists() else ''}")
     return count.end()
 
 

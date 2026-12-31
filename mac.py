@@ -497,11 +497,24 @@ def battery():
     return read_battery(tool("/usr/bin/pmset", "-g", "batt"))
 
 
-def cpu_use():
-    found = re.findall(r"CPU usage:.*?([\d.]+)% idle", tool("/usr/bin/top", "-l", "2", "-n", "0", "-s", "1"))
-    if len(found) < 2:                                       # the first number is since the start of the Mac
+def _ticks():
+    """What the processor did since the start of the Mac: user, system, idle, nice. Asked from macOS itself, because the program "top" is too slow on a busy Mac"""
+    c = ctypes.CDLL(None)
+    c.mach_host_self.restype = ctypes.c_uint32
+    c.host_statistics.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)]
+    out, n = (ctypes.c_uint32 * 4)(), ctypes.c_uint32(4)
+    if c.host_statistics(c.mach_host_self(), 3, out, ctypes.byref(n)) or n.value != 4:
         raise OSError("no number")
-    return max(0, min(100, round(100 - float(found[-1]))))
+    return list(out)
+
+
+def cpu_use():
+    a = _ticks()
+    time.sleep(1)
+    did = [(y - x) % 2 ** 32 for x, y in zip(a, _ticks())]   # the counters start again at 0 some day
+    if not sum(did):
+        raise OSError("no number")
+    return round(100 * (sum(did) - did[2]) / sum(did))
 
 
 @functools.lru_cache
