@@ -1,0 +1,27 @@
+# Only a measurement: how fast does a Mac of GitHub show windows?
+name: Mac look
+on:
+  push:
+    branches: [macos]
+    paths: ["checks/mac_look.py", ".github/workflows/mac_look.yml"]
+permissions:
+  contents: read
+jobs:
+  look:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: ~/veronica_env
+          key: env-${{ matrix.os }}-${{ hashFiles('requirements_mac.txt', '.github/mac_env.sh') }}
+      - run: bash .github/mac_env.sh
+      - run: python -u checks/mac_look.py
+        timeout-minutes: 5
