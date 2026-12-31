@@ -865,7 +865,7 @@ class App(Core):
             return self._on_broken() if self.broken else self.say("The model is still loading.")
         lay = self._page("Files")
         page = self.files_window = self.page
-        lay.addWidget(label(f"Veronica keeps a list with the names of your files, only on this {'Mac' if MAC else 'PC'}. It never reads what is in a file. System, program and hidden folders are not in it.", SOFT, True))
+        lay.addWidget(label("Veronica keeps a list with the names of your files, only on this " + ("Mac" if MAC else "PC") + ". It never reads what is in a file. System, program and hidden folders are not in it.", SOFT, True))
         self.files_note = label(self.note_text, TEXT, True)
         lay.addWidget(self.files_note)
         lay.addWidget(label("Also leave out these folders:"))
@@ -921,7 +921,7 @@ class App(Core):
             lay.addWidget(b)
             lay.addWidget(label(about, SOFT, True))
             return b
-        self.sign_button = button("Start Veronica when I sign in", on, self.sign_in, f"It waits hidden, and {KEYS.replace(" ", "")} opens the box. Alarms and reminders ring only while Veronica runs.")
+        self.sign_button = button("Start Veronica when I sign in", on, self.sign_in, "It waits hidden, and " + KEYS.replace(" ", "") + " opens the box. Alarms and reminders ring only while Veronica runs.")
         self.office_button = button("Close the Office activation window", self.settings.get("close_office"), lambda x: self.set_setting("close_office", x), 'Only "Microsoft Office Activation Wizard", only its button "Close".')
         if MAC:                                              # this window of Office is only on Windows
             self.office_button.hide(), lay.itemAt(lay.count() - 1).widget().hide()

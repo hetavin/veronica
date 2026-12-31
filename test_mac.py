@@ -218,7 +218,9 @@ def files():
     ok(w.run(("fs.move", {"path": str(TOP / "Documents/plan.numbers/Index.zip"), "folder": "Desktop"}))["how"] == ["refused"], "nothing is taken out of a package")
     r = w.run(("fs.create_folder", {"name": "Neu", "folder": "Documents"}))
     ok(r["ok"] and (TOP / "Documents/Neu").is_dir(), "make a folder")
+    first = w.last
     ok(not w.run(("fs.create_folder", {"name": "neu", "folder": "Documents"}))["ok"], "the same folder again")
+    w.last = first
     ok(w.undo()["ok"] and not (TOP / "Documents/Neu").exists(), "undo a new folder")
     # a folder with things in it, and one with a link
     for i in range(3):

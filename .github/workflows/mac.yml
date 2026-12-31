@@ -28,6 +28,12 @@ jobs:
           cache-dependency-path: requirements_mac.txt
       - run: python -m pip install --disable-pip-version-check -q -r requirements_mac.txt
       - run: sw_vers; python tests.py                       # alone: it measures times
+      - name: Real clicks and keys                         # alone: it needs the keyboard
+        if: always()
+        run: python test_mac_apps.py
+      - name: The window                                   # alone too
+        if: always()
+        run: python test_mac_window.py
       - name: All other tests, at the same time
         if: always()
         run: |
@@ -39,7 +45,6 @@ jobs:
           run test_translate.py
           run test_convert.py
           run test_past.py
-          run test_mac_window.py
           wait
           for f in out/*.txt; do echo "=== $f"; cat "$f"; done
           grep -H . out/*.code

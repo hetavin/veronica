@@ -39,14 +39,19 @@ class Before:
         return False
 
     def window(self):
-        """The process id of this app, or None if it was closed"""
+        """The front window of this app, or None: it was closed, has no window, or macOS does not allow to look"""
+        import mac_ui
+        pid = self.app()
+        return mac_ui.front_window(pid) if pid and mac_ui.allowed() else None
+
+    def app(self):
         self.note()
         return self.pid if self.pid and alive(self.pid) else None
 
     def __call__(self):
-        import safety
-        pid = self.window()
-        return safety.front_window(pid) if pid else None
+        import mac_safety
+        pid = self.app()
+        return mac_safety.front_app(pid) if pid else None
 
 
 class Hand:
@@ -365,6 +370,31 @@ def running():
     return out
 
 
+def windows():
+    """All windows of the apps, the app in front first: [{"hwnd", "pid", "path", "app", "class", "title"}]"""
+    import mac_ui
+    first, out = front_pid(), []
+    for x in sorted(running(), key=lambda x: x["pid"] != first):
+        out += [{"hwnd": n, "pid": x["pid"], "path": x["name"], "app": x["id"], "class": "", "title": mac_ui.title(n)} for n in mac_ui.windows_of(x["pid"])]
+    return out
+
+
+def id_of(pid):
+    app = _app_of(pid)
+    return str(app.bundleIdentifier() or "") if app else ""
+
+
+def hide(pid, yes):
+    """Like cmd + H. False: it was so already"""
+    app = _app_of(pid)
+    return bool(app and bool(app.isHidden()) != yes and (app.hide() if yes else app.unhide()))
+
+
+def friendly(pid):
+    app = _app_of(pid) if pid else None
+    return str(app.localizedName() or "") if app else ""
+
+
 def quit_app(pid):
     """Asks the app to quit, like cmd + Q: it can still ask "Save?". Never by force"""
     app = _app_of(pid)
@@ -499,3 +529,44 @@ def local_zone():
     if "zoneinfo" not in where:
         raise OSError("macOS does not tell the time zone")
     return re.sub(r"^.*?/zoneinfo[^/]*/", "", where)
+
+
+# ---- windows: see mac_ui.py ----
+def is_window(n):
+    import mac_ui
+    return mac_ui.is_window(n)
+
+
+def is_visible(n):
+    import mac_ui
+    return mac_ui.is_visible(n)
+
+
+def owner(n):
+    import mac_ui
+    return mac_ui.owner(n)
+
+
+def title(n):
+    import mac_ui
+    return mac_ui.title(n)
+
+
+def placement(n):
+    import mac_ui
+    return mac_ui.placement(n)
+
+
+def put_back(n, old):
+    import mac_ui
+    mac_ui.put_back(n, old)
+
+
+def arrange(n, side):
+    import mac_ui
+    return mac_ui.arrange(n, side)
+
+
+def is_arranged(n, side):
+    import mac_ui
+    return mac_ui.is_arranged(n, side)

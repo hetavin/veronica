@@ -139,11 +139,21 @@ def keys_forbidden(keys):
     return bool(keys & {"delete", "backspace"} and keys & {"alt", "option", "shift", "cmd", "mod", "win", "ctrl"})
 
 
-def front_window(window=None):
-    """{"process", "class", "title"} of the app in front, or of the app with this process id, or None. class: its id. The title needs a permission of macOS, so it stays empty"""
+def front_app(pid=None):
+    """{"process", "class", "title"} of the app in front, or of the app with this process id, or None. class: its id"""
     from AppKit import NSRunningApplication, NSWorkspace
-    app = NSRunningApplication.runningApplicationWithProcessIdentifier_(window) if window else NSWorkspace.sharedWorkspace().frontmostApplication()
-    return {"process": str(app.localizedName() or ""), "class": str(app.bundleIdentifier() or ""), "title": ""} if app else None
+    app = NSRunningApplication.runningApplicationWithProcessIdentifier_(pid) if pid else NSWorkspace.sharedWorkspace().frontmostApplication()
+    return {"process": str(app.localizedName() or "?"), "class": str(app.bundleIdentifier() or ""), "title": ""} if app else None
+
+
+def front_window(window=None):
+    """The same for a window of mac_ui.py, with its title"""
+    if window is None:
+        return front_app()
+    import mac_ui
+    pid = mac_ui.pid_of(window)
+    out = front_app(pid) if pid else None
+    return {**out, "title": mac_ui.title(window)} if out else None
 
 
 def no_terminal(front):

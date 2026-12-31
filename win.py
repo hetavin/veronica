@@ -191,6 +191,22 @@ def front():
     return user32.GetForegroundWindow()
 
 
+def is_window(hwnd):
+    return user32.IsWindow(hwnd)
+
+
+def is_visible(hwnd):
+    return user32.IsWindowVisible(hwnd)
+
+
+def owner(hwnd):
+    return user32.GetWindow(hwnd, 4)
+
+
+def title(hwnd):
+    return text_of(hwnd, user32.GetWindowTextW)
+
+
 def kind(hwnd):
     """The class of a window"""
     return text_of(hwnd, user32.GetClassNameW)

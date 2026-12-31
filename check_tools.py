@@ -22,6 +22,7 @@ def mac_words(x):
 
 if sys.platform == "darwin":
     DOC["safety"]["say"], DOC["report"] = mac_words(DOC["safety"]["say"]), mac_words(DOC["report"])
+    DOC["translate"]["keys"] = {"mod": "cmd"}               # on a Mac "ctrl" is another key
     for t in TOOLS.values():
         t.update({k: mac_words(t[k]) for k in ("errors", "question", "do", "done", "warning") if k in t})
 LINK = re.compile(r"\{\{steps\.(\w+)\.output\.(\w+)\}\}")

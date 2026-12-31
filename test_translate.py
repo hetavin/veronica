@@ -88,7 +88,7 @@ def behaviour():
     r = talk("timer for dedh ghanta", says(ready(("timer.set", {"seconds": "dedh ghanta"}))))[0][0]
     ok(r["plan"]["steps"][0]["args"] == {"seconds": 5400} and r["say"] == "The timer runs for 1 hour and 30 minutes.", "timer")
     # 7. keys, and what tools.json does not know
-    ok(talk("save", says(ready(("ui.press", {"keys": "mod s"}))))[0][0]["plan"]["steps"][0]["args"]["keys"] == "ctrl s", "mod is ctrl")
+    ok(talk("save", says(ready(("ui.press", {"keys": "mod s"}))))[0][0]["plan"]["steps"][0]["args"]["keys"] == ("cmd s" if sys.platform == "darwin" else "ctrl s"), "mod is ctrl, on a Mac cmd")
     for js in (ready(("fs.zip", {"path": "x"})), ready(("volume.set", {"level": 200})), ready(("volume.set", {"level": 20, "x": 1})), ready(("setting.set", {"name": "vpn", "on": True})), {"status": "maybe"}, ready(("ui.press", {"keys": "page"}))):
         ok(talk("x 200 20 vpn page", says(js))[0][0] == {"kind": "nothing", "say": "I'm not capable of this right now."}, f"unknown: {js}")
     # 8. values that are not in the command

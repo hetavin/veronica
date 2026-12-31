@@ -14,9 +14,11 @@ from engine import SAY, AskAgain, MaybeDone, ToolError, clash, needed
 from file_index import KINDS, drive_number, drives, fits, free_name, is_usb, renamed, split
 from past import past, size
 from translate import has_words, near, spoken_length
-if sys.platform == "darwin":                              # mac_tools.py uses the parts of this file that need no Windows function
-    import mac as win
-    pid_of = switches = ui = None
+MAC = sys.platform == "darwin"
+if MAC:                                                    # mac_tools.py uses the parts of this file that need no Windows function
+    import mac as win, mac_ui as ui
+    from mac_ui import pid_of
+    switches = None
 else:
     import switches, ui, win
     from win import pid_of
@@ -200,7 +202,7 @@ class Windows:
         if any(x["pid"] in own for x in mine):
             raise ToolError("I run inside of this program, so I don't close it.")
         sent, end = set(), time.time() + 15                  # time to answer "Save?"
-        while any(win.user32.IsWindow(x["hwnd"]) and win.user32.IsWindowVisible(x["hwnd"]) for x in mine):
+        while any(win.is_window(x["hwnd"]) and win.is_visible(x["hwnd"]) for x in mine):
             for x in mine:                                   # once for each window. If a small window is open there, wait until the user has answered it
                 if x["hwnd"] not in sent and win.close(x["hwnd"]):
                     sent.add(x["hwnd"])
@@ -255,7 +257,7 @@ class Windows:
         front, want = self.before.window(), self.want
         pid = lambda h: pid_of(h) if h else None
         if want and time.monotonic() < want["until"]:
-            alive, old = win.user32.IsWindow(want["hwnd"]), want.get("old", ())
+            alive, old = win.is_window(want["hwnd"]), want.get("old", ())
             if front and pid(front) == want["pid"] and front not in old:
                 pass
             elif front in old or front == want["stay"] and not (want["seen"] and alive) or not front:             # old: a window that this program had before
@@ -289,13 +291,13 @@ class Windows:
 
     def _office_close(self, hwnd):
         small = ui.waiting(hwnd) if self.close_office() else None
-        if not small or win.text_of(small, win.user32.GetWindowTextW) != "Microsoft Office Activation Wizard" or Path(win.process(pid_of(small))[0] or "").name.lower() not in OFFICE:
+        if not small or win.title(small) != "Microsoft Office Activation Wizard" or Path(win.process(pid_of(small))[0] or "").name.lower() not in OFFICE:
             return False
         close = [x for x in ui.names(small) if x["name"].replace("&", "") == "Close" and x["kind"] == "button" and x["on"] and not x["where"].startswith("top")]             # not the X in the title bar
         if not close or not ui.press_it(small, close[-1]["id"], close[-1]["name"]):
             return False
         end = time.monotonic() + 3
-        while win.user32.IsWindow(small) and win.user32.IsWindowVisible(small):
+        while win.is_window(small) and win.is_visible(small):
             if time.monotonic() > end:
                 return False
             time.sleep(0.05)
@@ -346,18 +348,18 @@ class Windows:
         self._settled()
         came = self._new_window()
         hwnd = (real or {}).get("hwnd") or self._aim()
-        if not hwnd or not win.user32.IsWindow(hwnd):
+        if not hwnd or not win.is_window(hwnd):
             raise ToolError(wrong(tool, "no_window"))
         self._no_admin(tool, hwnd)
-        owner = win.user32.GetWindow(hwnd, 4)
+        owner = win.owner(hwnd)
         if self._office(hwnd):
             time.sleep(0.2)
-            hwnd = hwnd if win.user32.IsWindow(hwnd) and win.user32.IsWindowVisible(hwnd) else self._aim() or owner
+            hwnd = hwnd if win.is_window(hwnd) and win.is_visible(hwnd) else self._aim() or owner
         app, small = self._friendly(hwnd), self._asks_itself(hwnd)
         if small:                                            # never clicked away: the user answers it
-            say, end, owner = wrong(tool, "needs_answer", app=app), time.monotonic() + 45, win.user32.GetWindow(small, 4)
+            say, end, owner = wrong(tool, "needs_answer", app=app), time.monotonic() + 45, win.owner(small)
             self.tell(say)
-            while win.user32.IsWindow(small) and win.user32.IsWindowVisible(small):
+            while win.is_window(small) and win.is_visible(small):
                 if time.monotonic() > end or self.stopped():
                     raise ToolError(say)
                 time.sleep(0.1)
@@ -369,13 +371,13 @@ class Windows:
         if not ui.bring(hwnd):
             out["must"] = SAY["not_front"].replace("{app}", app)
         if not came:                                         # never without a Yes
-            title = safety.clean(win.text_of(hwnd, win.user32.GetWindowTextW), 50)
+            title = safety.clean(win.title(hwnd), 50)
             out["must"] = SAY["no_new_window"].replace("{do}", INTO[tool]).replace("{window}", title if app.lower() in title.lower() else f"{title} ({app})" if title else app)
         return out
 
     def _again(self, tool, hwnd):
         """Just before the keys: the user may have clicked Yes in the window of Veronica"""
-        if not win.user32.IsWindow(hwnd):
+        if not win.is_window(hwnd):
             raise ToolError(wrong(tool, "no_window"))
         if not ui.bring(hwnd) or not ui.hands_off() or not ui.bring(hwnd, 0.3):
             raise ToolError(wrong(tool, "not_front", app=self._friendly(hwnd)))
@@ -513,7 +515,7 @@ class Windows:
         if at and at["button"]:                              # the place has changed while Veronica asked
             raise ToolError(wrong("ui.type", "on_button"))
         end = time.monotonic() + 170                         # before the time limit of the engine: no letter comes after "it took too long"
-        n, how = ui.type_text(text, lambda: ui.is_front(hwnd) and not self.stopped() and time.monotonic() < end)
+        n, how = ui.type_text(*([hwnd] if MAC else []), text, lambda: ui.is_front(hwnd) and not self.stopped() and time.monotonic() < end)
         self.want = self.new = None
         if how.startswith("shows "):                         # letters are missing or others are there: never "I typed"
             shown = how[6:].replace("\n", " ")
@@ -568,7 +570,7 @@ class Windows:
             if self._pressed(hwnd, 0.3)[0] != real.get("focus"):
                 raise moved()
         still = lambda: ui.is_front(hwnd) and (not ks & {"enter", "space"} or ui.keys_go_to(hwnd) == part)
-        if not ui.press_keys(keys, still):
+        if not ui.press_keys(*([hwnd] if MAC else []), keys, still):
             raise moved() if ks & {"enter", "space"} and not still() else ToolError(wrong("ui.press", "blocked"))
         self.want = self.new = None
         time.sleep(0.05)
@@ -605,7 +607,7 @@ class Windows:
             if not self._app(name, True):
                 raise ToolError(wrong("window.switch", "not_installed", name=name))
             return self.app_open(name)
-        if not win.user32.IsWindow(x["hwnd"]):
+        if not win.is_window(x["hwnd"]):
             raise ToolError(wrong("window.switch", "not_open", name=name))
         self._no_admin("window.switch", x["hwnd"])           # also for Undo, where the window is already known
         small = ui.waiting(x["hwnd"])
@@ -618,7 +620,7 @@ class Windows:
         return {"undo": {"tool": "window.switch", "args": {"name": self._friendly(stay)}, "real": {"hwnd": stay}}} if stay and stay != x["hwnd"] else {}
 
     def seen_window_switch(self, args, result):
-        return bool(self.want) and win.user32.GetForegroundWindow() in {self.want["hwnd"]} | {x["hwnd"] for x in win.windows() if x["pid"] == self.want["pid"]}
+        return bool(self.want) and win.front() in {self.want["hwnd"]} | {x["hwnd"] for x in win.windows() if x["pid"] == self.want["pid"]}
 
     def window_arrange(self, side, name=None):
         self._settled()
@@ -642,7 +644,7 @@ class Windows:
 
     def back_window_arrange(self, windows):
         """Only windows that are still the same ones"""
-        mine = [(h, old) for h, pid, old in windows if win.user32.IsWindow(h) and pid_of(h) == pid]
+        mine = [(h, old) for h, pid, old in windows if win.is_window(h) and pid_of(h) == pid]
         if not mine:
             raise ToolError(wrong("window.arrange", "no_window"))
         for h, old in reversed(mine):                        # the front one last, so the order stays
@@ -654,7 +656,7 @@ class Windows:
         for h, _, _ in mine:
             win.user32.ShowWindowAsync(h, 11 if not win.user32.IsWindowEnabled(h) else 7)
         end = time.monotonic() + 1.5
-        while time.monotonic() < end and any(win.user32.IsWindow(h) and not win.user32.IsIconic(h) for h, _, _ in mine):
+        while time.monotonic() < end and any(win.is_window(h) and not win.user32.IsIconic(h) for h, _, _ in mine):
             time.sleep(0.02)
         return {"undo": {"back": {"windows": mine}}} if mine else {}
 

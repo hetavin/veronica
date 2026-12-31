@@ -1,19 +1,23 @@
 """The tools for a Mac. The logic (questions, Undo, never over another file, the look after a step) is the one of windows_tools.py, only the parts that touch the system are new here.
 
 READY: the tools that are written for the Mac and tested on one. Every other tool refuses with one sentence before anything happens. A tool comes into this list only together with its test in test_mac.py."""
-import errno, os, re, shutil, stat, time
+import errno, functools, os, re, shutil, stat, time
 from datetime import datetime
 from pathlib import Path
 import safety                                                # first: it takes in mac_safety
-import log, mac, mac_files, mac_safety, private, windows_tools
+import log, mac, mac_files, mac_safety, mac_ui, private, windows_tools
 from check_tools import TOOLS as LIST
 from common import load, save
 from engine import MaybeDone, ToolError
+from translate import has_words
 from file_index import drive_number, drives, is_usb, split
 from windows_tools import Windows, nice, wrong
 
 READY = {"app.open", "app.close", "app.status", "fs.pick", "fs.search", "show.list", "file.open", "file.reveal", "fs.space", "fs.copy", "fs.move", "fs.rename", "fs.create_folder", "fs.delete", "bin.list", "bin.restore",
-         "volume.set", "volume.change", "screen.capture", "device.battery", "clock.get", "calc.run", "system.info", "respond", "notify", "reminder.set", "alarm.set", "timer.set", "note.add", "note.list"}
+         "volume.set", "volume.change", "screen.capture", "device.battery", "clock.get", "calc.run", "system.info", "respond", "notify", "reminder.set", "alarm.set", "timer.set", "note.add", "note.list",
+         "ui.click", "ui.list", "ui.type", "ui.press", "ui.scroll", "window.switch", "window.arrange", "window.desktop"}
+ALLOW = "macOS does not let me use the windows of other apps yet. Please allow it: System Settings, Privacy & Security, Accessibility, Veronica. Then try it again."
+BLOCKED = ({"cmd", "q", "shift"}, {"cmd", "q", "ctrl"}, {"cmd", "q", "alt"}, {"cmd", "alt", "esc"}, {"cmd", "space"}, {"ctrl", "space"}, {"cmd", "tab"})          # log out, lock, force quit, and what belongs to macOS itself
 NOT_YET = "I can't do this on a Mac yet, so I did nothing."
 SAME_NAME = {errno.ENOTSUP, errno.EINVAL, errno.ENOSYS}     # this disk can't promise that nothing is written over
 windows_tools.ALSO.update({"file explorer": "finder", "explorer": "finder", "files": "finder", "file manager": "finder", "this pc": "finder", "my computer": "finder", "notepad": "textedit", "settings": "system settings", "control panel": "system settings", "app store": "app store"})
@@ -23,15 +27,101 @@ class Mac(Windows):
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
         self.trash = self.file.with_name("trash.json")       # what Veronica has put into the Trash, and where it was. Locked like the saved commands
+        self.keys = set()                                    # the keys of the step that is running
+        for name in READY:
+            if name.startswith(("ui.", "window.")):
+                for part in ("find", "fn"):
+                    if self.tools[name][part]:
+                        self.tools[name][part] = self._with_right(self.tools[name][part])
         for name in set(self.tools) - READY:
             self.tools[name].update(fn=self._not_yet, find=self._not_yet, seen=None, back=None, clash=None)
 
     def _not_yet(self, *_, **__):
         raise ToolError(NOT_YET)
 
+    def _with_right(self, fn):
+        """Only with the permission "Accessibility" of macOS"""
+        @functools.wraps(fn)
+        def work(*a, **k):
+            if not mac_ui.allowed() and not mac_ui.ask_allowed():
+                raise ToolError(ALLOW)
+            return fn(*a, **k)
+        return work
+
     def front(self):
-        """For the safety checks: the app of the user, never Veronica itself"""
-        return self.before()
+        """For the safety checks: the app that the next key goes to, never Veronica itself"""
+        hwnd = self._aim() if mac_ui.allowed() else None
+        return safety.front_window(hwnd) if hwnd else self.before()
+
+    # ---- windows, buttons, keys: the logic of windows_tools.py, and what is different on a Mac ----
+    def _windows(self, app, name):
+        """The open windows of an app, the front one first"""
+        return [x for x in mac.windows() if app and x["app"].lower() == app["id"].lower() and x["pid"] != os.getpid()]
+
+    def _friendly(self, hwnd):
+        return mac.friendly(mac_ui.pid_of(hwnd)) or "This app"
+
+    def _office(self, hwnd):
+        return False                                         # this window of Office is only on Windows
+
+    def _focus(self, hwnd, seconds=1.0):
+        """What enter or space would press. On a Mac enter presses the blue button of the window, also if the cursor is in a text field"""
+        at = super()._focus(hwnd, seconds)
+        if "enter" in self.keys and not (at and at["kind"] == "AXTextArea"):
+            return mac_ui.default_button(mac_ui.waiting(hwnd) or hwnd) or at
+        return at
+
+    def _names(self, hwnd, enough):
+        found = super()._names(hwnd, enough)
+        self.more = {x["id"]: x.get("more", "") for x in found}
+        return found
+
+    def find_ui_click(self, target):
+        """A button can be called "OK" and tell only in its help what it does: "Deletes the account". Then it asks too"""
+        out, risky = super().find_ui_click(target), LIST["ui.click"]["asks"]["only_if"][0]["real_name_has"]
+        for x in out.get("choose", [out]):
+            more = self.more.get(x["real"]["id"], "")
+            if has_words(more, safety.S["forever"]):
+                raise ToolError(safety.SAY["forever"])
+            hit = " ".join(w for w in risky if has_words(more, [w]))
+            if hit and not has_words(x["real"]["name"], risky):
+                x["real"]["about"] = f"{x['real'].get('about', '')} {hit}".strip()
+        return out
+
+    def find_ui_press(self, keys):
+        self.keys = set(keys.split())
+        for x in BLOCKED:
+            if x <= self.keys:
+                raise ToolError(wrong("ui.press", "blocked"))
+        if not mac_ui.split_keys(keys)[1] or "ctrl" in self.keys and any(re.fullmatch(r"f\d+", k) for k in self.keys):          # ctrl + f2: the menu bar gets the keyboard
+            raise ToolError(wrong("ui.press", "blocked"))
+        out = super().find_ui_press(keys)
+        app = safety.front_window(out["real"]["hwnd"]) or {}
+        starts = app.get("class", "").lower() == "com.apple.finder" and "cmd" in self.keys and self.keys & {"o", "down"}          # it opens what is marked, also a program
+        sends = self.keys & {"cmd", "ctrl"} and "enter" in self.keys or {"cmd", "shift", "d"} <= self.keys                       # these keys send a mail or a message in many apps
+        if (starts or sends) and "must" not in out:
+            out["must"] = f"{keys} can {'open a program' if starts else 'send something'} in {self._friendly(out['real']['hwnd'])}. Press it?"
+        return out
+
+    def ui_press(self, keys, real):
+        self.keys = set(keys.split())
+        try:
+            return super().ui_press(keys, real)
+        finally:
+            self.keys = set()
+
+    def seen_window_switch(self, args, result):
+        return bool(self.want) and mac_ui.is_front(self.want["hwnd"])
+
+    def window_desktop(self):
+        """Every app is hidden, like cmd + H. Undo shows them again"""
+        mine = [x for x in mac.running() if x["pid"] not in mac.own_programs() and x["id"].lower() not in mac_safety.ITSELF_IDS and mac.hide(x["pid"], True)]
+        return {"undo": {"back": {"windows": [[x["pid"], x["id"]] for x in mine]}}} if mine else {}
+
+    def back_window_desktop(self, windows):
+        for pid, name in windows:
+            if mac.id_of(pid) == name:                       # still the same app
+                mac.hide(pid, False)
 
     # ---- apps. On a Mac an app can run without a window ----
     def _mine(self, app):
@@ -44,12 +134,19 @@ class Mac(Windows):
             raise ToolError(wrong("app.open", "not_installed", name=name))
         if file and self._runs_files(app["target"]):
             raise ToolError(wrong("app.open", "program_file"))
-        before = self._mine(app)
+        before, look, stay = self._mine(app), mac_ui.allowed(), self.before.window()
+        old = self._windows(app, name) if look else []
+        if look:
+            self._starts(lambda: self._windows(app, name), True)
         if mac.open_app(app["target"], file):
+            self.new = None
             raise ToolError(wrong("app.open", "no_file" if file else "not_installed", name=name, file=Path(file or "").name))
         end = time.monotonic() + 20
         while not self._mine(app) and time.monotonic() < end and not self.stopped():
             time.sleep(0.1)
+        if old and not file:                                 # it was open: its front window is meant
+            self._show(old[0], stay)
+            self.want["opened"] = True
         return {} if before or app["id"].lower() in mac_safety.ITSELF_IDS else {"undo": {"tool": "app.close", "args": {"name": app["name"]}}}
 
     def seen_app_open(self, args, result):
@@ -98,6 +195,9 @@ class Mac(Windows):
             raise ToolError(wrong("file.open", "no_app", file=p.name))
         if self._runs_files(app):
             raise ToolError(wrong("file.open", "program_file"))
+        if mac_ui.allowed():
+            own = mac.bundle_id(app).lower()
+            self._starts(lambda: [x for x in mac.windows() if x["app"].lower() == own])
         if mac.open_app(app, str(p)):                        # with the app that was just checked, not with the one that macOS takes a moment later
             raise ToolError(wrong("file.open", "no_app", file=p.name))
 
