@@ -321,6 +321,8 @@ class Box(QLineEdit):
             self.app._safe(self.enter)()
         elif e.key() == Qt.Key_Escape:
             self.app._safe(self.app.escape_key)()
+        elif self.app.strict() and e.modifiers() & (Qt.ControlModifier | Qt.MetaModifier | Qt.AltModifier):
+            pass                                             # cmd + v has the text "v" on a Mac, but it is no letter
         elif self.app.strict() and not (e.text().isprintable() and e.text()) and e.key() not in (Qt.Key_Backspace, Qt.Key_Delete, Qt.Key_Left, Qt.Key_Right, Qt.Key_Home, Qt.Key_End):
             pass                                             # for example ctrl + v and ctrl + z
         else:

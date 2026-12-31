@@ -289,7 +289,30 @@ def rename(old, new):
     if os.path.lexists(new) and os.path.samestat(os.lstat(old), os.lstat(new)) and os.path.dirname(old) == os.path.dirname(new) and old != new:
         return os.rename(old, new)                           # only other capital letters: the same file
     if libc.renamex_np(os.fsencode(old), os.fsencode(new), ctypes.c_uint(4)):          # RENAME_EXCL
-        _raise(new)
+        if ctypes.get_errno() not in (errno.ENOTSUP, errno.EINVAL):
+            _raise(new)
+        _rename_simple(old, new)
+
+
+def _rename_simple(old, new):
+    """For a USB stick with exFAT or FAT: an empty thing takes the free name first, which fails if the name is taken. Then only this empty thing is replaced"""
+    if os.path.isdir(old) and not os.path.islink(old):
+        os.mkdir(new)
+        away = os.rmdir                                      # never takes a folder with something in it
+    else:
+        os.close(os.open(new, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+        away = os.unlink
+    mine = os.lstat(new)
+    try:
+        now = os.lstat(new)
+        if not os.path.samestat(mine, now) or away is os.unlink and now.st_size:
+            raise OSError(errno.EEXIST, "somebody else uses this name", new)
+        os.rename(old, new)
+    except OSError:
+        now = os.path.lexists(new) and os.lstat(new)
+        if now and os.path.samestat(mine, now) and (away is os.rmdir or not now.st_size):
+            away(new)
+        raise
 
 
 move_file = rename
@@ -299,7 +322,15 @@ def _copy_new(old, new, follow_symlinks=True):
     """All of a file, also the mark "from the internet", so macOS still warns about it"""
     if libc.copyfile(os.fsencode(str(old)), os.fsencode(str(new)), None, ctypes.c_uint(15 | 1 << 17 | 1 << 18 | 1 << 19)):          # ALL, EXCL, NOFOLLOW
         _raise(new)
+    _unlock(new)
     return str(new)
+
+
+def _unlock(path):
+    """The lock of the Finder comes along with a copy. Then the copy could get no name and could not be cleaned up"""
+    flags = os.lstat(path).st_flags
+    if flags & (stat.UF_IMMUTABLE | stat.UF_APPEND):
+        os.chflags(path, flags & ~(stat.UF_IMMUTABLE | stat.UF_APPEND), follow_symlinks=False)
 
 
 def copy_file(old, new):
@@ -313,8 +344,18 @@ def copy_file(old, new):
         raise
 
 
-def copy_tree(old, new):
-    return shutil.copytree(old, new, symlinks=True, copy_function=_copy_new)
+def copy_tree(old, new, go=lambda: True):
+    """go(): False ends it between two files"""
+    from common import Stopped
+
+    def one(a, b, follow_symlinks=True):
+        if not go():
+            raise Stopped()
+        return _copy_new(a, b)
+    shutil.copytree(old, new, symlinks=True, copy_function=one)
+    for top, _, _ in os.walk(new):
+        _unlock(top)
+    return new
 
 
 def recycle(path):
@@ -328,8 +369,9 @@ def recycle(path):
 
 def is_trash(folder):
     """Is this the Trash of this user?"""
-    folder = Path(folder)
-    return folder == Path(os.path.realpath(Path.home())) / ".Trash" or len(folder.parts) == 5 and folder.parts[1] == "Volumes" and folder.parts[3:] == (".Trashes", str(os.getuid()))
+    folder, home = Path(folder), Path(os.path.realpath(Path.home()))
+    cloud = home / "Library/Mobile Documents"                # iCloud Drive has its own one, also for Desktop and Documents in iCloud
+    return folder in (home / ".Trash", cloud / ".Trash", cloud / "com~apple~CloudDocs/.Trash") or len(folder.parts) == 5 and folder.parts[1] == "Volumes" and folder.parts[3:] == (".Trashes", str(os.getuid()))
 
 
 def reveal(path):
@@ -642,12 +684,12 @@ PLAYERS = {"com.apple.Music": "Music", "com.spotify.client": "Spotify"}         
 
 
 def players():
-    """[(id, "playing" or "paused")] of the music apps that run now. None is started"""
+    """[(id, "playing", "paused" or "stopped")] of the music apps that run now. None is started"""
     out = []
     for x in running():
         if x["id"] in PLAYERS:
             state = _script(f'tell application id "{x["id"]}" to player state as text')
-            if state in ("playing", "paused"):
+            if state in ("playing", "paused", "stopped"):    # stopped: just opened
                 out.append((x["id"], state))
     return out
 

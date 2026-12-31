@@ -74,20 +74,42 @@ end;
 { The data is only deleted after a Yes. Without an answer, and in a silent uninstall, it stays. /DELETEDATA=yes is for tests }
 procedure CurUninstallStepChanged(Step: TUninstallStep);
 var
-  Data, Item: String;
+  Data, Item, Copies: String;
+  Found: TFindRec;
+  I: Integer;
+  Old: TArrayOfString;
 begin
   if Step = usUninstall then begin
     { the start at sign-in, if it belongs to this program }
     if RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Veronica', Item) then
-      if Pos(Lowercase(ExpandConstant('{app}\Veronica.exe')), Lowercase(Item)) > 0 then
+      if Pos(Lowercase(ExpandConstant('{app}\Veronica.exe')), Lowercase(Item)) > 0 then begin
         RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Veronica');
+        { it was on: the next installation switches it on again. Was it off, this file stays, and it stays off }
+        DeleteFile(ExpandConstant('{localappdata}\Veronica\sign_in.json'));
+      end;
   end;
   if Step = usPostUninstall then begin
     Data := ExpandConstant('{localappdata}\Veronica');
-    if DirExists(Data) then
+    { the copies from the time of the old name: home.py makes them once }
+    if FindFirst(ExpandConstant('{localappdata}\Veronica_data_copy_*'), Found) then
+      try
+        repeat
+          if Found.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0 then begin
+            SetArrayLength(Old, GetArrayLength(Old) + 1);
+            Old[GetArrayLength(Old) - 1] := ExpandConstant('{localappdata}\') + Found.Name;
+            Copies := Copies + #13#10 + Old[GetArrayLength(Old) - 1];
+          end;
+        until not FindNext(Found);
+      finally
+        FindClose(Found);
+      end;
+    if DirExists(Data) or (GetArrayLength(Old) > 0) then
       if (ExpandConstant('{param:DELETEDATA|no}') = 'yes') or ((not UninstallSilent) and
-         (MsgBox('Veronica is removed.' + #13#10#13#10 + 'Do you also want to delete your Veronica data: history, notes, later plans and settings? This is for good.' + #13#10#13#10 + Data,
-                 mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES)) then
+         (MsgBox('Veronica is removed.' + #13#10#13#10 + 'Do you also want to delete your Veronica data: history, notes, later plans and settings, also the old copies? This is for good.' + #13#10#13#10 + Data + Copies,
+                 mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES)) then begin
         DelTree(Data, True, True, True);
+        for I := 0 to GetArrayLength(Old) - 1 do
+          DelTree(Old[I], True, True, True);
+      end;
   end;
 end;

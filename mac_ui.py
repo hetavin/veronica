@@ -9,10 +9,10 @@ BUTTONS = {"AXButton": "button", "AXCheckBox": "box to tick", "AXRadioButton": "
 WRITE = {"AXTextField": "text box", "AXTextArea": "text box", "AXSearchField": "text box", "AXComboBox": "list to open"}
 KIND = {**BUTTONS, **WRITE, "AXPopUpButton": "list to open"}
 KNOWN = {*KIND, "AXList", "AXOutline", "AXTable", "AXRow", "AXCell", "AXStaticText", "AXScrollArea", "AXSlider", "AXBrowser"}         # behind other things a button can hide that nobody can read
-CODE = {"enter": 36, "esc": 53, "tab": 48, "space": 49, "backspace": 51, "delete": 117, "home": 115, "end": 119, "left": 123, "right": 124, "down": 125, "up": 126, "page up": 116, "page down": 121, "f1": 122, "f2": 120, "f3": 99, "f4": 118, "f5": 96, "f6": 97, "f7": 98, "f8": 100, "f9": 101, "f10": 109, "f11": 103, "f12": 111}
+CODE = {"enter": 36, "esc": 53, "tab": 48, "space": 49, "backspace": 51, "delete": 51, "home": 115, "end": 119, "left": 123, "right": 124, "down": 125, "up": 126, "page up": 116, "page down": 121, "f1": 122, "f2": 120, "f3": 99, "f4": 118, "f5": 96, "f6": 97, "f7": 98, "f8": 100, "f9": 101, "f10": 109, "f11": 103, "f12": 111}
 HOLD = {"cmd": Q.kCGEventFlagMaskCommand, "mod": Q.kCGEventFlagMaskCommand, "ctrl": Q.kCGEventFlagMaskControl, "shift": Q.kCGEventFlagMaskShift, "alt": Q.kCGEventFlagMaskAlternate}
 SIGN = {"plus": "+", "minus": "-"}
-one, things, numbers = threading.RLock(), {}, [time.time_ns() // 1000]                    # things: {number: the thing of macOS}
+one, things, windows, numbers = threading.RLock(), {}, set(), [time.time_ns() // 1000]                    # things: {number: the thing of macOS}
 
 
 def allowed():
@@ -33,11 +33,20 @@ def number(x):
             if y == x:
                 return n
         if len(things) > 4000:                               # old ones. A number that is gone counts as "not there"
-            for n in list(things)[:2000]:
+            for n in [n for n in list(things)[:2000] if n not in windows]:
                 del things[n]
         numbers[0] += 1
         things[numbers[0]] = x
         return numbers[0]
+
+
+def keep(some):
+    """The windows that were looked at last are never thrown out: a step may use one just now"""
+    with one:
+        windows.difference_update([n for n in list(windows) if n not in things])
+        windows.update(some)
+        for n in sorted(windows)[:-500]:
+            windows.discard(n)
 
 
 def get(x, name):
@@ -97,11 +106,15 @@ def windows_of(pid):
     app = _app(pid)
     first, every = get(app, "AXFocusedWindow"), list(get(app, "AXWindows") or [])
     every = [x for x in [first] if x is not None] + [x for x in every if x != first]
-    return [number(x) for x in every if get(x, "AXRole") in ("AXWindow", "AXSheet")]
+    out = [number(x) for x in every if get(x, "AXRole") in ("AXWindow", "AXSheet")]
+    keep(out)
+    return out
 
 
 def front_window(pid):
     x = get(_app(pid), "AXFocusedWindow") if pid else None
+    if x is not None:
+        keep([number(x)])
     return number(x) if x is not None else (windows_of(pid) or [None])[0] if pid else None
 
 
@@ -300,6 +313,9 @@ def _letter(pid, c):
         Q.CGEventPostToPid(pid, _event(0, down, 0, c))
 
 
+US = {c: i for i, c in enumerate("asdfhgzxcv\0bqweryt123465=97-80]ou[ip\0lj'k;\\,/nm.") if c != "\0"} | {"`": 50}          # the places of the keys on a keyboard of the USA
+
+
 def _code(c):
     """The key on which this letter is, on the keyboard of this user"""
     from AppKit import NSEvent
@@ -316,7 +332,16 @@ def split_keys(keys):
     flags = 0
     for k in ws:
         flags |= HOLD.get(k, 0)
-    rest = [CODE[k] if k in CODE else _code(SIGN.get(k, k)) for k in ws if k not in HOLD]
+    rest = []
+    for k in ws:
+        if k not in HOLD:
+            c = SIGN.get(k, k)
+            code = CODE[k] if k in CODE else _code(c)
+            if code is None and c == "+":                    # on most keyboards it is shift and the key "="
+                code, flags = _code("="), flags | HOLD["shift"]
+            if code is None and flags & (HOLD["cmd"] | HOLD["ctrl"]):        # a keyboard with other letters, for example Hindi or Russian: macOS takes the place of the key
+                code = US.get(c)
+            rest.append(code)
     return flags, rest if rest and None not in rest and "win" not in ws else []
 
 

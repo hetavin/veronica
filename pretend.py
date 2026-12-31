@@ -100,13 +100,13 @@ class Pretend:
         p.rename(new)
         return {"new": str(new), "undo": {"tool": "fs.move", "args": {"path": str(new), "folder": str(p.parent)}, "if": {"free": str(p)}}}
 
-    def fs_rename(self, path, name):
+    def fs_rename(self, path, name, real=None):
         p = self._mine(path)
-        new = renamed(p, name)
-        if new.exists():
+        new = p.with_name(name) if (real or {}).get("exact") else renamed(p, name)
+        if new.exists() and not new.samefile(p):             # only other capital letters: the same file
             raise ToolError(LIST["fs.rename"]["errors"]["exists"].replace("{name}", name))
         p.rename(new)
-        return {"new": str(new), "undo": {"tool": "fs.rename", "args": {"path": str(new), "name": p.name}, "if": {"free": str(p)}}}
+        return {"new": str(new), "undo": {"tool": "fs.rename", "args": {"path": str(new), "name": p.name}, "real": {"exact": True}, "if": {"free": str(p)}}}
 
     def seen_fs_move(self, args, result):
         return Path(result["new"]).exists() and not Path(args["path"]).exists()

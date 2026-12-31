@@ -66,7 +66,7 @@ def spoken(ts):
             out.append(SIGN.get(t, t) if isinstance(t, str) else t)
             i += 1
             continue
-        total, part, last = 0, 0, None
+        chunks, part, last = [], 0, None                     # chunks: [(how much, its big word)]
         if t in BIG and out and isinstance(out[-1], (int, float)):                 # "2 lakh"
             part = out.pop()
         while i < len(ts):
@@ -83,11 +83,16 @@ def spoken(ts):
                 if BIG[t] == 100:
                     part = (part or 1) * 100
                 else:
-                    total, part = total + (part or 1) * BIG[t], 0
+                    if last in BIG and BIG[last] != 100 and BIG[last] >= BIG[t]:
+                        raise BadSum(t)                     # "million thousand"
+                    while chunks and chunks[-1][1] < BIG[t]:                       # "5 thousand crore": the thousand belongs to the crore
+                        part += chunks.pop()[0]
+                    chunks.append(((part or 1) * BIG[t], BIG[t]))
+                    part = 0
             else:
                 break
             last, i = t, i + 1
-        out.append(total + part)
+        out.append(sum(n for n, _ in chunks) + part)
     done, i = [], 0
     while i < len(out):                                      # "two point five"
         if out[i] == "point":
@@ -115,6 +120,10 @@ def signs(ts):
     s = re.sub(rf"\bsquare of ({n})", r"\1 squared", s)
     s = re.sub(rf"\bcube of ({n})", r"\1 cubed", s)
     s = s.replace("squared", "^ <2>").replace("cubed", "^ <3>")
+    part = {"half": "<0.5>", "third": "<1> / <3>", "quarter": "<0.25>"}
+    what = rf"(?:the )?((?:root )?(?:{n}|\( [^()]* \))(?: \^ {n})?(?: %)?)"          # one number, or one simple bracket
+    while (new := re.sub(rf"\b(?:a )?(half|third|quarter) of {what}", lambda m: f"( {part[m[1]]} * {m[2]} )", s)) != s or (new := re.sub(rf"({n}) % (?:of|ka) {what}", r"( \1 % * \2 )", s)) != s:
+        s = new                                              # brackets: "100 divided by a third of 30" is 100 / 10
     s = re.sub(r"\b(?:a )?half of\b", "<0.5> *", s)
     s = re.sub(r"\b(?:a )?third of\b", "<1> / <3> *", s)
     s = re.sub(r"\b(?:a )?quarter of\b", "<0.25> *", s)

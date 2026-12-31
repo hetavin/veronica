@@ -49,9 +49,24 @@ class Settings:
     def get(self, name):
         return self.all()[name]
 
+    def _keep(self):
+        """The user has edited the file and it can't be read any more: it stays as a copy, and nobody writes over it"""
+        if self.file.exists() and load(self.file) is None:
+            copy, n = None, 1
+            while copy is None or copy.exists():
+                copy, n = self.file.with_name(f"settings_not_readable{'' if n == 1 else f'_{n}'}.json"), n + 1
+            self.file.replace(copy)
+            log.line("settings.json can't be read. It is kept as a copy")
+            return copy.name
+
+    def broken(self):
+        """The sentence for the user if the file can't be read, or None"""
+        return "Your file settings.json has a mistake, so the start values count now. Please correct it, or change a setting here: then the old file stays as settings_not_readable.json." if self.file.exists() and load(self.file) is None else None
+
     def set(self, name, value):
         if not good(name, value):
             raise ValueError(name)
+        self._keep()
         self._write({**self.all(), name: value})
 
     def make(self):

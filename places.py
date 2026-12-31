@@ -68,6 +68,11 @@ def _name(name):
     return (name, states[name]) if name in states else None
 
 
+def same_clock(a, b):
+    """The same time in winter and in summer"""
+    return all(datetime(2026, m, 1, tzinfo=ZoneInfo(a)).utcoffset() == datetime(2026, m, 1, tzinfo=ZoneInfo(b)).utcoffset() for m in (1, 7))
+
+
 def look(place):
     cities, lands, of, states = book()
     name = re.sub(r"^(in|the city of) ", "", plain(place))
@@ -80,7 +85,7 @@ def look(place):
         if land in states or land in lands or land in cities and land in ("uk", "uae", "nz", "england", "china", "spain", "portugal", "new zealand", "south korea", "vietnam", "scotland"):
             at = cities.get(city)
             mine = {"US"} if land in states else {of.get(z) for z in lands.get(land) or [cities.get(land)]}
-            if at and of.get(at) in mine:
+            if at and of.get(at) in mine and (land not in states or same_clock(at, states[land]) or (city, land) == ("el paso", "texas")):          # not Portland in Oregon for "portland maine"
                 found = city, at
             elif land in states and land not in ("georgia", "texas") or land not in states:
                 one = _name(land)                            # raises Several if the country has more than one time

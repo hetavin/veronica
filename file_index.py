@@ -142,6 +142,11 @@ else:
         return drives()
 
 
+def same(path):
+    """One way of writing for comparing: a Mac has two for "é" """
+    return unicodedata.normalize("NFC", os.path.normpath(path)).lower()
+
+
 def settings(db):
     """The settings of Veronica. db: data/index/files.db"""
     return Settings(Path(db).parent.parent)
@@ -154,10 +159,14 @@ class Index:
         self.letters = {}                                    # {the row of a drive: its letter}
         self.db.parent.mkdir(parents=True, exist_ok=True)
         self.con = sqlite3.connect(self.db, timeout=10, isolation_level=None, check_same_thread=False)
-        self.con.execute("PRAGMA journal_mode=WAL")
-        self.con.execute("PRAGMA synchronous=NORMAL")
-        self.con.execute("PRAGMA cache_size=-16000")
-        self.con.executescript(TABLES)
+        try:
+            self.con.execute("PRAGMA journal_mode=WAL")
+            self.con.execute("PRAGMA synchronous=NORMAL")
+            self.con.execute("PRAGMA cache_size=-16000")
+            self.con.executescript(TABLES)
+        except sqlite3.Error:                                # an open file can't be deleted
+            self.con.close()
+            raise
         self.word_ids, self.began, self.count, self.after = {}, 0.0, 0, None
         self.reload()
 
@@ -166,7 +175,7 @@ class Index:
             self.con.close()
 
     def reload(self):
-        self.out = {os.path.normpath(x).lower() for x in settings(self.db).get("leave_out")}
+        self.out = {same(x) for x in settings(self.db).get("leave_out")}
 
     def state(self, key, value=None):
         if value is not None:
@@ -237,13 +246,13 @@ class Index:
     def _skip(self, parent, name, s):
         """parent: the full path of the folder"""
         if MAC:
-            return mac_files.hidden(name, s) or stat.S_ISDIR(s.st_mode) and (name.lower().startswith("node_modules") or name.lower() in SKIP or os.path.join(parent, name).lower() in PLACES or os.path.join(parent, name).lower() in self.out)
+            return mac_files.hidden(name, s) or stat.S_ISDIR(s.st_mode) and (name.lower().startswith("node_modules") or name.lower() in SKIP or os.path.join(parent, name).lower() in PLACES or same(os.path.join(parent, name)) in self.out)
         if s.st_file_attributes & (stat.FILE_ATTRIBUTE_HIDDEN | stat.FILE_ATTRIBUTE_SYSTEM) or name.startswith((".", "~$", "$")) or getattr(s, "st_reparse_tag", 0) in (stat.IO_REPARSE_TAG_SYMLINK, stat.IO_REPARSE_TAG_MOUNT_POINT):
             return True
         if not stat.S_ISDIR(s.st_mode):
             return False
         low, full = name.lower(), os.path.join(parent, name).lower()
-        return low in SKIP or low.startswith("node_modules") or len(parent) <= 3 and low in SYSTEM or full in PLACES or full in self.out
+        return low in SKIP or low.startswith("node_modules") or len(parent) <= 3 and low in SYSTEM or full in PLACES or same(full) in self.out
 
     def _is_folder(self, name, s):
         """A package of a Mac, for example a photo library, counts as one file: nobody looks into it"""
@@ -310,6 +319,10 @@ class Index:
         if drive is None:
             return False
         self.letters = {**self.letters, drive: letter_of(root)}
+        if same(start) in self.out:      # a whole drive that the user has left out
+            self._remove_below(drive, cut(os.path.normpath(start))[1])
+            self._commit(True)
+            return True
         stack = [cut(os.path.normpath(start))[1]]
         while stack:
             stack += [p for p, _ in self._one_folder(drive, stack.pop())]
@@ -357,6 +370,10 @@ class Index:
             drive = self._drive(cut(path)[0])
             if drive:
                 self._remove_below(drive, cut(path)[1])
+                if MAC and not path.isascii():               # it can be in the index in the other way of writing
+                    for (x,) in self.con.execute("SELECT path FROM folders WHERE drive = ?", (drive,)).fetchall():
+                        if same(x) == same(cut(path)[1]):
+                            self._remove_below(drive, x)
             self._commit(True)
         self.update(path)
 
@@ -508,13 +525,15 @@ def helper(db, starts):
             news.put(("order", line.strip()))
         os._exit(0)                                          # Veronica is gone
     threading.Thread(target=orders, daemon=True).start()
+    x = None
     try:
         x = Index(db, starts)
         x.con.execute("SELECT count(*) FROM (SELECT 1 FROM files LIMIT 1)")
     except sqlite3.DatabaseError as e:                       # broken: it can be made again
         log.error("the file index", e)
-        for end in ("", "-wal", "-shm"):
-            Path(str(db) + end).unlink(missing_ok=True)
+        if x:
+            x.close()
+        delete(db)                                           # PermissionError: the window has it open too, see main()
         x = Index(db, starts)
     watches, seen, all_again = {}, {}, {}
 
@@ -613,6 +632,9 @@ def helper(db, starts):
             x._commit(True)
 
 
+BROKEN = 3
+
+
 class Helper:
     """Starts and stops the helper program"""
 
@@ -653,7 +675,13 @@ def delete(db):
 def main(args):
     log.start(Path(args[0]).parent.parent)
     log.catch_all()
-    helper(Path(args[0]), args[1:] or None)
+    try:
+        helper(Path(args[0]), args[1:] or None)
+    except (sqlite3.DatabaseError, PermissionError) as e:
+        if isinstance(e, sqlite3.OperationalError):          # only busy
+            raise
+        log.error("the file index", e)
+        os._exit(BROKEN)                                     # the window closes its own connection, deletes the file and starts this again
 
 
 if __name__ == "__main__":

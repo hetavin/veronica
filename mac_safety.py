@@ -119,6 +119,23 @@ def is_program(name):
     return Path(str(name).rstrip(" .")).suffix.lower() in PROGRAMS | safety.PROGRAMS
 
 
+def _fat(p):
+    """Is this a USB stick with exFAT or FAT? There every file has the right to run, so it says nothing"""
+    from Foundation import NSURL, NSURLVolumeLocalizedFormatDescriptionKey
+    good, name, _ = NSURL.fileURLWithPath_(str(p)).getResourceValue_forKey_error_(None, NSURLVolumeLocalizedFormatDescriptionKey, None)
+    return bool(good and name and "FAT" in str(name).upper())
+
+
+def _runs(p):
+    """Does it begin like a program or a script? Not readable: yes"""
+    try:
+        with open(p, "rb") as f:
+            start = f.read(4)
+    except OSError:
+        return True
+    return start[:2] == b"#!" or start in (b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xfe\xed\xfa\xcf", b"\xfe\xed\xfa\xce", b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca")
+
+
 def may_open(p):
     """More ways in which a file can be a program. Refused then"""
     from file_index import KIND_OF
@@ -130,7 +147,7 @@ def may_open(p):
     good, alias, _ = NSURL.fileURLWithPath_(str(p)).getResourceValue_forKey_error_(None, NSURLIsAliasFileKey, None)
     if not good or alias:                                    # nobody knows where it leads to
         raise _no("program")
-    if os.stat(p).st_mode & 0o111 and p.suffix.lower() not in KIND_OF:         # it has the right to run, and its ending is unknown
+    if os.stat(p).st_mode & 0o111 and p.suffix.lower() not in KIND_OF and not (p.suffix and _fat(p) and not _runs(p)):         # it has the right to run, and its ending is unknown
         raise _no("program")
 
 

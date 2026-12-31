@@ -50,9 +50,12 @@ def cancelled_later_plan():
             if x["plan"]["steps"][0]["tool"] == "power.set":
                 e.later.skip(x["id"])
         return {}
-    e = engine(volume_set=slow, power_set=lambda to: did.append(to))
-    e.run(plan(step(1, "volume.set", level=5), schedule=LATER(9)))
-    e.run(plan(step(1, "power.set", to="restart"), schedule=LATER(9)))
+    first = ""
+    while first != "volume.set":                             # they run in the order of their random names: the slow one must be first
+        e = engine(volume_set=slow, power_set=lambda to: did.append(to))
+        e.run(plan(step(1, "volume.set", level=5), schedule=LATER(9)))
+        e.run(plan(step(1, "power.set", to="restart"), schedule=LATER(9)))
+        first = json.loads(sorted(e.later.dir.glob("*.json"))[0].read_text(encoding="utf-8"))["plan"]["steps"][0]["tool"]
     e.now[0] = START + timedelta(minutes=9)
     e.later.tick()
     e.later.tick()
@@ -158,7 +161,204 @@ def stop_for_later_plan():
     ok(drawn == [1], "H10: only once")
 
 
+# ---- medium and low, both systems ----
+def times_and_sums():
+    """M2, M15, M16, L1 to L6"""
+    import calc, past, places
+    now, zone = datetime.fromisoformat("2026-12-30T10:00:00+05:30"), "Asia/Kolkata"
+    at = lambda text, *answers: (lambda r: r[0] and (r[0].get("at") or r[0]) or r[1])(convert.schedule(text, now, zone, answers))
+    ok(convert.seconds("eighty minutes") == (4800, None) and convert.seconds("seventy minutes") == (4200, None), "M2: seventy and eighty")
+    ok(all(convert.seconds(x)[0] is None for x in ("eightyy minutes", "fiftyy minutes", "ninty minutes")), "M2: a number with a mistake is asked, never guessed")
+    for t, want in (("5 thousand crore / 2", "25,000,000,000"), ("2 lakh crore + 1", "2,000,000,000,001"), ("5 thousand million + 0", "5,000,000,000"), ("one crore two lakh + 0", "10,200,000"), ("three hundred and fifty five plus 1", "356"),
+                    ("100 divided by a third of 30", "10"), ("half of half of 40", "10"), ("100 / 10% of 50", "20"), ("half of 3 squared", "4.5"), ("200 + 10%", "220"), ("a third of (30+3)", "11")):
+        ok(calc.calculate(t) == want, f"M15, L6: {t} = {calc.calculate(t)}")
+    try:
+        ok(False, f"M15: {calc.calculate('2 million thousand + 1')}")
+    except calc.BadSum:
+        ok(True, "")
+    for t, want in (("Portland Maine", "America/New_York"), ("portland", "America/Los_Angeles"), ("el paso texas", "America/Denver"), ("paris texas", "America/Chicago"), ("boston massachusetts", "America/New_York"), ("sydney australia", "Australia/Sydney")):
+        ok(places.look(t)[1] == want, f"M16: {t}: {places.look(t)}")
+    ok(at("on 15/10") == convert.FULL and at("15/10 at 8 pm") == convert.FULL, f"L1: 15/10 is asked: {at('on 15/10')}")
+    ok(at("this morning at 9") == convert.OVER and at("this evening at 8") == "2026-12-30T20:00:00+05:30", f"L2: {at('this morning at 9')} {at('this evening at 8')}")
+    for t, days in (("9 am on mondays", ["mon"]), ("mondays and fridays at 9 am", ["mon", "fri"]), ("every monday at 9 am", ["mon"])):
+        ok(isinstance(at(t), dict) and at(t)["days"] == days, f"L3: {t}: {at(t)}")
+    ok(at("monday at 9 am") == "2027-01-04T09:00:00+05:30", f"L3: one monday is one monday: {at('monday at 9 am')}")
+    for t, want in (("bigger than 1,500 MB", ("above", 1500 * 2 ** 20)), ("1 GB se zyada ka", ("above", 2 ** 30)), ("1 gb se kam", ("below", 2 ** 30)), ("bigger than 1,5 gb", None)):
+        ok(past.size(t) == want, f"L4: {t}: {past.size(t)}")
+    for answer, want in (("in the evening", "15:00"), ("morning", "03:00"), ("pm", "15:00"), ("7.30 pm", "19:30")):
+        ok(str(at("tomorrow at 3", answer))[11:16] == want, f"L5: tomorrow at 3, {answer}: {at('tomorrow at 3', answer)}")
+    ok(at("tomorrow at 7.30 pm") == "2026-12-31T19:30:00+05:30", "L5: a dot in the time")
+
+
+def names_and_words():
+    """M8, M10, L16: the old name comes back, and typed words are not saved"""
+    import private
+    from pretend import Pretend
+    p = Pretend(BOX / "names")
+    e = Engine(tempfile.mkdtemp(dir=BOX), ask=lambda q: True, tools=p.tools)
+    f = p.box / "notes.log"
+    f.write_text("x")
+    made = p.fs_rename(str(f), "notes.txt")
+    back = made["undo"]
+    ok(back["args"]["name"] == "notes.log" and back["real"] == {"exact": True}, f"M8: Undo knows the exact name: {back}")
+    p.fs_rename(**back["args"], real=back["real"])
+    ok(f.exists() and not (p.box / "notes.log.txt").exists(), f"M8: {[x.name for x in p.box.iterdir()]}")
+    p.fs_rename(str(f), "Notes.log")
+    ok("Notes.log" in os.listdir(p.box), "L16: only another capital letter")
+    q = 'Press enter in Mail? You just typed: "my secret 123"'
+    out = private.hide_record({"command": "press enter", "questions": [{"question": q, "answer": "yes"}], "model": []})
+    ok("secret" not in json.dumps(out) and "letters]" in json.dumps(out), f"M10: {out}")
+    seen, real = [], {**needed("fs.rename")}
+    e = engine(fs_rename={"fn": lambda path, name, real=None: seen.append(real) or {"undo": {"tool": "fs.rename", "args": {"path": path, "name": "a.log"}, "real": {"exact": True}}}})
+    if MAC:
+        safety.MAIN["Documents"].exists()
+    r = e.run(plan(step(1, "fs.rename", path=str(safety.MAIN["Documents"] / "veronica test, not there.txt"), name="b")))
+    ok(r["steps"]["s1"]["status"] in ("refused", "failed", "succeeded"), "M8: the engine")
+    if r["steps"]["s1"]["status"] == "succeeded":
+        e.undo(r["run_id"])
+        ok(seen[-1] == {"exact": True}, f"M8: the engine gives it to the tool: {seen}")
+
+
+def two_commands():
+    """M3, M20, H10: a made-up window"""
+    import core
+    said, shown = [], []
+
+    class W(core.Core):
+        def __init__(self):
+            self.broken, self.ready, self.busy, self.quiet, self.question, self.waiting, self.active, self.secret, self.ringing = False, False, True, True, None, None, False, [], []
+            self.settings = type("S", (), {"get": lambda s, n: False})()
+
+        def say(self, text, *a):
+            said.append(text)
+
+        def tell(self, text, *a):
+            shown.append(text)
+
+        def show(self):
+            self.active = True
+    w = W()
+    ok(w.user(lambda: 1) is True and w.user(lambda: 2) is False and w.waiting() == 1 and "waiting" in said[-1], f"M3: the first command stays, the second one is told: {said}")
+    if MAC:
+        w._on_ring(("reminder", "call the doctor"))
+        ok(shown and not any("doctor" in x for x in shown), f"M20: the words are not shown: {shown}")
+        w._on_show(None)
+        ok(any("doctor" in x for x in shown), f"M20: they come when the user opens the box: {shown}")
+
+
+def own_settings():
+    """M11"""
+    import settings
+    folder = BOX / "settings"
+    s = settings.Settings(folder)
+    s.set("leave_out", ["C:\\private"])
+    text = s.file.read_text(encoding="utf-8")
+    s.file.write_text(text, encoding="utf-8-sig")
+    ok(s.get("leave_out") == ["C:\\private"] and not s.broken(), "M11: the hidden mark of Notepad is no mistake")
+    s.file.write_text(text.replace(",", "", 1), encoding="utf-8")
+    ok(s.broken() and s.get("leave_out") == [], "M11: the user is told")
+    s.set("alarm_minutes", 7)
+    kept = folder / "settings_not_readable.json"
+    ok(kept.exists() and "private" in kept.read_text(encoding="utf-8") and s.get("alarm_minutes") == 7 and not s.broken(), "M11: the old file stays as a copy")
+
+
+def index_repairs():
+    """M12, M13, L18"""
+    import file_index, sqlite3
+    top = BOX / "index_files"
+    (top / "secret").mkdir(parents=True), (top / "secret/a.txt").write_text("x"), (top / "b.txt").write_text("x")
+    db = BOX / "index_data/index/files.db"
+    x = file_index.Index(db, [top])
+    x.sync(str(top))
+    ok(x.search("b")[1] == 1, "the index works")
+    file_index.settings(db).set("leave_out", [str(top)])
+    x.leave_out(str(top))
+    x.sync(str(top))
+    ok(x.search("b")[1] == 0 and x.search("a")[1] == 0, "M12: the start folder itself is left out, also after the next reading")
+    x.close()
+    ok(file_index.same("/x/Mu\u0308ller") == file_index.same("/x/M\u00fcller"), "L18: two ways to write one letter")
+    for end in ("-wal", "-shm"):
+        Path(str(db) + end).unlink(missing_ok=True)
+    db.write_bytes(b"this is no database " * 500)
+    try:
+        file_index.Index(db, [top])
+        ok(False, "M13: a damaged file was taken")
+    except sqlite3.DatabaseError:
+        pass
+    file_index.delete(db)
+    ok(not db.exists(), "M13: it is closed, so it can be deleted")
+    import subprocess
+    db.write_bytes(b"this is no database " * 500)
+    with open(db, "rb"):                                     # as the window holds it. Windows does not let it be deleted
+        p = subprocess.Popen([sys.executable, str(Path(file_index.__file__)), str(db), str(top)], stdin=subprocess.PIPE)
+        try:
+            code = p.wait(6)
+        except subprocess.TimeoutExpired:
+            code = "works"
+            p.stdin.close()
+            p.wait(10)
+    ok(code == (file_index.BROKEN if not MAC else "works"), f"M13: the helper tells the window that it can't: {code}")
+
+
+def copied_folder():
+    """L7, M4"""
+    from engine import cannot_undo
+    f = BOX / "copied"
+    f.mkdir(), (f / "in").mkdir(), (f / "in/a.txt").write_text("x")
+    rule = {"if": {"tree": {"path": str(f), "was": common.tree(f)}}}
+    ok(cannot_undo(rule) is None, "L7: nothing changed")
+    (f / "in/.DS_Store").write_text("x")
+    ok(cannot_undo(rule) is None, "L7: a file of the system does not count")
+    (f / "in/a.txt").write_text("new work")
+    ok(cannot_undo(rule), "L7: a changed file in a folder in it")
+
+
+def pasted_yes():
+    """M1: a real box of the window, never shown"""
+    os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    from PySide6.QtCore import QEvent, Qt
+    from PySide6.QtGui import QGuiApplication, QKeyEvent
+    from PySide6.QtWidgets import QApplication
+    import window
+    app = QApplication.instance() or QApplication([])
+    b = window.Box(type("A", (), {"strict": lambda self: True, "_safe": lambda self, f: f, "escape_key": lambda self: None})(), lambda: None)
+    press = lambda key, how, text: b.keyPressEvent(QKeyEvent(QEvent.KeyPress, key, how, text))
+    QGuiApplication.clipboard().setText("yes")
+    for how in (Qt.ControlModifier, Qt.MetaModifier, Qt.AltModifier):
+        press(Qt.Key_V, how, "v")
+        ok(b.text() == "", f"M1: {how}: {b.text()!r}")
+    for c in "yes":
+        press(getattr(Qt, "Key_" + c.upper()), Qt.NoModifier, c)
+    ok(b.text() == "yes", f"M1: typed letters still count: {b.text()!r}")
+    b.deleteLater()
+
+
+def damaged_index():
+    """M13: the window makes a damaged index new"""
+    import types, core, file_index
+    db, made, closed = BOX / "damaged/index/files.db", [], []
+    db.parent.mkdir(parents=True), db.write_bytes(b"x")
+    index = types.SimpleNamespace(close=lambda: closed.append(1), about=lambda: {"files": 0, "ready": None, "building": 0})
+    w = types.SimpleNamespace(db=db, windows=types.SimpleNamespace(index=index), helper=types.SimpleNamespace(program=types.SimpleNamespace(poll=lambda: 3), began=0, start=lambda: None))
+    w.open_index = lambda: made.append(db.exists())
+    core.Core.index_note(w)
+    ok(closed == [1] and made and made[0] is False, f"M13: closed, deleted, made again: {closed} {made}")
+
+
 # ---- only a Mac ----
+def hide_finder():
+    """L21"""
+    import mac, mac_tools, mac_ui
+    hid, old = [], (mac.running, mac_ui.hide, mac.own_programs)
+    try:
+        mac.running, mac.own_programs = lambda: [{"pid": i, "id": n} for i, n in enumerate(("com.apple.finder", "com.apple.dock", "com.apple.Notes"))], lambda: set()
+        mac_ui.hide = lambda pid, on: hid.append(pid) or True
+        mac_tools.Mac.__new__(mac_tools.Mac).window_desktop()
+        ok(hid == [0, 2], f"L21: the Finder too, not the Dock: {hid}")
+    finally:
+        mac.running, mac_ui.hide, mac.own_programs = old
+
+
 def no_window():
     """H14: an app without a window comes to the front, and that counts"""
     import mac, mac_tools, mac_ui
@@ -187,6 +387,146 @@ def languages():
     finally:
         Foundation.CFPreferencesCopyAppValue = real
         mac.hot_key.cache_clear()
+
+
+def mac_files_and_keys():
+    """M5, M6, M18, M19, M21, M22, L17, L19, L20, L22, L23, M17"""
+    import plistlib, subprocess, mac, mac_files, mac_rings, mac_safety, mac_tools, mac_ui
+    import Security
+    # M5
+    asked, real, service = [], Security.SecItemCopyMatching, mac_rings.SERVICE
+    try:
+        mac_rings.SERVICE = "Veronica test, denied"
+        Security.SecItemCopyMatching = lambda *a: (asked.append(1), (-128, None))[1]
+        for _ in range(3):
+            try:
+                mac_rings.unlock("x")
+                ok(False, "M5: no error")
+            except OSError:
+                pass
+        ok(len(asked) == 1 and mac_rings.refused, f"M5: after Deny it is not asked again: {len(asked)}")
+    finally:
+        Security.SecItemCopyMatching = real
+        mac_rings.refused.clear()
+        mac_rings.SERVICE = service
+    # M6, L20
+    file, here = BOX / "agent.plist", [sys.executable, "window.py", "--hidden"]
+    ok(not mac_rings.repair(here, file) and not file.exists(), "M6: switched off stays off")
+    mac_rings.sign_in(True, ["/Volumes/Veronica gone/Veronica.app/Contents/MacOS/Veronica", "--hidden"], file)
+    ok(mac_rings.repair(here, file) and mac_rings.signs_in(here, file) is True, "M6: the old place gets the new one")
+    ok(not mac_rings.repair(here, file), "M6: only once")
+    ok(not mac_rings.not_installed() and mac_rings.not_installed("/private/var/folders/x/AppTranslocation/1/d/Veronica.app/x"), "M6: this place is fine, a hidden one not")
+    ok(mac_rings.signs_in(here) is False, "L20: macOS can be asked")
+    # M19, M22
+    home = Path(os.path.realpath(Path.home()))
+    ok(mac.is_trash(home / "Library/Mobile Documents/com~apple~CloudDocs/.Trash") and mac.is_trash(home / ".Trash") and not mac.is_trash(home / "Library/Mobile Documents/x"), "M19: the Trash of iCloud")
+    f = BOX / "one.txt"
+    f.write_text("x")
+    t = mac_tools.Mac.__new__(mac_tools.Mac)
+    s, trash = os.lstat(f), mac.is_trash
+    try:
+        mac.is_trash = lambda p: True
+        name = mac_files.disk_name(f)
+        ok(name and t._in_trash({"item": str(f), "id": [name, s.st_ino]}) and t._in_trash({"item": str(f), "id": [s.st_dev, s.st_ino]}), "M22: the name of the disk, and the old way")
+        ok(not t._in_trash({"item": str(f), "id": [s.st_dev + 1, s.st_ino]}) and not t._in_trash({"item": str(f), "id": [name, s.st_ino + 1]}), "M22: another thing is another thing")
+    finally:
+        mac.is_trash = trash
+    # M18, L22
+    flags, codes = mac_ui.split_keys("cmd plus")
+    ok(codes and (codes != [24] or flags & mac_ui.HOLD["shift"]), f"M18: cmd plus: {flags} {codes}")
+    code = mac_ui._code
+    try:
+        mac_ui._code = lambda c: None                        # a keyboard without these letters
+        ok(mac_ui.split_keys("cmd c")[1] == [8] and mac_ui.split_keys("ctrl shift v")[1] == [9] and mac_ui.split_keys("c")[1] == [], "M18: the place of the key, only with cmd or ctrl")
+    finally:
+        mac_ui._code = code
+    ok(all(code(c) in (None, n) for c, n in mac_ui.US.items()) and code("c") == 8, f"M18: the table is right on this keyboard: {[(c, n, code(c)) for c, n in mac_ui.US.items() if code(c) not in (None, n)]}")
+    ok(mac_ui.split_keys("delete")[1] == [51], "L22: delete")
+    # M21, L12
+    state, did, old = [("com.apple.Music", "stopped")], [], (mac.players, mac.player_do)
+    try:
+        mac.players = lambda: list(state)
+
+        def do(app, what):
+            did.append((app, what))
+            state[:] = [(a, {"play": "playing", "pause": "paused"}.get(what, s) if a == app else s) for a, s in state]
+        mac.player_do = do
+        t._music("music.play")
+        ok(did == [("com.apple.Music", "play")], f"M21: {did}")
+        state[:] = [("com.apple.Music", "playing"), ("com.spotify.client", "playing")]
+        t.back_music_pause(**t._music("music.pause")["undo"]["back"])
+        ok([s for _, s in state] == ["playing", "playing"], f"L12: {state}")
+        state[:] = [("com.apple.Music", "stopped")]
+        try:
+            t._music("music.next")
+            ok(False, "M21: next without a song")
+        except ToolError:
+            pass
+    finally:
+        mac.players, mac.player_do = old
+    # L23
+    kept = dict(mac_ui.things), set(mac_ui.windows)
+    try:
+        mac_ui.things.clear(), mac_ui.windows.clear()
+        first = mac_ui.number("a window")
+        mac_ui.keep([first])
+        for i in range(4100):
+            mac_ui.number(f"thing {i}")
+        ok(mac_ui.things.get(first) == "a window" and len(mac_ui.things) < 4002, f"L23: the window stays: {len(mac_ui.things)}")
+    finally:
+        mac_ui.things.clear(), mac_ui.things.update(kept[0]), mac_ui.windows.clear(), mac_ui.windows.update(kept[1])
+    # L17
+    f.write_text("locked")
+    os.chflags(f, 2)
+    try:
+        mac.copy_file(f, BOX / "two.txt")
+        folder = BOX / "locked"
+        folder.mkdir(), (folder / "a.txt").write_text("x"), os.chflags(folder, 2)
+        mac.copy_tree(folder, BOX / "half"), mac.rename(BOX / "half", BOX / "whole")
+        ok((BOX / "two.txt").read_text() == "locked" and (BOX / "whole/a.txt").exists() and not [x for x in BOX.iterdir() if x.name.startswith("Veronica copies")], "L17: a locked file and a locked folder")
+        os.chflags(folder, 0)
+    finally:
+        os.chflags(f, 0)
+    # M17, L19: a real stick with exFAT, only in a file
+    image, stick = BOX / "stick.dmg", BOX / "stick"
+    stick.mkdir()
+    run = lambda *a: subprocess.run(a, capture_output=True, text=True, timeout=60)
+    made = run("/usr/bin/hdiutil", "create", "-size", "20m", "-fs", "ExFAT", "-volname", "VTEST", str(image))
+    there = run("/usr/bin/hdiutil", "attach", "-nobrowse", "-mountpoint", str(stick), str(image))
+    if there.returncode:
+        return ok(False, f"M17, L19: NOT TESTED, no stick: {made.stderr} {there.stderr}")
+    try:
+        mac.copy_file(f, stick / "a.txt")
+        ok((stick / "a.txt").read_text() == "locked", "M17: a file on a stick")
+        for fn in (lambda: mac.copy_file(BOX / "whole/a.txt", stick / "a.txt"), lambda: mac.rename(stick / "b", stick / "a.txt")):
+            (stick / "b").write_text("b")
+            try:
+                fn()
+                ok(False, "M17: a taken name was written over")
+            except FileExistsError:
+                ok((stick / "a.txt").read_text() == "locked" and (stick / "b").read_text() == "b", "M17: never over another file")
+        mac.copy_tree(BOX / "whole", stick / "half"), mac.rename(stick / "half", stick / "whole")
+        ok((stick / "whole/a.txt").read_text() == "x" and not (stick / "half").exists() and not [x for x in stick.iterdir() if x.name.startswith("Veronica copies")], "M17: a folder on a stick")
+        for name, text, fine in (("page.html", "<html>", True), ("run.html", "#!/bin/sh", False), ("noending", "x", False)):
+            (stick / name).write_text(text)
+            try:
+                mac_safety.may_open(stick / name)
+                good = True
+            except safety.Refused:
+                good = False
+            ok(good is fine, f"L19: {name} on a stick: {good}")
+        (BOX / "page.html").write_text("<html>")
+        os.chmod(BOX / "page.html", 0o755)
+        try:
+            mac_safety.may_open(BOX / "page.html")
+            ok(False, "L19: on a normal disk the right to run still counts")
+        except safety.Refused:
+            ok(True, "")
+    finally:
+        for _ in range(5):
+            if not run("/usr/bin/hdiutil", "detach", "-force", str(stick)).returncode:
+                break
+            time.sleep(1)
 
 
 # ---- only Windows: the tools with a made-up ui.py ----
@@ -269,8 +609,160 @@ def only_online():
         win.recycle, win.bin_room, win.in_bin = old
 
 
+def folders():
+    """M4, M14, L9, L10, L11: copying folders. Nothing goes into the real Recycle Bin"""
+    t = Windows.__new__(Windows)
+    stop = [False]
+    t.stopped = lambda: stop[0]
+    old, new = BOX / "from", BOX / "to"
+    (old / "in").mkdir(parents=True), new.mkdir(), (old / "in/a.txt").write_text("a"), (old / "b.txt").write_text("b")
+    (old / "in/a.txt:Zone.Identifier").write_text("[ZoneTransfer]\nZoneId=3")
+    win.kernel32.SetFileAttributesW(str(old / "b.txt"), 2), win.kernel32.SetFileAttributesW(str(old / "in"), 2)
+    t._copy("fs.copy", old, new / "from")
+    ok("ZoneId=3" in (new / "from/in/a.txt:Zone.Identifier").read_text(), "M14: the mark from the internet")
+    ok(all(os.lstat(new / "from" / x).st_file_attributes & 2 for x in ("b.txt", "in")), "M14: hidden stays hidden")
+    names = lambda: sorted(x.name for x in new.iterdir())
+    real = win.copy_file
+    try:
+        def busy(a, b):
+            real(a, b)
+            (old / "in/a.txt").write_text("newer work")
+        win.copy_file = busy
+        try:
+            t._copy("fs.move", old, new / "second")
+            ok(False, "M4: a changed folder was taken")
+        except ToolError as e:
+            ok("changed while I copied" in str(e) and names() == ["from"], f"M4: {e} {names()}")
+
+        def stopping(a, b):
+            real(a, b)
+            stop[0] = True
+        win.copy_file = stopping
+        try:
+            t._copy("fs.move", old, new / "second")
+            ok(False, "M4: Stop was not heard")
+        except ToolError as e:
+            ok("stopped" in str(e) and names() == ["from"], f"M4: Stop ends it: {e} {names()}")
+        stop[0] = False
+
+        def locked(a, b):
+            real(a, b)
+            os.chmod(b, 0o400)
+            if Path(a).name == "b.txt":
+                raise OSError(13, "in use", str(a), 32)
+        win.copy_file = locked
+        try:
+            t._copy("fs.copy", old, new / "third")
+            ok(False, "L9: no error")
+        except ToolError:
+            ok(names() == ["from"], f"L9: no half copy stays: {names()}")
+    finally:
+        win.copy_file = real
+    e = OSError(13, "x", "y", 5)
+    ok("still open" in str(t._refused("fs.rename", e, old)) and "still open" not in str(t._refused("fs.rename", e, old / "b.txt")), f"L11: {t._refused('fs.rename', e, old)}")
+    was, went, text = (win.bin_room, win.recycle, safety.drive_type), [], []
+    try:
+        win.recycle, safety.drive_type = lambda p: went.append(p) or 0, lambda p: 3
+
+        class Other(type(old)):                              # looks like another drive
+            drive = "Q:"
+        t._target, t._changed = lambda *a: Other(new / "far"), lambda *a: None
+        for room, want in ((3, "does not fit"), (10 ** 9, "still there")):
+            win.bin_room = lambda p: room
+            try:
+                t.fs_move(str(old), str(new))
+            except ToolError as e:
+                text.append(str(e))
+            ok(want in (text or [""])[-1], f"L10: room {room}: {text}")
+        ok(names() == ["far", "from"] and went == [old], f"L10: without room nothing is copied: {names()} {went}")
+
+        def later(a, b):
+            real(a, b)
+        t._copy_real = t._copy
+        t._copy = lambda *a: (t._copy_real(*a), (old / "in/a.txt").write_text("saved a moment later"))[0]
+        t._target = lambda *a: Other(new / "far2")
+        try:
+            t.fs_move(str(old), str(new))
+            ok(False, "M4: newer work went to the Recycle Bin")
+        except ToolError as e:
+            ok("changed just now" in str(e) and went == [old], f"M4: newer work stays: {e}")
+    finally:
+        win.bin_room, win.recycle, safety.drive_type = was
+
+
+def music():
+    """L12, L14, with made-up players"""
+    t, did = Windows.__new__(Windows), []
+
+    class Media:
+        CALL, current = {}, None
+
+        def __init__(self):
+            Media.current = self
+
+        def __enter__(self):
+            return [{"session": n, "app": n, "status": s, "next": True, "previous": True} for n, s in state.items()]
+
+        def __exit__(self, *_):
+            pass
+
+        def do(self, x, what):
+            did.append((x["app"], what))
+            state[x["app"]] = win.PLAYING if what == "play" else win.PAUSED
+            return True
+
+        def now(self, session):
+            return {"status": state[session]}
+    state, old = {"a": win.PLAYING, "b": win.PLAYING, "c": win.PAUSED}, win.Media
+    try:
+        win.Media = Media
+        r = t._music("music.pause")
+        t.back_music_pause(**r["undo"]["back"])
+        ok(state == {"a": win.PLAYING, "b": win.PLAYING, "c": win.PAUSED}, f"L12: both play again, the third not: {state}")
+        state = {"a": win.PLAYING}
+        ok(t._music("music.pause") == {"undo": {"tool": "music.play", "args": {}}}, "L12: one player as before")
+
+        class Without(Media):
+            def __enter__(self):
+                raise win.NoMedia("no media control: 1")
+        win.Media = Without
+        try:
+            t._music("music.pause")
+            ok(False, "L14: no error")
+        except ToolError as e:
+            ok("no media part" in str(e) and not type(e).__name__ == "MaybeDone", f"L14: {e}")
+    finally:
+        win.Media = old
+
+
+def signs_and_versions():
+    """L13, L15, M7, L8"""
+    t = Windows.__new__(Windows)
+    t._ready, t._silent, t._about = lambda tool: {"real": {"hwnd": 1}}, lambda h: False, lambda *a: ""
+    t._names = lambda h, exact: [{"name": n, "kind": "button", "where": "", "id": i, "on": True, "more": n} for i, n in enumerate(("Save", "\u2715", "?!"))]
+    try:
+        r = t.find_ui_click("?")
+        ok(False, f"L13: it takes {r}")
+    except ToolError:
+        ok(True, "")
+    ok(t.find_ui_click("\u2715")["real"]["name"] == "\u2715" and t.find_ui_click("save")["real"]["name"] == "Save", "L13: the same sign still works")
+    real = win.read_registry
+    try:
+        def old_windows(key, name):
+            if name == "DisplayVersion":
+                raise OSError("not there")
+            return {"ProductName": "Windows 10 Home", "CurrentBuildNumber": "18363", "ReleaseId": "1909"}[name]
+        win.read_registry = old_windows
+        ok(t.system_info("windows_version")["text"] == "This is Windows 10 Home, version 1909, build 18363.", f"L15: {t.system_info('windows_version')}")
+    finally:
+        win.read_registry = real
+    text = (Path(__file__).resolve().parent / "installer/Veronica.iss").read_text(encoding="utf-8")
+    ok("DeleteFile(ExpandConstant('{localappdata}\\Veronica\\sign_in.json'))" in text and "Veronica_data_copy_*" in text, "M7, L8: only the text of the uninstaller. NOT TESTED with a real one")
+
+
 def main():
-    parts = [cancelled_later_plan, early_yes, words_of_buttons, sleep_counts, undo_goes_on, clock_change, stop_for_later_plan] + ([no_window, languages] if MAC else [late_click, keys_and_letters, only_online])
+    sys.stdout.reconfigure(encoding="utf-8")
+    parts = [cancelled_later_plan, early_yes, words_of_buttons, sleep_counts, undo_goes_on, clock_change, stop_for_later_plan, times_and_sums, names_and_words, two_commands, own_settings, index_repairs, copied_folder, pasted_yes, damaged_index] + ([no_window, languages, hide_finder, mac_files_and_keys] if MAC else [late_click, keys_and_letters, only_online, folders, music, signs_and_versions])
     try:
         for part in parts:
             try:

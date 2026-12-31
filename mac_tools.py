@@ -7,7 +7,7 @@ from pathlib import Path
 import safety                                                # first: it takes in mac_safety
 import log, mac, mac_files, mac_safety, mac_switches, mac_ui, private, windows_tools
 from check_tools import TOOLS as LIST
-from common import load, save
+from common import load, save, tree
 from engine import MaybeDone, ToolError
 from translate import has_words
 from file_index import drive_number, drives, is_usb, split
@@ -125,7 +125,7 @@ class Mac(Windows):
 
     def window_desktop(self):
         """Every app is hidden, like cmd + H. Undo shows them again"""
-        mine = [x for x in mac.running() if x["pid"] not in mac.own_programs() and x["id"].lower() not in mac_safety.ITSELF_IDS and mac_ui.hide(x["pid"], True)]
+        mine = [x for x in mac.running() if x["pid"] not in mac.own_programs() and x["id"].lower() not in mac_safety.ITSELF_IDS - {"com.apple.finder"} and mac_ui.hide(x["pid"], True)]
         return {"undo": {"back": {"windows": [[x["pid"], x["id"]] for x in mine]}}} if mine else {}
 
     def back_window_desktop(self, windows):
@@ -258,14 +258,24 @@ class Mac(Windows):
                 raise ToolError("I can only control the apps Music and Spotify on a Mac, and none of them plays now.")
             if what == "play" and loud or what == "pause" and not loud:
                 return {}
-            for app in loud if what == "pause" else (loud or quiet)[:1]:
+            use = loud if what == "pause" else (loud or quiet or [a for a, _ in every if what == "play"])[:1]
+            if not use:
+                raise ToolError("No music app plays now.")
+            for app in use:
                 mac.player_do(app, what)
             want, end = {"play": True, "pause": False}.get(what), time.monotonic() + 3
             while want is not None and self._loud() is not want and time.monotonic() < end:
                 time.sleep(0.1)
         except (OSError, subprocess.TimeoutExpired):
             raise ToolError("macOS does not let me control the music. Please allow it: " + mac.place("Automation, Veronica."))
+        if what == "pause" and len(use) > 1:
+            return {"undo": {"back": {"apps": use}}}
         return {"undo": {"tool": "music.pause" if what == "play" else "music.play", "args": {}}} if want is not None else {}
+
+    def back_music_pause(self, apps):
+        for app, state in mac.players():
+            if app in apps and state == "paused":
+                mac.player_do(app, "play")
 
     def _loud(self):
         return any(s == "playing" for _, s in mac.players())
@@ -325,7 +335,11 @@ class Mac(Windows):
             else:                                            # to another disk: copy, compare, and only then the old one goes into the Trash
                 if safety.drive_type(p) != 3:
                     raise ToolError("I can't move something away from this disk, because it has no safe Trash. I can copy it.")
-                self._copy("fs.move", p, new)
+                was = self._copy("fs.move", p, new)
+                if was and was != tree(p):
+                    raise MaybeDone(f"{p.name} is copied, but something in the old folder was changed just now, so it stays. Please look at both.")
+                if self.stopped():
+                    raise MaybeDone(f"{p.name} is copied, but the old one is still there.")
                 if self._size(new) != self._size(p):
                     raise MaybeDone(f"The copy of {p.name} is not complete. The old one is still there.")
                 try:
@@ -337,11 +351,11 @@ class Mac(Windows):
         self._changed(p, new)
         return {"new": str(new), "undo": {"tool": "fs.move", "args": {"path": str(new), "folder": str(p.parent)}, "if": {"free": str(p)}}}
 
-    def fs_rename(self, path, name):
+    def fs_rename(self, path, name, real=None):
         p = Path(path)
-        if p.is_dir() and p.suffix.lower() in mac_safety.PACKAGES and Path(name).suffix.lower() != p.suffix.lower():
+        if not real and p.is_dir() and p.suffix.lower() in mac_safety.PACKAGES and Path(name).suffix.lower() != p.suffix.lower():
             name += p.suffix                                 # "budget.numbers" is a folder. Without its ending it could not be opened any more
-        return super().fs_rename(path, name)
+        return super().fs_rename(path, name, real)
 
     def fs_space(self, folder="C drive"):
         whole = " ".join(split(folder)) in windows_tools.MAIN_DISK | {"c drive", "mac", "my mac", "macintosh hd"}
@@ -366,8 +380,8 @@ class Mac(Windows):
 
     def _to_trash(self, p):
         """Returns the new place. The list is written before and after, so a crash between them loses nothing"""
-        s, items = os.lstat(p), self._kept()
-        new = {"name": p.name, "path": str(p), "item": None, "id": [s.st_dev, s.st_ino], "size": s.st_size, "date": time.time()}
+        s, disk, items = os.lstat(p), mac_files.disk_name(p), self._kept()
+        new = {"name": p.name, "path": str(p), "item": None, "id": [disk or s.st_dev, s.st_ino], "size": s.st_size, "date": time.time()}
         self._keep(items + [new])
         try:
             place = mac.recycle(p)
@@ -382,7 +396,7 @@ class Mac(Windows):
         """Is it still exactly this thing?"""
         try:
             s = os.lstat(x["item"])
-            return mac.is_trash(Path(x["item"]).parent) and [s.st_dev, s.st_ino] == list(x["id"])
+            return mac.is_trash(Path(x["item"]).parent) and s.st_ino == x["id"][1] and x["id"][0] in (s.st_dev, mac_files.disk_name(x["item"]))             # the number of a disk can be another one after a restart, its name not
         except (OSError, TypeError, KeyError):
             return False
 

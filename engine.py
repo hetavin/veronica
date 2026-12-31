@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 import log, private, safety, translate
 from check_tools import DOC, TOOLS as LIST, conditions
-from common import limited, load, next_time, save, schedule_errors
+from common import limited, load, next_time, save, schedule_errors, tree
 from file_index import free_name
 from settings import Settings
 if sys.platform == "darwin":
@@ -471,7 +471,7 @@ class Engine:
             stop = stop or cannot_undo(extra) and {"status": "failed", "error": cannot_undo(extra), "say": cannot_undo(extra)}
             if stop:
                 return self._note(rec, s, **({"status": "cancelled", "by": "user"} if self.halt.is_set() else stop))
-            said, work = args, (lambda: t["fn"](**args, real=real)) if t.get("find") else lambda: t["fn"](**args)
+            said, work = args, (lambda: t["fn"](**args, real=real)) if t.get("find") or extra.get("real") else lambda: t["fn"](**args)
         if self.halt.is_set():
             return self._note(rec, s, status="cancelled", by="user")
         self._note(rec, s, sure=change, status="running", args=args)       # saved BEFORE it runs
@@ -583,6 +583,8 @@ def cannot_undo(extra):
             s = os.stat(rule["same"]["path"])
             if [s.st_size, s.st_mtime_ns] != rule["same"]["was"]:
                 return SAY["changed_since"]
+        if "tree" in rule and (not os.path.isdir(rule["tree"]["path"]) or tree(rule["tree"]["path"]) != rule["tree"]["was"]):
+            return SAY["changed_since"]
         if "free" in rule and os.path.lexists(rule["free"]):
             return SAY["not_free"]
     except OSError:

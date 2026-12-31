@@ -605,9 +605,23 @@ def language():
 rename = os.rename                                          # Windows itself refuses a name that is taken. A Mac does not: see mac.py
 
 
-def copy_tree(old, new):
+def copy_tree(old, new, go=lambda: True):
+    """Each file as Windows copies it: with its mark "from the internet", and hidden files stay hidden. go(): False ends it between two files"""
     import shutil
-    return shutil.copytree(old, new)
+    from common import Stopped
+
+    def one(a, b):
+        if not go():
+            raise Stopped()
+        copy_file(a, b)
+        return b
+    shutil.copytree(old, new, copy_function=one)
+    for top, folders, _ in os.walk(old):
+        for f in folders:
+            marks = os.lstat(os.path.join(top, f)).st_file_attributes & 7             # read only, hidden, system
+            if marks:
+                kernel32.SetFileAttributesW(os.path.join(new, os.path.relpath(os.path.join(top, f), old)), marks)
+    return new
 
 
 def move_file(old, new):
@@ -686,6 +700,10 @@ def _get(obj, number, kind=ctypes.c_void_p):
     return out
 
 
+class NoMedia(OSError):
+    """Windows without its media part, for example Windows N"""
+
+
 class Media:
     """with Media() as apps: every app that shows itself to the media control, the one that Windows prefers first.
     [{"session", "app", "status", "next", "previous"}]. do(x, "play" | "pause" | "next" | "previous") -> did the app say yes?"""
@@ -705,7 +723,7 @@ class Media:
             code = self.base.RoGetActivationFactory(name, ctypes.byref(guid("{2050c4ee-11a0-57de-aed7-c97c70338245}")), ctypes.byref(maker))
             self.base.WindowsDeleteString(name)
             if code:
-                raise OSError(f"no media control: {code}")
+                raise NoMedia(f"no media control: {code}")
             self.keep.append(maker)
             manager = _finish(_get(maker, 6), ctypes.c_void_p)
             self.keep.append(manager)

@@ -164,8 +164,8 @@ def commands():
 
 def things_in_bin():
     """Only what came from inside of test_real"""
-    out = []
-    for own in Path(str(BOX)[:3], "$Recycle.Bin").iterdir():
+    out, top = [], Path(str(BOX)[:3], "$Recycle.Bin")
+    for own in top.iterdir() if top.exists() else ():        # a fresh drive has none before the first thing is deleted
         try:
             infos = [x for x in own.iterdir() if x.name.upper().startswith("$I")]
         except OSError:                                      # the bin of another user
@@ -181,7 +181,7 @@ def empty_bin():
     """Takes ONLY the things from test_real out of the Recycle Bin. Returns their old places. Stops if anything else has changed"""
     def others():
         mine = {x.name for pair in things_in_bin() for x in pair}
-        return {str(x) for own in Path(str(BOX)[:3], "$Recycle.Bin").iterdir() if os.access(own, os.R_OK) for x in seen(own) if x.name not in mine}
+        return {str(x) for own in (Path(str(BOX)[:3], "$Recycle.Bin").iterdir() if os.path.exists(str(BOX)[:3] + "$Recycle.Bin") else ()) if os.access(own, os.R_OK) for x in seen(own) if x.name not in mine}
 
     def seen(folder):
         try:

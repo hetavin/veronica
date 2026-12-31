@@ -51,6 +51,13 @@ def drive_number(root):
     return str(_value(root, NSURLVolumeUUIDStringKey) or f"{_value(root, NSURLVolumeNameKey)} {_value(root, NSURLVolumeTotalCapacityKey)}")
 
 
+def disk_name(path):
+    """The fixed name of the disk on which this is, or None"""
+    from Foundation import NSURLVolumeUUIDStringKey
+    x = _value(str(path), NSURLVolumeUUIDStringKey)
+    return str(x) if x else None
+
+
 def is_usb(root):
     return root != "/"
 

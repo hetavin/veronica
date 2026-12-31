@@ -13,7 +13,7 @@ else:
 TEXT = {"ui.type": "text", "note.add": "text", "reminder.set": "text", "notify": "text"}
 FIXED = {x.lower().rstrip(".") for x in DOC["report"]["own_texts"]}          # texts of the engine itself: they may stay
 WORDS = {*DOC["translate"]["typing"], "note", "notes", "remind", "reminder", "yaad", "password", "paste", "say", "notify", "notification", "tell"}
-SHOWS = re.compile(r'(It shows: )"(.*)"', re.S)
+SHOWS = re.compile(r'(It shows: |You just typed: )"(.*)"', re.S)
 MARK = re.compile(r"\[typed text, \d+ letters?\]")
 
 

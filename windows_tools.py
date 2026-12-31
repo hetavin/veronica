@@ -9,7 +9,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 import calc, log, places, safety
 from check_tools import TOOLS as LIST
-from common import load, save
+from common import Stopped, load, save, steady, tree
 from engine import SAY, AskAgain, MaybeDone, ToolError, clash, needed
 from file_index import KINDS, drive_number, drives, fits, free_name, is_usb, renamed, split
 from past import past, size
@@ -453,7 +453,7 @@ class Windows:
 
     def find_ui_click(self, target):
         ready = self._ready("ui.click")
-        hwnd, plain = ready["real"]["hwnd"], lambda x: " ".join(re.sub(r"[^\w+\- ]", " ", x.lower().replace("&", "")).split())
+        hwnd, plain = ready["real"]["hwnd"], lambda x: " ".join(re.sub(r"[^\w+\- ]", " ", x.lower().replace("&", "")).split()) or x.strip().lower()          # only signs, for example "?": they must be the same
         say = plain(target)
         short = re.sub(r"^the | (button|tab|link|menu|icon|checkbox|option)$", "", say) or say
         exact = lambda found: [x for x in found if plain(x["name"]) in (say, short)]
@@ -687,14 +687,18 @@ class Windows:
                 todo = loud if what == "pause" else (loud or quiet)[:1]
                 if what in ("next", "previous") and not todo[0][what]:
                     raise ToolError(wrong(tool, "cant"))
-                said = [media.do(x, what) for x in todo]
+                said, many = [media.do(x, what) for x in todo], [x["app"] for x in todo]
                 if not any(said):
                     raise ToolError(wrong(tool, "cant"))
                 want, end = {"play": win.PLAYING, "pause": win.PAUSED}.get(what), time.monotonic() + 3
                 while want and time.monotonic() < end and any(media.now(x["session"])["status"] != want for x in todo):
                     time.sleep(0.03)
+        except win.NoMedia:
+            raise ToolError("This Windows has no media part, so I can't control the music. I changed nothing.")
         except OSError as e:
             raise MaybeDone(str(e))
+        if what == "pause" and len(many) > 1:
+            return {"undo": {"back": {"apps": many}}}
         return {"undo": {"tool": "music.pause" if what == "play" else "music.play", "args": {}}} if want else {}
 
     def music_play(self):
@@ -702,6 +706,13 @@ class Windows:
 
     def music_pause(self):
         return self._music("music.pause")
+
+    def back_music_pause(self, apps):
+        """Several apps were paused: all of them play again"""
+        with win.Media() as media_apps:
+            for x in media_apps:
+                if x["app"] in apps and x["status"] == win.PAUSED:
+                    win.Media.current.do(x, "play")
 
     def music_next(self):
         return self._music("music.next")
@@ -809,7 +820,13 @@ class Windows:
             name, build = win.read_registry(key, "ProductName"), win.read_registry(key, "CurrentBuildNumber")
             if int(build) >= 22000:                          # Windows 11 still calls itself 10 there
                 name = name.replace("Windows 10", "Windows 11")
-            return {"text": f"This is {name}, version {win.read_registry(key, 'DisplayVersion')}, build {build}."}
+            version = ""
+            for value in ("DisplayVersion", "ReleaseId"):    # an older Windows 10 has only the second one
+                try:
+                    version = version or f", version {win.read_registry(key, value)}"
+                except OSError:
+                    pass
+            return {"text": f"This is {name}{version}, build {build}."}
         except (OSError, ValueError):
             raise ToolError(wrong("system.info", "failed"))
 
@@ -1084,6 +1101,8 @@ class Windows:
     def _refused(self, tool, e, p, folder=""):
         """An error of Windows -> one sentence. Nothing was changed"""
         key = {32: "in_use", 33: "in_use", 112: "full", 39: "full", 80: "exists", 183: "exists", 2: "gone", 3: "gone"}.get(getattr(e, "winerror", 0), "not_own")
+        if getattr(e, "winerror", 0) == 5 and p.is_dir() and tool in ("fs.rename", "fs.move"):
+            key = "in_use"                                   # so Windows says it if a file in the folder is open. A system folder was refused before
         return ToolError(wrong(tool, key, file=p.name, folder=folder, name=p.name))
 
     def _target(self, tool, p, folder):
@@ -1111,7 +1130,9 @@ class Windows:
         raise e
 
     def _copy(self, tool, p, new):
-        """A folder is copied under another name first, so half a copy never looks like a whole one"""
+        """A folder is copied under another name first, so half a copy never looks like a whole one. Stop, and the end of the time, end it between two files"""
+        end = steady() + LIST[tool]["limit_s"] - 5           # after that the engine says "it took too long", so nothing may happen any more
+        go = lambda: not self.stopped() and steady() < end
         try:
             total = self._size(p)
             if shutil.disk_usage(new.parent).free < total + 50 * 2 ** 20:
@@ -1120,17 +1141,36 @@ class Windows:
                 return win.copy_file(p, new)
             half = free_name(new.with_name("Veronica copies " + new.name))
             try:
-                win.copy_tree(p, half)
+                was = tree(p)
+                win.copy_tree(p, half, go)
+                if tree(p) != was:
+                    raise ToolError(f"Something in {p.name} was changed while I copied it, so I stopped. The old folder is as it was. Please try again.")
                 if self._size(half) != total:
                     raise OSError("not everything was copied")
+                if not go():
+                    raise Stopped()
                 win.rename(half, new)
-            except (OSError, shutil.Error):
-                shutil.rmtree(half, ignore_errors=True)      # only what was made here just now
+            except (OSError, shutil.Error, ToolError, Stopped):
+                self._sweep(half)                            # only what was made here just now
                 raise
+            return was
+        except Stopped:
+            raise ToolError(f"I stopped before {p.name} was copied. The old folder is as it was.")
         except shutil.Error:
             raise ToolError(wrong(tool, "in_use", file=p.name))
         except OSError as e:
             raise self._refused(tool, e, p, new.parent.name)
+
+    def _sweep(self, half):
+        """Takes the own half copy away, also files that are read-only"""
+        def again(fn, path, _):
+            try:
+                os.chmod(path, stat.S_IWRITE | stat.S_IREAD | (stat.S_IEXEC if os.path.isdir(path) else 0))
+                fn(path)
+            except OSError as e:
+                log.error("half a copy", e)
+        if os.path.lexists(half):
+            shutil.rmtree(half, onerror=again)
 
     def find_fs_copy(self, path, folder):
         return self._one_folder(folder, "fs.copy")
@@ -1141,7 +1181,8 @@ class Windows:
         self._copy("fs.copy", p, new)
         self._changed(new)
         s = new.stat()
-        return {"new": str(new), "undo": {"tool": "fs.delete", "args": {"path": str(new)}, "if": {"same": {"path": str(new), "was": [s.st_size, s.st_mtime_ns]}}}}
+        rule = {"tree": {"path": str(new), "was": tree(new)}} if new.is_dir() else {"same": {"path": str(new), "was": [s.st_size, s.st_mtime_ns]}}
+        return {"new": str(new), "undo": {"tool": "fs.delete", "args": {"path": str(new)}, "if": rule}}
 
     def seen_fs_copy(self, args, result):
         new, old = Path(result["new"]), Path(args["path"])
@@ -1157,7 +1198,12 @@ class Windows:
             if p.is_dir() and p.drive.lower() != new.drive.lower():
                 if not win.bin_room(p) or safety.drive_type(p) != 3:
                     raise ToolError("I can't move a folder away from this drive, because it has no Recycle Bin. I can copy it.")
-                self._copy("fs.move", p, new)
+                if len(str(p)) >= 250 or self._size(p) >= win.bin_room(p):
+                    raise ToolError("This folder does not fit in the Recycle Bin, so I don't move it to another drive. I can copy it.")
+                if self._copy("fs.move", p, new) != tree(p):                      # somebody works in the old folder: it must not go to the Recycle Bin
+                    raise MaybeDone(f"{p.name} is copied, but something in the old folder was changed just now, so it stays. Please look at both.")
+                if self.stopped():
+                    raise MaybeDone(f"{p.name} is copied, but the old folder is still there.")
                 if win.recycle(p) or p.exists():
                     raise MaybeDone(f"{p.name} is copied, but the old folder is still there.")
             else:
@@ -1172,9 +1218,9 @@ class Windows:
     def seen_fs_move(self, args, result):
         return os.path.lexists(result["new"]) and not os.path.lexists(args["path"])
 
-    def fs_rename(self, path, name):
+    def fs_rename(self, path, name, real=None):
         p = Path(path)
-        new = renamed(p, name)
+        new = p.with_name(name) if (real or {}).get("exact") else renamed(p, name)          # exact: Undo gives the old name back, also with an ending that Veronica does not know
         if os.path.lexists(new) and not os.path.samefile(p, new):                    # only other capital letters: the same file
             raise ToolError(wrong("fs.rename", "exists", name=new.name))
         try:
@@ -1182,7 +1228,7 @@ class Windows:
         except OSError as e:
             raise self._refused("fs.rename", e, p)
         self._changed(p, new)
-        return {"new": str(new), "undo": {"tool": "fs.rename", "args": {"path": str(new), "name": p.name}, "if": {"free": str(p)}}}
+        return {"new": str(new), "undo": {"tool": "fs.rename", "args": {"path": str(new), "name": p.name}, "real": {"exact": True}, "if": {"free": str(p)}}}
 
     def seen_fs_rename(self, args, result):
         return Path(result["new"]).name in os.listdir(Path(result["new"]).parent)

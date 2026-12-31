@@ -73,6 +73,8 @@ class Core:
         self.tab_on, self.tabs = False, win.TabKeys(lambda: self.news.put(("alt_tab", None)))          # is Alt + Tab ours just now?
         self.active, self.been, self.gone, self.told_at = False, False, None, -99.0          # active: the box was opened for the keyboard. been: it really had it since it came. gone: since when another app is in front. told_at: the last new line
         self.stay = False                                    # stay: the user has given a command here, so the keyboard comes back to this window: keep_cursor()
+        self.no_key = MAC                                    # the user has to know if macOS does not give the key of the saved data
+        self.secret = []                                     # reminders whose words are not shown before the user opens the box
         self.idle, self.quiet = steady(), True         # quiet: the other thread works, but not for a command of the user
         self.runner, self.engine, self.busy, self.ready, self.quitting, self.gap, self.last_tick, self.times = None, None, True, False, False, 0.0, steady(), {}
         self.question, self.reply_end, self.waiting, self.plans, self.counting = None, None, None, None, None
@@ -150,6 +152,9 @@ class Core:
 
     def _on_ring(self, data):
         kind, text = data
+        if MAC and kind == "reminder" and not self.settings.get("reminder_text") and not self.active:
+            self.secret.append(text)                         # the box comes by itself, and somebody else may look at the screen
+            return self.tell("Reminder from Veronica. Open the box to read it.")
         self.tell(f"{rings.TITLE[kind]}: {text}")
         if kind not in rings.LOUD:
             return
@@ -255,6 +260,16 @@ class Core:
         import file_index
         if self.helper and self.windows.index is None:
             self.open_index()
+        if self.helper and self.helper.program and self.helper.program.poll() == file_index.BROKEN:
+            log.line("the file index is damaged, I make it new")
+            if self.windows.index:
+                self.windows.index.close()
+            self.windows.index = self.helper.program = None
+            try:
+                file_index.delete(self.db)
+            except OSError as e:
+                log.error("the file index", e)
+            self.open_index()
         if self.helper and self.helper.program and self.helper.program.poll() is not None and steady() - self.helper.began > 60:
             log.line("the program of the file index has ended by itself, I start it again")
             self.helper.start()                             # it has stopped by itself
@@ -265,8 +280,9 @@ class Core:
         return f"{about['files']:,} files and folders known." if about["ready"] else f"Reading the names of your files: {about['building'] or 0:,} so far."
 
     def index_out(self, folder, out):
+        import file_index
         from engine import SAY
-        self.settings.set("leave_out", [x for x in self.settings.get("leave_out") if x.lower() != folder.lower()] + [folder] * out)
+        self.settings.set("leave_out", [x for x in self.settings.get("leave_out") if file_index.same(x) != file_index.same(folder)] + [folder] * out)
         if self.windows.index:
             self.windows.index.leave_out(folder) if out else self.windows.index.reload()
             self.helper.again()
@@ -291,6 +307,8 @@ class Core:
         return {"kind": "done", "say": SAY["index_made"]}
 
     def _work(self):
+        if self.settings.broken():
+            self.news.put(("tell", self.settings.broken()))
         try:
             self.settings.make()
         except OSError as e:                                # then the start values count
@@ -364,6 +382,9 @@ class Core:
             self._on_broken()
             return False
         if not self.ready or self.busy and self.quiet and not self.question:
+            if self.waiting:                                # two things can't wait: the first one would be lost
+                self.say("One command is waiting already. Please press Enter again in a moment.", RED)
+                return False
             self.waiting = do                               # the model is loading, or the clock looks at the later plans for some milliseconds
             if not self.ready:
                 self.say("The model is still loading. Your command comes next.")
@@ -442,6 +463,7 @@ class Core:
             self.been, self.gone = True, None
             if not self.active:
                 self.active = True
+                self._secrets()
                 self._active()
             return
         front = win.front()
@@ -534,6 +556,9 @@ class Core:
             self.submit(self.runner.tick, True)
         for sid in [s for s, when in self.warnings.items() if datetime.now().astimezone() >= when]:           # now the countdown comes
             self._warn_end(sid)
+        if self.no_key and rings.refused:
+            self.no_key = False                              # once is enough
+            self.tell(rings.NO_KEY)
         if self.ring_end and now > self.ring_end:
             self.stop_ringing()
         if self.wanted and not self.wanted[2] and now - self.wanted[0] > 3:
@@ -552,6 +577,11 @@ class Core:
     def _on_show(self, _):
         self.stop_ringing()                                 # a click on the notification or on the tray icon
         self.show()
+        self._secrets()
+
+    def _secrets(self):
+        while self.secret:
+            self.tell(f"{rings.TITLE['reminder']}: {self.secret.pop(0)}")
 
     def _on_keys(self, _):
         """Ctrl + Alt + Space: opens the box. Is it open and has the keyboard? Then the same keys close it, but never while something works, asks or rings"""
@@ -853,11 +883,21 @@ class Core:
         state = rings.signs_in(**self.login)
         if state == "off in Windows" and on is not False:
             note = "Windows has switched this off: Task Manager, Startup apps, Veronica. Please switch it on there."
+        if state == "off in macOS" and on is not False:
+            note = "macOS has switched this off: System Settings, General, Login Items. Please switch Veronica on there."
         return state is True, note
 
     def start_by_itself(self):
         """Once for each user: Veronica starts hidden at sign-in, so that the keys always open the box. Is it switched off in Settings later, then it stays off"""
         file = self.folder / "sign_in.json"
+        if MAC and rings.not_installed():
+            return self.tell("Please move Veronica to the folder Applications first: quit it, drag it there, and open it from there. Until then it does not start when you sign in, and alarms ring only while it is open.")
+        if MAC:
+            try:
+                if rings.repair(**{k: v for k, v in self.login.items() if k != "approved"}):
+                    self.tell("Veronica has a new place, so I repaired the start when you sign in.")
+            except OSError as e:
+                log.error("the start at sign-in", e)
         if file.exists():
             return
         try:

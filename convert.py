@@ -16,7 +16,7 @@ OVER = "This time is already over. When should I do it?"
 REPEAT = "I can only repeat something every 1 to 12 hours, every day, every week or every month. When should I do it?"
 TOO_OFTEN = "too often"                                      # no question: the translator says that there is no tool for it
 ONES = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
-NUMBER = {w: i for i, w in enumerate(ONES)} | {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "ninety": 90, "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "panch": 5, "paanch": 5,
+NUMBER = {w: i for i, w in enumerate(ONES)} | {"twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90, "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "panch": 5, "paanch": 5,
           "chhe": 6, "che": 6, "saat": 7, "aath": 8, "nau": 9, "das": 10, "gyarah": 11, "barah": 12, "pandrah": 15, "bees": 20, "tees": 30}
 WORD = {"kal": "tomorrow", "tmrw": "tomorrow", "aaj": "today", "parso": "day after tomorrow", "subah": "morning", "savere": "morning", "dopahar": "afternoon", "shaam": "evening", "sham": "evening", "raat": "night",
         "roz": "every day", "rozana": "every day", "everyday": "every day", "daily": "every day", "har": "every", "each": "every", "din": "day", "mahine": "month", "first": "1st", "weekdays": "every weekday",
@@ -26,7 +26,7 @@ WORD = {"kal": "tomorrow", "tmrw": "tomorrow", "aaj": "today", "parso": "day aft
 KNOWN = {*when.DAYS, "weekday", "morning", "noon", "afternoon", "evening", "night", "midnight", "tonight", "tomorrow", "today", "every", "day", "month", "hour", "minute", "second", "half", "quarter", "past", "to", "an", "a", "and",
          "of", "the", "in", "at", "on", "after", "this", "am", "pm", "baje", "saade", "sadhe", "sava", "paune", "aadha", "aadhe", "dedh", "dhai", "january", "february", "march", "april", "may", "june", "july", "august",
          "september", "october", "november", "december", *when.MONTHS, "for", "next", "week", "from", "now", "later"}
-SPELL = sorted(w for w in KNOWN | set(WORD) | set(NUMBER) if len(w) >= 5)
+SPELL = sorted(w for w in KNOWN | set(WORD) if len(w) >= 5)                  # no numbers: a wrong number is worse than a question
 SECONDS = {"second": 1, "minute": 60, "hour": 3600, "day": 86400}
 
 
@@ -43,11 +43,18 @@ def one_off(a, b):
 def simple(text):
     """The words in plain English with digits, or None if a word is unknown"""
     t = re.sub(r"\b([ap])\.\s?m\b\.?", r"\1m", text.lower()).replace("o'clock", "oclock")
+    if re.search(r"\d\s*/\s*\d", t):                        # "15/10": a day and a month, or the other way round? never guess
+        return None
+    t = re.sub(r"\b(\d{1,2})\.(\d{2})(?=\s*(?:[ap]m|baje)\b)", r"\1:\2", t)       # "7.30 pm"
+    many = rf"\b((?:on|every) )?({'|'.join(when.DAYS)})s\b"   # "on mondays" is every monday
+    if re.search(many, t):
+        first = [] if re.search(r"\bevery\b", re.sub(many, " ", t)) else ["every "]
+        t = re.sub(many, lambda m: (first.pop() if first else "") + m[2], t)
     t = re.sub(r"(\d)([a-z])", lambda m: m[0] if re.match(r"\d(st|nd|rd|th)\b", t[m.start():]) else m[1] + " " + m[2], t)
     out = []
     for w in re.findall(r"\d{1,2}:\d{2}|\d+(?:st|nd|rd|th)|\d+(?:\.\d+)?|[^\W\d_]+", t):
         if not w[0].isdigit() and w not in KNOWN and w not in WORD and w not in NUMBER:
-            near = {WORD.get(k, k) for k in SPELL if len(w) >= 5 and one_off(w, k)}
+            near = set() if any(len(w) >= 5 and one_off(w, k) for k in NUMBER if len(k) >= 5) else {WORD.get(k, k) for k in SPELL if len(w) >= 5 and one_off(w, k)}
             if len(near) != 1:
                 return None
             w = near.pop()
@@ -115,7 +122,7 @@ def one_time(text, now, zone):
             if hour > 12 or hour not in fits or half and half != want:
                 return None, FULL                            # "2 at night": which day? never guess
             half = want
-            t = t.replace(part[0], "today" if part[1] == "tonight" else " ", 1)
+            t = t.replace(part[0], "today" if part[1] == "tonight" or part[0].startswith("this ") else " ", 1)
         if not half and 1 <= hour <= 12 and said[0].lstrip("at ")[0] != "0":
             return None, AMPM
         t = t.replace(said[0], f" {hour}:{minute:02} {half} " if half else f" {hour:02}:{minute:02} ", 1)
@@ -159,6 +166,9 @@ def schedule(text, now, zone, answers=()):
             break
         a = clocks(simple(answer) or "")
         old = clocks(simple(text) or "")
+        half, at = re.fullmatch(r"(?:in the |at |on the |the )?(?:(morning)|afternoon|evening|(am)|pm)", a), re.search(CLOCK, old)
+        if got[1] == AMPM and half and at and not re.search(r"\b12\b", at[0]):       # the answer to "morning or evening?"
+            a = at[0].removeprefix("at ") + (" am" if half[1] or half[2] else " pm")
         both = f"{re.sub(CLOCK, ' ', old) if re.search(CLOCK, a) else old} {a}"
         got = one_time(both, now, zone) if a and old else (None, FULL)
         day = r"\b(today|tomorrow|tonight|every|" + "|".join(when.DAYS + when.MONTHS) + ")"

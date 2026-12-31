@@ -1,5 +1,5 @@
 """What several files need: safe saving, a time limit for a call, the time rules of later plans, and small spelling mistakes."""
-import calendar, json, os, sys, threading, time as clock
+import calendar, hashlib, json, os, sys, threading, time as clock
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 import convert
@@ -36,6 +36,23 @@ def limited(fn, seconds):
     return box.get("result"), box.get("error"), not thread.is_alive()
 
 
+class Stopped(Exception):
+    """Stop, or the time is over. No OSError: shutil would go on with the next file"""
+
+
+def tree(folder):
+    """A fingerprint of a folder: names, sizes and times of all files in it. Another one means that somebody has changed something"""
+    out = []
+    for top, folders, files in os.walk(folder):
+        folders.sort()
+        out += [os.path.relpath(os.path.join(top, n), folder) for n in folders]
+        for n in sorted(files):
+            if n.lower() not in (".ds_store", "desktop.ini", "thumbs.db"):         # Windows and macOS write them by themselves
+                s = os.lstat(os.path.join(top, n))
+                out.append(f"{os.path.relpath(os.path.join(top, n), folder)}|{s.st_size}|{s.st_mtime_ns}")
+    return hashlib.sha1("\n".join(out).encode("utf-8", "surrogatepass")).hexdigest()
+
+
 def save(path, data, sure=False):
     """First a temporary file, then the real name. A crash never leaves half a file. sure: wait until it is really on the disk, also for a power cut"""
     tmp = path.with_suffix(".tmp")
@@ -56,7 +73,7 @@ def save(path, data, sure=False):
 def load(path):
     """The saved data, or None if the file can't be read"""
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8-sig"))      # sig: Notepad can put a hidden mark at the start
         return data if isinstance(data, dict) else None
     except (OSError, ValueError):
         return None

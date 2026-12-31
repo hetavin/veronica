@@ -9,7 +9,8 @@ LOUD = ("alarm", "timer")
 HERE = Path(__file__).resolve().parent
 AGENT = Path.home() / "Library/LaunchAgents/io.github.hetavin.veronica.plist"          # macOS starts what is written here when this user signs in. Never for all users, never with more rights
 SERVICE, ACCOUNT = "Veronica", "key for saved commands"      # tests use another SERVICE
-one, keys, ring = threading.Lock(), {}, []
+one, keys, ring, refused = threading.Lock(), {}, [], {}     # refused: the user has said Deny. It is asked again only after a new start of Veronica, not for every reminder
+NO_KEY = "macOS did not give me the key of your saved data, so your alarms, reminders and history don't work now. Please quit Veronica, open it again, and click Always Allow."
 
 
 def _find():
@@ -17,6 +18,8 @@ def _find():
     code, data = S.SecItemCopyMatching({S.kSecClass: S.kSecClassGenericPassword, S.kSecAttrService: SERVICE, S.kSecAttrAccount: ACCOUNT, S.kSecReturnData: True, S.kSecMatchLimit: S.kSecMatchLimitOne}, None)
     if code == S.errSecItemNotFound:
         return None
+    if code in (-128, -25293):                               # the user pressed Deny, or the password was wrong
+        refused[SERVICE] = code
     if code or not data:
         raise OSError(code, "the Keychain does not give the key")
     return bytes(data)
@@ -26,6 +29,8 @@ def _key(make):
     import Security as S
     from cryptography.fernet import Fernet
     with one:
+        if SERVICE in refused:
+            raise OSError(refused[SERVICE], "the user did not allow the key")
         if SERVICE not in keys:
             found = _find()
             if not found:
@@ -87,11 +92,43 @@ def start_command(folder=None):
     return [sys.executable, *([] if home.FROZEN else [str(HERE / "window.py")]), "--hidden", *(["--folder", str(folder)] if folder and Path(folder) != home.DATA else [])]
 
 
-def signs_in(command, file=AGENT, approved=None):
+def not_installed(program=None):
+    """Was the app started from the window of the .dmg, or does macOS run it from a hidden place because it was never moved? Both are places that nobody can write to and that are gone later"""
     try:
-        return plistlib.loads(Path(file).read_bytes()).get("ProgramArguments") == command
-    except (OSError, ValueError, plistlib.InvalidFileException):
+        return "/AppTranslocation/" in str(program or sys.executable) or bool(os.statvfs(program or sys.executable).f_flag & os.ST_RDONLY)
+    except OSError:
         return False
+
+
+def _saved(file):
+    try:
+        return plistlib.loads(Path(file).read_bytes()).get("ProgramArguments")
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        return None
+
+
+def repair(command, file=AGENT):
+    """The start at sign-in points to a place where Veronica is not any more: it gets the new place. Switched off stays off"""
+    old = _saved(file)
+    if old and old != command and (not os.path.exists(old[0]) or not_installed(old[0])):
+        sign_in(True, command, file)
+        return True
+    return False
+
+
+def signs_in(command, file=AGENT, approved=None):
+    if _saved(file) != command:
+        return False
+    if Path(file) == AGENT:                                  # from macOS 13 on the user can switch it off in the System Settings
+        try:
+            import objc
+            from Foundation import NSURL
+            objc.loadBundle("ServiceManagement", {}, "/System/Library/Frameworks/ServiceManagement.framework")
+            if objc.lookUpClass("SMAppService").statusForLegacyURL_(NSURL.fileURLWithPath_(str(file))) == 2:       # it needs the ok of the user
+                return "off in macOS"
+        except (ImportError, AttributeError, objc.error):    # macOS 12
+            pass
+    return True
 
 
 def sign_in(on, command, file=AGENT):

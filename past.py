@@ -64,8 +64,8 @@ def past(text, now):
 
 
 def size(text):
-    g = re.search(r"(\d+(?:\.\d+)?)\s*(kb|mb|gb|tb|kilo\w*|m+ega\w*|giga\w*|tera\w*)", text.lower())
-    if not g:
+    g = re.search(r"(\d[\d,]*(?:\.\d+)?)\s*(kb|mb|gb|tb|kilo\w*|m+ega\w*|giga\w*|tera\w*)", text.lower())
+    if not g or "," in g[1] and not re.fullmatch(r"\d{1,3}(,\d{2})*,\d{3}(\.\d+)?|\d{1,3}(,\d{3})+(\.\d+)?", g[1]):         # "1,5 gb": never guess
         return None
     less = ("smaller", "less", "under", "below", "chhoti", "chhota", "kam")
-    return "below" if any(one_off(w, k) for w in re.findall(r"[a-z]+", text.lower()) for k in less) or "smaller" in text.lower() else "above", float(g[1]) * 1024 ** ("kmgt".index(g[2][0]) + 1)
+    return "below" if any(w == k or len(w) >= 4 and len(k) >= 4 and one_off(w, k) for w in re.findall(r"[a-z]+", text.lower()) for k in less) or "smaller" in text.lower() else "above", float(g[1].replace(",", "")) * 1024 ** ("kmgt".index(g[2][0]) + 1)
