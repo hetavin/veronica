@@ -1,6 +1,6 @@
 """python test_mac_window.py      The window on a Mac, with pretend tools: the box, a question, who may answer it, the keys, the lock for one Veronica, start at sign-in, sounds. For the Macs of GitHub.
 It sends keys only to itself. What it can't test: a person who presses a real key. That needs a real Mac."""
-import os, shutil, subprocess, sys, tempfile, threading, time, uuid
+import faulthandler, os, shutil, subprocess, sys, tempfile, threading, time, uuid
 from pathlib import Path
 import mac, mac_rings
 from pretend import Pretend
@@ -192,6 +192,7 @@ def others():
 
 
 if __name__ == "__main__":
+    faulthandler.dump_traceback_later(180, exit=True)               # it hangs: say where, and end
     mac_rings.SERVICE = f"Veronica test {uuid.uuid4().hex[:8]}"
     try:
         others()

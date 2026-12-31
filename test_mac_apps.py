@@ -1,6 +1,6 @@
 """python test_mac_apps.py      Clicking, typing, keys and windows on a Mac, with an own small app (checks/mac_target.m) that writes down every click it really gets.
 For the Macs of GitHub: it takes the keyboard. It opens and closes only its own app, and Terminal to see that nothing is typed there."""
-import os, plistlib, shutil, subprocess, sys, tempfile, threading, time, uuid
+import faulthandler, os, plistlib, shutil, subprocess, sys, tempfile, threading, time, uuid
 from pathlib import Path
 import safety                                                # first: it takes in mac_safety
 import mac, mac_rings, mac_ui
@@ -235,4 +235,5 @@ def main():
 
 
 if __name__ == "__main__":
+    faulthandler.dump_traceback_later(360, exit=True)               # it hangs: say where, and end
     main()

@@ -30,12 +30,15 @@ jobs:
       - run: sw_vers; uname -m; python tests.py             # alone: it measures times
       - name: Real clicks and keys                         # alone: it needs the keyboard
         if: always()
-        run: python test_mac_apps.py
+        timeout-minutes: 7
+        run: python -u test_mac_apps.py
       - name: The window                                   # alone too
         if: always()
-        run: python test_mac_window.py
+        timeout-minutes: 4
+        run: python -u test_mac_window.py
       - name: All other tests, at the same time
         if: always()
+        timeout-minutes: 6
         run: |
           mkdir out; i=0
           run() { i=$((i+1)); (c=0; python "$@" > "out/$i $*.txt" 2>&1 || c=$?; echo "$c" > "out/$i.code") & }
@@ -52,7 +55,9 @@ jobs:
           test "$(cat out/*.code | sort -u)" = 0
       - name: The app, made and tried. Nothing is uploaded
         if: always() && startsWith(matrix.os, 'macos-15')
+        timeout-minutes: 6
         run: python make_mac.py
       - name: The lock, at the very end
         if: always()
+        timeout-minutes: 2
         run: python test_mac_lock.py
