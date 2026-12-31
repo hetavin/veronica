@@ -252,6 +252,12 @@ def bring(n, seconds=2.0):
             time.sleep(0.08)
 
 
+def hide(pid, yes):
+    """Like cmd + H. False: it was so already, or it does not work"""
+    app = _app(pid)
+    return bool(get(app, "AXHidden")) != yes and A.AXUIElementSetAttributeValue(app, "AXHidden", yes) == 0
+
+
 def admin(pid):
     """Does the program belong to another user, for example root?"""
     try:
@@ -318,6 +324,12 @@ def press_keys(n, keys, ok):
 
 
 TAIL = 40
+SMART = str.maketrans({"\u201c": '"', "\u201d": '"', "\u201e": '"', "\u2018": "'", "\u2019": "'", "\u201a": "'"})
+
+
+def _alike(got, want):
+    """macOS itself makes "hello" to "Hello" and straight quotes to round ones while somebody types. That is no lost letter"""
+    return got is not None and got.translate(SMART).casefold() == want.translate(SMART).casefold()
 
 
 def _before(x, most):
@@ -348,7 +360,7 @@ def type_text(n, text, ok, wait=1.0):
         want, end = (old + text[:i + 1])[-TAIL:], time.monotonic() + wait
         while can:
             got = _before(x, TAIL + 20)
-            if got is not None and got[-TAIL:] == want:
+            if got is not None and _alike(got[-TAIL:], want):
                 seen = True
                 break
             if time.monotonic() > end or not ok():
@@ -361,7 +373,7 @@ def type_text(n, text, ok, wait=1.0):
         return len(text), "unknown"
     time.sleep(0.15)                                         # an app may change a word a moment later
     got = _before(x, len(text) + TAIL + 20)
-    return len(text), "right" if got is not None and got.endswith((old + text)[-(len(text) + min(TAIL, len(old))):]) else "shows " + (got or "")[-len(text):]
+    return len(text), "right" if got is not None and _alike(got[-(len(text) + min(TAIL, len(old))):], (old + text)[-(len(text) + min(TAIL, len(old))):]) else "shows " + (got or "")[-len(text):]
 
 
 def scroll(n, by):
@@ -416,9 +428,20 @@ def placement(n):
 
 def put_back(n, old):
     x, (small, r) = things[n], old
-    A.AXUIElementSetAttributeValue(x, "AXMinimized", bool(small))
+    _small(x, bool(small))
     if len(r) == 4:
         _move(x, r)
+
+
+def _small(x, yes):
+    """Into the Dock or back, and waits until the window is there"""
+    if bool(get(x, "AXMinimized")) == yes:
+        return True
+    good, end = A.AXUIElementSetAttributeValue(x, "AXMinimized", yes) == 0, time.monotonic() + 3
+    while good and bool(get(x, "AXMinimized")) != yes and time.monotonic() < end:
+        time.sleep(0.05)
+    time.sleep(0.3)                                          # the picture still moves
+    return good
 
 
 def _move(x, r):
@@ -437,12 +460,10 @@ def arrange(n, side):
     """False: this window has a fixed size"""
     x = things[n]
     if side == "minimize":
-        return A.AXUIElementSetAttributeValue(x, "AXMinimized", True) == 0
+        return _small(x, True)
     if A.AXUIElementIsAttributeSettable(x, "AXSize", None)[1] is not True:
         return False
-    if get(x, "AXMinimized"):
-        A.AXUIElementSetAttributeValue(x, "AXMinimized", False)
-        time.sleep(0.4)
+    _small(x, False)
     _move(x, _goal(x, side))
     end = time.monotonic() + 1.5
     while time.monotonic() < end and not is_arranged(n, side):
@@ -453,6 +474,6 @@ def arrange(n, side):
 def is_arranged(n, side):
     x = things.get(n)
     if side == "minimize":
-        return get(x, "AXMinimized") is True
+        return bool(get(x, "AXMinimized"))
     r, g = _box(x), _goal(x, side)
     return bool(r) and abs(r[0] - g[0]) < 25 and abs(r[1] - g[1]) < 25 and abs(r[2] - g[2]) < 60

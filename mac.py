@@ -4,7 +4,7 @@ Nothing here writes over an existing file: rename() and copy_file() let macOS it
 import sys
 if sys.platform != "darwin":
     sys.exit("This part is only for macOS.")
-import ctypes, errno, hashlib, json, os, plistlib, re, shutil, subprocess, threading, uuid
+import ctypes, errno, hashlib, json, os, plistlib, re, shutil, subprocess, threading, time, uuid
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -384,12 +384,6 @@ def id_of(pid):
     return str(app.bundleIdentifier() or "") if app else ""
 
 
-def hide(pid, yes):
-    """Like cmd + H. False: it was so already"""
-    app = _app_of(pid)
-    return bool(app and bool(app.isHidden()) != yes and (app.hide() if yes else app.unhide()))
-
-
 def friendly(pid):
     app = _app_of(pid) if pid else None
     return str(app.localizedName() or "") if app else ""
@@ -502,6 +496,105 @@ def cpu_use():
     if len(found) < 2:                                       # the first number is since the start of the Mac
         raise OSError("no number")
     return max(0, min(100, round(100 - float(found[-1]))))
+
+
+def start(address):
+    """A page of System Settings, only from the fixed list in mac_switches.py. True = it did not work"""
+    if not address.startswith("x-apple.systempreferences:com.apple."):
+        return True
+    try:
+        tool("/usr/bin/open", address)
+        return False
+    except (OSError, subprocess.TimeoutExpired):
+        return True
+
+
+def lock():
+    """Like ctrl + cmd + Q"""
+    x = ctypes.CDLL("/System/Library/PrivateFrameworks/login.framework/Versions/Current/login")
+    x.SACLockScreenImmediate()
+    end = time.monotonic() + 5
+    while not locked() and time.monotonic() < end:
+        time.sleep(0.05)
+    return locked()
+
+
+def locked():
+    from Quartz import CGSessionCopyCurrentDictionary
+    return bool((CGSessionCopyCurrentDictionary() or {}).get("CGSSessionScreenIsLocked"))
+
+
+def screen_off():
+    from Quartz import CGDisplayIsAsleep, CGMainDisplayID
+    tool("/usr/bin/pmset", "displaysleepnow")
+    end = time.monotonic() + 5
+    while not CGDisplayIsAsleep(CGMainDisplayID()) and time.monotonic() < end:
+        time.sleep(0.05)
+    return bool(CGDisplayIsAsleep(CGMainDisplayID()))
+
+
+def _light():
+    from Quartz import CGMainDisplayID
+    try:
+        x = ctypes.CDLL("/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices")
+        x.DisplayServicesGetBrightness.argtypes, x.DisplayServicesSetBrightness.argtypes = [ctypes.c_uint32, ctypes.POINTER(ctypes.c_float)], [ctypes.c_uint32, ctypes.c_float]
+    except AttributeError:
+        raise OSError("no brightness")
+    return x, CGMainDisplayID()
+
+
+def get_brightness():
+    (x, screen), level = _light(), ctypes.c_float(-1)
+    if x.DisplayServicesGetBrightness(screen, ctypes.byref(level)) or not 0 <= level.value <= 1:
+        raise OSError("this screen does not tell its brightness")
+    return round(level.value * 100)
+
+
+def set_brightness(level):
+    x, screen = _light()
+    if x.DisplayServicesSetBrightness(screen, level / 100):
+        raise OSError("this screen does not take a brightness")
+    time.sleep(0.2)
+    return get_brightness()
+
+
+def sleep_kind():
+    return "sleep"
+
+
+def sleep_now(kind):
+    """One second later, so the engine has saved the step before"""
+    threading.Timer(1, lambda: tool("/usr/bin/pmset", "sleepnow")).start()
+
+
+POWER = {"restart": 'tell application "System Events" to restart', "shut down": 'tell application "System Events" to shut down', "shutdown": 'tell application "System Events" to shut down'}
+
+
+def power_off(to):
+    """The normal way: every app can still ask "Save?". Never by force"""
+    try:
+        _script(POWER[to])
+        return True
+    except (OSError, KeyError, subprocess.TimeoutExpired):
+        return False
+
+
+PLAYERS = {"com.apple.Music": "Music", "com.spotify.client": "Spotify"}          # macOS lets nobody control the player of a browser
+
+
+def players():
+    """[(id, "playing" or "paused")] of the music apps that run now. None is started"""
+    out = []
+    for x in running():
+        if x["id"] in PLAYERS:
+            state = _script(f'tell application id "{x["id"]}" to player state as text')
+            if state in ("playing", "paused"):
+                out.append((x["id"], state))
+    return out
+
+
+def player_do(app, what):
+    _script(f'tell application id "{next(p for p in PLAYERS if p == app)}" to { {"play": "play", "pause": "pause", "next": "next track", "previous": "previous track"}[what]}')
 
 
 def memory():

@@ -1,11 +1,11 @@
 """The tools for a Mac. The logic (questions, Undo, never over another file, the look after a step) is the one of windows_tools.py, only the parts that touch the system are new here.
 
 READY: the tools that are written for the Mac and tested on one. Every other tool refuses with one sentence before anything happens. A tool comes into this list only together with its test in test_mac.py."""
-import errno, functools, os, re, shutil, stat, time
+import errno, functools, os, re, shutil, stat, subprocess, time
 from datetime import datetime
 from pathlib import Path
 import safety                                                # first: it takes in mac_safety
-import log, mac, mac_files, mac_safety, mac_ui, private, windows_tools
+import log, mac, mac_files, mac_safety, mac_switches, mac_ui, private, windows_tools
 from check_tools import TOOLS as LIST
 from common import load, save
 from engine import MaybeDone, ToolError
@@ -15,7 +15,9 @@ from windows_tools import Windows, nice, wrong
 
 READY = {"app.open", "app.close", "app.status", "fs.pick", "fs.search", "show.list", "file.open", "file.reveal", "fs.space", "fs.copy", "fs.move", "fs.rename", "fs.create_folder", "fs.delete", "bin.list", "bin.restore",
          "volume.set", "volume.change", "screen.capture", "device.battery", "clock.get", "calc.run", "system.info", "respond", "notify", "reminder.set", "alarm.set", "timer.set", "note.add", "note.list",
-         "ui.click", "ui.list", "ui.type", "ui.press", "ui.scroll", "window.switch", "window.arrange", "window.desktop"}
+         "ui.click", "ui.list", "ui.type", "ui.press", "ui.scroll", "window.switch", "window.arrange", "window.desktop",
+         "settings.open", "setting.get", "setting.set", "screen.lock", "screen.off", "brightness.set", "brightness.change", "music.play", "music.pause", "music.next", "music.previous", "power.set"}
+LIST["setting.set"]["ways"], LIST["settings.open"]["links"] = mac_switches.WAYS, mac_switches.PAGES
 ALLOW = "macOS does not let me use the windows of other apps yet. Please allow it: System Settings, Privacy & Security, Accessibility, Veronica. Then try it again."
 BLOCKED = ({"cmd", "q", "shift"}, {"cmd", "q", "ctrl"}, {"cmd", "q", "alt"}, {"cmd", "alt", "esc"}, {"cmd", "space"}, {"ctrl", "space"}, {"cmd", "tab"})          # log out, lock, force quit, and what belongs to macOS itself
 NOT_YET = "I can't do this on a Mac yet, so I did nothing."
@@ -83,7 +85,7 @@ class Mac(Windows):
             more = self.more.get(x["real"]["id"], "")
             if has_words(more, safety.S["forever"]):
                 raise ToolError(safety.SAY["forever"])
-            hit = " ".join(w for w in risky if has_words(more, [w]))
+            hit = " ".join(w for w in risky if re.search(rf"(?i)\b{w}", more))           # also "Deletes", "Sending"
             if hit and not has_words(x["real"]["name"], risky):
                 x["real"]["about"] = f"{x['real'].get('about', '')} {hit}".strip()
         return out
@@ -115,13 +117,13 @@ class Mac(Windows):
 
     def window_desktop(self):
         """Every app is hidden, like cmd + H. Undo shows them again"""
-        mine = [x for x in mac.running() if x["pid"] not in mac.own_programs() and x["id"].lower() not in mac_safety.ITSELF_IDS and mac.hide(x["pid"], True)]
+        mine = [x for x in mac.running() if x["pid"] not in mac.own_programs() and x["id"].lower() not in mac_safety.ITSELF_IDS and mac_ui.hide(x["pid"], True)]
         return {"undo": {"back": {"windows": [[x["pid"], x["id"]] for x in mine]}}} if mine else {}
 
     def back_window_desktop(self, windows):
         for pid, name in windows:
             if mac.id_of(pid) == name:                       # still the same app
-                mac.hide(pid, False)
+                mac_ui.hide(pid, False)
 
     # ---- apps. On a Mac an app can run without a window ----
     def _mine(self, app):
@@ -224,6 +226,38 @@ class Mac(Windows):
         if not mac.may_picture() and not mac.ask_picture():
             raise ToolError("macOS does not let me take a picture of the screen. Please allow it in System Settings, Privacy & Security, Screen Recording, then start Veronica again.")
         return super().screen_capture()
+
+    # ---- settings, music, screen ----
+    def settings_open(self, page=None):
+        if mac.start(mac_switches.PAGES[page] if page else mac_switches.P + "com.apple.systempreferences.GeneralSettings"):
+            raise ToolError(wrong("settings.open", "failed"))
+
+    def screen_off(self):
+        try:
+            return super().screen_off()
+        except (OSError, subprocess.TimeoutExpired):
+            raise ToolError(wrong("screen.off", "failed"))
+
+    def _music(self, tool):
+        what = tool.split(".")[1]
+        try:
+            every = mac.players()
+            loud, quiet = ([a for a, s in every if s == state] for state in ("playing", "paused"))
+            if not every:
+                raise ToolError("I can only control the apps Music and Spotify on a Mac, and none of them plays now.")
+            if what == "play" and loud or what == "pause" and not loud:
+                return {}
+            for app in loud if what == "pause" else (loud or quiet)[:1]:
+                mac.player_do(app, what)
+            want, end = {"play": True, "pause": False}.get(what), time.monotonic() + 3
+            while want is not None and self._loud() is not want and time.monotonic() < end:
+                time.sleep(0.1)
+        except (OSError, subprocess.TimeoutExpired):
+            raise ToolError("macOS does not let me control the music. Please allow it: System Settings, Privacy & Security, Automation, Veronica.")
+        return {"undo": {"tool": "music.pause" if what == "play" else "music.play", "args": {}}} if want is not None else {}
+
+    def _loud(self):
+        return any(s == "playing" for _, s in mac.players())
 
     # ---- files ----
     def _walk(self, top):

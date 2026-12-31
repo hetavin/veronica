@@ -292,6 +292,7 @@ def not_yet():
             a["name"] = "wifi"
         r = w.run((name, a))
         ok(not r["ok"], f"{name}: {r['lines']}")
+    ok(READY <= set(TOOLS), "known names")
     print("   not built yet:", ", ".join(sorted(set(TOOLS) - READY)))
 
 
@@ -428,6 +429,53 @@ def information():
         print("   NOT TESTED here: the screenshot, macOS has not allowed it")
 
 
+def last_tools():
+    """Settings, music, power: with a made-up macOS, because a Mac of GitHub has no Wi-Fi, no music and must stay on"""
+    import mac_switches
+    w, said, state, real, run = World("last"), [], ["paused"], mac._script, mac.running
+
+    def script(text):
+        said.append(text)
+        if "player state" in text:
+            return state[0]
+        if text.endswith((" to play", " to pause")):
+            state[0] = "playing" if text.endswith("play") else "paused"
+        return ""
+    mac._script = script
+    try:
+        mac.running = lambda: []
+        r = w.run(("music.play", {}))
+        ok(not r["ok"] and not said, f"no music app: none is started: {r['lines']}")
+        mac.running = lambda: [{"pid": 1, "id": "com.spotify.client", "name": "Spotify"}]
+        ok(w.run(("music.play", {}))["ok"] and state == ["playing"], "play")
+        ok(w.undo()["ok"] and state == ["paused"], "undo")
+        ok(w.run(("music.next", {}))["ok"] and any("next track" in x for x in said), "next")
+        # power: only with a Yes and only when the countdown came to its end
+        for to in ("restart", "shut down", "shutdown", "sleep"):
+            if to not in TOOLS["power.set"]["inputs"]["to"]["values"]:
+                continue
+            said.clear()
+            slept, mac.sleep_now = [], lambda kind: slept.append(kind)
+            w.answer, w.t.count = False, lambda text, seconds: True
+            ok(w.run(("power.set", {"to": to}))["how"] == ["denied"] and not said and not slept, f"{to} without a Yes")
+            w.answer, w.t.count = True, lambda text, seconds: False
+            ok(not w.run(("power.set", {"to": to}))["ok"] and not said and not slept, f"{to} cancelled in the countdown")
+            w.t.count = lambda text, seconds: True
+            r = w.run(("power.set", {"to": to}))
+            ok(r["ok"] and len(said) + len(slept) == 1, f"{to}: {said} {slept} {r['lines']} {w.asked[-1]}")
+        print("   power:", said, w.asked[-3:])
+    finally:
+        mac._script, mac.running = real, run
+    for name in TOOLS["setting.set"]["inputs"]["name"]["values"]:
+        ok(name in mac_switches.WAYS, f"a way for {name}")
+        try:
+            print("  ", name, w.run(("setting.get", {"name": name}))["lines"])
+        except Exception as e:
+            ok(False, f"{name}: {e!r}")
+    ok(set(TOOLS["settings.open"]["inputs"]["page"]["values"]) == set(mac_switches.PAGES), "all pages")
+    print("   brightness:", w.run(("brightness.set", {"level": 50}))["lines"])
+
+
 def notes():
     w = World("notes")
     ok(w.run(("note.add", {"text": "buy milk"}))["ok"] and any("buy milk" in x for x in w.run(("note.list", {}))["out"][0]["items"]), "a note")
@@ -444,7 +492,7 @@ def main():
         safety.MAIN[f] = TOP / f
     mac_rings.SERVICE = shared = f"Veronica test {uuid.uuid4().hex[:8]}"
     try:
-        every = (paths, programs, gate, never_over, files, trash, not_yet, apps, index, information, notes, keychain)
+        every = (paths, programs, gate, never_over, files, trash, not_yet, apps, index, information, last_tools, notes, keychain)
         if set(sys.argv[1:]) - {f.__name__ for f in every}:
             sys.exit("There is no such part.")
         for test in [f for f in every if not sys.argv[1:] or f.__name__ in sys.argv[1:]]:

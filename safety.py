@@ -340,6 +340,8 @@ def step_question(step, args, real, front, last):
     fill = {"To": args.get("to", "").capitalize().replace("Sleep", "Put to sleep"), "ON|OFF": "ON" if args.get("on") else "OFF", "keys": args.get("keys", ""), "button": clean(real.get("name", "")),
             "window": clean((front or {}).get("title") or "this window", 50), "setting": setting_name(args["name"]) if step["tool"] == "setting.set" else "", "warn": warning(args) if step["tool"] == "setting.set" else "",
             "typed": f' You just typed: "{clean(last["args"]["text"], 60)}"' if last and last["tool"] == "ui.type" else f' It would press "{clean(real["focus"][2], 60)}".' if real.get("about") and real.get("focus") and real["focus"][2] else ""}
+    if MAC and last and last["tool"] == "ui.type" and real.get("about") and real.get("focus") and real["focus"][2]:
+        fill["typed"] += f' It would press "{clean(real["focus"][2], 60)}".'
     if "path" in args:
         p = Path(args["path"])
         count = sum(1 for _, _ in zip(p.rglob("*"), range(1000))) if p.is_dir() else 0

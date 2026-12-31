@@ -40,7 +40,7 @@ jobs:
           mkdir out; i=0; pids=()
           run() { i=$((i+1)); (c=0; python "$@" > "out/$i $*.txt" 2>&1 || c=$?; echo "$c" > "out/$i.code") & }
           run test_mac.py paths programs gate never_over files trash not_yet
-          run test_mac.py apps index information notes keychain
+          run test_mac.py apps index information last_tools notes keychain
           run check_tools.py
           run test_translate.py
           run test_convert.py
@@ -50,3 +50,6 @@ jobs:
           grep -H . out/*.code
           test "$(cat out/*.code | wc -l | tr -d " ")" = "$i"      # every test has told how it ended
           test "$(cat out/*.code | sort -u)" = 0
+      - name: The lock, at the very end
+        if: always()
+        run: python test_mac_lock.py

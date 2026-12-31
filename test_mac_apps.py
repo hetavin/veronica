@@ -62,7 +62,17 @@ def field(hwnd):
     return next((x["id"] for x in mac_ui.names(hwnd) if x["kind"] == "text box"), None)
 
 
+def look_at_letters():
+    """Which way tells the letter of a key?"""
+    import Quartz as Q
+    from AppKit import NSEvent
+    for code in (0, 8, 24):
+        e = Q.CGEventCreateKeyboardEvent(None, code, True)
+        print("   key", code, "CG", repr(Q.CGEventKeyboardGetUnicodeString(e, 4, None, None)), "source", repr(Q.CGEventKeyboardGetUnicodeString(Q.CGEventCreateKeyboardEvent(Q.CGEventSourceCreate(Q.kCGEventSourceStateHIDSystemState), code, True), 4, None, None)), "NS", repr(NSEvent.eventWithCGEvent_(e).charactersIgnoringModifiers()))
+
+
 def tests():
+    look_at_letters()
     if not mac_ui.allowed():
         return ok(False, "macOS has not allowed Accessibility here: clicking and typing are NOT TESTED")
     build()
@@ -123,16 +133,14 @@ def tests():
     n = len(clicks())
 
     def change(q):
-        if len(w.asked) == 1:
-            mac_ui.A.AXUIElementSetAttributeValue(mac_ui.things[hwnd], "AXMinimized", True)
+        if len(w.asked) == 1:                                # the app shows its own question now: enter would press OK there, not Send
+            mac_ui.press_it(hwnd, found["Ask me"]["id"], "Ask me")
+            until(lambda: mac_ui.waiting(hwnd), 5)
+            time.sleep(0.5)
         return len(w.asked) == 1
     r = w.run(("ui.press", {"keys": "enter"}), answer=change)
-    mac_ui.A.AXUIElementSetAttributeValue(mac_ui.things[hwnd], "AXMinimized", False)
-    ok(len(clicks()) == n or len(w.asked) > 1, f"the window changed after the question: {w.asked} {clicks()[n:]} {r['lines']}")
-    until(lambda: mac_ui.bring(hwnd), 5)
+    ok(clicks()[n:] == ["Ask me"], f"another question came after the Yes: {w.asked} {clicks()[n:]} {r['lines']}")
     # the question of an app
-    n = len(clicks())
-    w.run(("ui.click", {"target": "Ask me"}))
     ok(until(lambda: mac_ui.waiting(hwnd), 5), "its question is seen")
     r = w.run(("ui.click", {"target": "ok"}), answer=False)
     ok(len(w.asked) >= 1 and "SHEET OK" not in clicks(), f"OK in a question about deleting asks: {w.asked} {r['lines']}")
@@ -167,8 +175,21 @@ def tests():
     r = w.run(("file.open", {"path": str(pad)}), ("ui.type", {"text": "hello from veronica"}))
     ok(mac_ui._value(next(x for x, role in mac_ui._tree(other["hwnd"]) if role == "AXTextArea")) == "hello from veronica" or not r["ok"], f"open and type: {r['lines']} {w.asked}")
     print("   open and type:", r["lines"], w.asked)
-    r = w.run(("window.switch", {"name": "VeronicaTarget"}))
-    print("   switch:", r["lines"])
+    subprocess.run(["/usr/bin/open", "-a", "Finder"])
+    until(lambda: (w.t.before() or {}).get("class") == "com.apple.finder", 8)
+    r = w.run(("window.switch", {"name": "textedit"}))
+    ok(r["ok"] and w.t.front()["class"] == "com.apple.TextEdit", f"switch: {r['lines']}")
+    r = w.run(("ui.press", {"keys": "cmd z"}))
+    print("   cmd z:", r["lines"])
+    # the pages of System Settings
+    import mac_switches
+    for page in mac_switches.PAGES:
+        r = w.run(("settings.open", {"page": page}))
+        time.sleep(1.2)
+        n2 = next((x["title"] for x in mac.windows() if x["app"] == "com.apple.systempreferences"), None)
+        print(f"   page {page}: {n2}")
+        ok(r["ok"], f"page {page}")
+    ok(mac.start("https://example.com") and mac.start("x-apple.systempreferences:evil") and mac.start("/bin/sh"), "only pages of System Settings")
     # never into a terminal
     subprocess.run(["/usr/bin/open", "-a", "Terminal"])
     ok(until(lambda: (w.t.before() or {}).get("class") == "com.apple.Terminal", 15), "Terminal is in front")
@@ -188,7 +209,7 @@ def tests():
 
 def end():
     for x in mac.running():
-        if x["id"] in ("io.github.hetavin.veronica.target", "com.apple.TextEdit", "com.apple.Terminal"):
+        if x["id"] in ("io.github.hetavin.veronica.target", "com.apple.TextEdit", "com.apple.Terminal", "com.apple.systempreferences"):
             mac.quit_app(x["pid"])
 
 

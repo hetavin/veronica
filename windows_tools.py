@@ -18,7 +18,7 @@ MAC = sys.platform == "darwin"
 if MAC:                                                    # mac_tools.py uses the parts of this file that need no Windows function
     import mac as win, mac_ui as ui
     from mac_ui import pid_of
-    switches = None
+    import mac_switches as switches
 else:
     import switches, ui, win
     from win import pid_of
@@ -37,7 +37,7 @@ RUNNERS = {"wscript.exe", "cscript.exe", "cmd.exe", "powershell.exe", "pwsh.exe"
 def wrong(tool, key, **values):
     """The sentence of tools.json"""
     text = re.sub(r"\{(\w+)\}", lambda m: str(values[m[1]]), LIST[tool]["errors"][key])
-    return text[0].upper() + text[1:]
+    return text if text.startswith("macOS") else text[0].upper() + text[1:]
 
 
 def nice(size):
