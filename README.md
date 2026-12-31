@@ -76,7 +76,6 @@ It never changes system folders, never types into a terminal and never starts pr
 
 - 🪟 [Guide for Windows](VERONICA_GUIDE.md)
 - 🍎 [Guide for the Mac](VERONICA_ON_A_MAC.md)
-- 🐞 [Bugs that were found and repaired](BUGS.md)
 
 Found a problem? [Open an issue](https://github.com/hetavin/veronica/issues) and write what you typed, what happened, and your version of Windows or macOS. Please leave out private words and file names.
 
