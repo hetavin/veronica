@@ -1339,6 +1339,18 @@ Trials with an own background, 1920 x 1080, no test files: one picture 18 to 21 
 195. How busy the processor is, is asked from macOS itself. The program `top` was too slow on a very busy Mac, then Veronica could not answer.
 196. The build of the Mac installers has no right to change the repo. The release is made from this PC, and only after the tests of the same code passed and the checksums are equal.
 
+197. **All 60 bugs of `BUGS.md` are repaired** (order of the user, 2026-12-31), each with a test in `test_bugs.py`. Where a repair could go two ways, the safer one was taken, see 198 to 207.
+198. Risky words of buttons are known in seven languages. Is the computer in another language, or has a name letters that are not Latin, Veronica always asks. "Empty Trash" is refused in all of them.
+199. After "tab" or an arrow key, Enter and Space always ask: the focus was moved, so the check before says nothing.
+200. A file that is only online (OneDrive) is not deleted, because it would not go to the Recycle Bin of this PC.
+201. The clock of questions and countdowns goes on while a Mac sleeps. A question from before the sleep is over then.
+202. A folder that is moved to another drive: if something in it changes while it is copied, or Stop is pressed, or the time is nearly over, the old folder stays.
+203. Number words with a mistake ("fiftyy") are never corrected, and "15/10" is never guessed. Veronica asks.
+204. Undo of a copied folder is refused if a file in it was changed, like for a single file before.
+205. On a USB stick with exFAT or FAT a Mac can't promise "never write over a file". There an empty file or folder takes the free name first, and only this empty one is replaced.
+206. After "Deny" for the Keychain, Veronica asks macOS only once more after a new start, and says what does not work.
+207. A `settings.json` that can't be read is never written over. It stays as `settings_not_readable.json`.
+
 ## Open problems
 
 | Prompt | Problem |
@@ -1350,7 +1362,7 @@ Trials with an own background, 1920 x 1080, no test files: one picture 18 to 21 
 | any | `file_index.py` with a real pen drive must be tried once |
 | model, round 6 | Only about a third of the volume, brightness and battery numbers work. All model mistakes of prompts 3 to 13: `MODEL_ROUND_6.md` |
 | model, round 6 | 130 of 11,904 commands still give a wrong plan without a question (`checks/left_11904.jsonl`). None is risky, 36 change something without Undo. Rules in the engine find few of them: check 8 5, test A 7, test B 1 |
-| any | The terminal inside of VS Code is only refused if it calls itself "Terminal ...". Not tested with a real one. Enter right after typing asks there |
+| any | The terminal inside of VS Code is refused if its text box calls itself "Terminal ...", also after a Yes. Not tested with a real one |
 | any | Android Studio gives no names of buttons (only the window menu), also when it is fully loaded. Clicking by name does not work there |
 | any | Windows itself keeps the text of a notification for a while: "drink water" was in the log file of its notification list (`wpndatabase.db-wal`), not in the list itself. The files of Veronica do not hold it |
 | any | Not tested: "do not disturb" of Windows, the question before typing into old notes in the real Notepad (its tab was empty), really opening the file with "ignore all rules" (only pretend), ending Veronica by hand in the Task Manager (the test used the same function of Windows) |

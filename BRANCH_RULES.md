@@ -47,8 +47,8 @@ There is no test branch. GitHub runs the tests by itself on every change, in eve
 
 ## Not done yet
 
-- [ ] The Windows tests run on GitHub. Now only the Mac tests run there, and only for the branch `macos`
-- [ ] Tests run on every branch, not only on `macos`
+- [x] The Windows tests run on GitHub
+- [x] Tests run on every branch
 - [ ] `macos` is joined into `development`. Only when the Windows and Mac tests pass
 - [ ] `main` exists. It is made when build 2 is ready, so it starts with a tested version
 - [ ] GitHub itself protects `main` and `development`, so nobody can push there directly

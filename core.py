@@ -74,6 +74,7 @@ class Core:
         self.active, self.been, self.gone, self.told_at = False, False, None, -99.0          # active: the box was opened for the keyboard. been: it really had it since it came. gone: since when another app is in front. told_at: the last new line
         self.stay = False                                    # stay: the user has given a command here, so the keyboard comes back to this window: keep_cursor()
         self.no_key = MAC                                    # the user has to know if macOS does not give the key of the saved data
+        self.remade = -9999.0                                # when a damaged file index was made new
         self.secret = []                                     # reminders whose words are not shown before the user opens the box
         self.idle, self.quiet = steady(), True         # quiet: the other thread works, but not for a command of the user
         self.runner, self.engine, self.busy, self.ready, self.quitting, self.gap, self.last_tick, self.times = None, None, True, False, False, 0.0, steady(), {}
@@ -260,7 +261,8 @@ class Core:
         import file_index
         if self.helper and self.windows.index is None:
             self.open_index()
-        if self.helper and self.helper.program and self.helper.program.poll() == file_index.BROKEN:
+        if self.helper and self.helper.program and self.helper.program.poll() == file_index.BROKEN and steady() - self.remade > 600:
+            self.remade = steady()                          # at most every 10 minutes, if it does not help
             log.line("the file index is damaged, I make it new")
             if self.windows.index:
                 self.windows.index.close()

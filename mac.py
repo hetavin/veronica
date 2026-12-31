@@ -4,7 +4,7 @@ Nothing here writes over an existing file: rename() and copy_file() let macOS it
 import sys
 if sys.platform != "darwin":
     sys.exit("This part is only for macOS.")
-import functools, ctypes, errno, hashlib, json, os, plistlib, re, shutil, subprocess, threading, time, uuid
+import functools, ctypes, errno, hashlib, json, os, plistlib, re, shutil, stat, subprocess, threading, time, uuid
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -296,22 +296,24 @@ def rename(old, new):
 
 def _rename_simple(old, new):
     """For a USB stick with exFAT or FAT: an empty thing takes the free name first, which fails if the name is taken. Then only this empty thing is replaced"""
-    if os.path.isdir(old) and not os.path.islink(old):
+    folder = os.path.isdir(old) and not os.path.islink(old)
+    if folder:
         os.mkdir(new)
-        away = os.rmdir                                      # never takes a folder with something in it
     else:
         os.close(os.open(new, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
-        away = os.unlink
     mine = os.lstat(new)
     try:
         now = os.lstat(new)
-        if not os.path.samestat(mine, now) or away is os.unlink and now.st_size:
+        if not os.path.samestat(mine, now) or not folder and now.st_size:
             raise OSError(errno.EEXIST, "somebody else uses this name", new)
         os.rename(old, new)
     except OSError:
         now = os.path.lexists(new) and os.lstat(new)
-        if now and os.path.samestat(mine, now) and (away is os.rmdir or not now.st_size):
-            away(new)
+        if now and os.path.samestat(mine, now):              # only the own empty thing goes away again
+            if folder:
+                os.rmdir(new)                                # never takes a folder with something in it
+            elif not now.st_size:
+                os.unlink(new)
         raise
 
 

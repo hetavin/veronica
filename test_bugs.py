@@ -339,7 +339,7 @@ def damaged_index():
     db, made, closed = BOX / "damaged/index/files.db", [], []
     db.parent.mkdir(parents=True), db.write_bytes(b"x")
     index = types.SimpleNamespace(close=lambda: closed.append(1), about=lambda: {"files": 0, "ready": None, "building": 0})
-    w = types.SimpleNamespace(db=db, windows=types.SimpleNamespace(index=index), helper=types.SimpleNamespace(program=types.SimpleNamespace(poll=lambda: 3), began=0, start=lambda: None))
+    w = types.SimpleNamespace(remade=-9999.0, db=db, windows=types.SimpleNamespace(index=index), helper=types.SimpleNamespace(program=types.SimpleNamespace(poll=lambda: 3), began=0, start=lambda: None))
     w.open_index = lambda: made.append(db.exists())
     core.Core.index_note(w)
     ok(closed == [1] and made and made[0] is False, f"M13: closed, deleted, made again: {closed} {made}")

@@ -7,7 +7,7 @@ python test_settings.py --real     the commands in the window with the real mode
 python test_settings.py --sleep    sleeps for real, only after the ok of the user. With --short: about 5 minutes
 python test_settings.py --excel    opens the real Excel once and closes it again
 python test_settings.py --back wifi 15 F     (one of these own programs)"""
-import json, subprocess, sys, time
+import json, os, subprocess, sys, time
 from test_count import Count
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -158,6 +158,7 @@ def rules():
         # ---- power ----
         did, seconds = [], []
         win.power_off, win.sleep_now = lambda to: did.append(to) or True, lambda kind: did.append(kind)
+        win.sleep_kind = lambda: "s3"                        # a computer of GitHub can't sleep at all
         for to, question in (("restart", "Restart this PC now? Please save your work first."), ("shut down", "Shut down this PC now? Please save your work first."), ("sleep", "Put this PC to sleep now?")):
             for yes, end in ((False, True), (None, True), (True, False), (True, None), (True, True)):
                 w = World(f"p{to}{yes}{end}", answer=yes)
@@ -501,6 +502,8 @@ def hidden():
     from test_translate import Script, ready, says
     shown, keep = [], (rings.sound, win.sleep_kind)
     rings.sound = lambda kind: True
+    if os.environ.get("GITHUB_ACTIONS"):                     # it can't sleep at all. Sleeping itself is blocked in every test
+        win.sleep_kind = lambda: "s3"
     tray = type("T", (), {"ok": True, "message": lambda self, a, b: shown.append((a, b)) or True, "remove": lambda self: None})()
 
     def make(a):

@@ -154,7 +154,7 @@ def rule_e(box):
 
 
 # the half copy that was made just now, the information file of a thing that was taken out of the Recycle Bin, and moving (it fails if the new name is taken)
-GONE = {("windows_tools.py", "_copy"), ("windows_tools.py", "bin_restore"), ("win.py", "move_file")}
+GONE = {("windows_tools.py", "_sweep"), ("windows_tools.py", "bin_restore"), ("win.py", "move_file")}
 
 
 def rule_f(box):

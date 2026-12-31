@@ -100,6 +100,9 @@ def same(w):
     except OSError:                                          # no laptop, for example a computer of GitHub
         plans, light = plans[2:], lambda: None
         print("   NOT TESTED: the brightness, this screen can't change it")
+    if win.battery()["level"] is None:
+        plans = [x for x in plans if x[0][0] != "device.battery"]
+        print("   NOT TESTED: the real battery, this PC has none")
     for plan in plans:
         old = light()
         a, b = w.run(*plan), p.run(*plan)
