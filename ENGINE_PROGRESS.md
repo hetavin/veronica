@@ -1354,6 +1354,8 @@ Trials with an own background, 1920 x 1080, no test files: one picture 18 to 21 
 208. **Version "0.1.0", build "pre-released"** (order of the user, 2026-12-31). Windows and macOS want a number for the build, so `log.py` has `COUNT` too. Only their file information shows it.
 209. All three installers are built by GitHub from one commit of `main`. The Windows one is really installed, started and uninstalled there (`checks/try_installer.py`).
 
+210. **Why the tests on GitHub failed so often** (question of the user, 2026-12-31): tests that expected the user's PC (screen, battery, sound, time zone), a mistake in counting the jobs of the window, a missing import in a Mac file, and computers that GitHub lost. Now `test_bugs.py` checks that every name in the code exists, and `again.yml` starts a job again only if it never got a computer. A failed test is never repeated by itself.
+
 ## Open problems
 
 | Prompt | Problem |

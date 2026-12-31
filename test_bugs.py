@@ -313,6 +313,44 @@ def copied_folder():
     ok(cannot_undo(rule), "L7: a changed file in a folder in it")
 
 
+def stop_after_the_clock():
+    """The clock of the later plans ends while a command already waits: Stop must still work. It failed only sometimes, in test_glass.py"""
+    import queue, types, core
+    said = []
+    w = core.Core.__new__(core.Core)
+    w.engine = types.SimpleNamespace(begin=lambda: None, stop=lambda: said.append("stopped"), halt=threading.Event())
+    w.jobs, w.pending, w.busy, w.quiet, w.ready, w.wanted, w.question, w.reply_end, w.quitting, w.waiting, w.card_text, w.counting = queue.Queue(), 0, False, True, True, None, None, None, False, None, "", None
+    w.say, w._on_plans, w.tell = lambda t, *a: said.append(t), lambda p: None, lambda t, *a: said.append(t)
+    w.submit(lambda: None, True)                             # the clock
+    w.submit(lambda: None)                                   # the command
+    w._on_result(([], []))                                   # the clock has finished
+    ok(w.busy and "Ready." not in said, f"the command still runs: {w.busy} {said}")
+    w.stop()
+    ok("stopped" in said, f"Stop works: {said}")
+    w._on_result(({"kind": "done", "say": "x"}, []))
+    ok(not w.busy and said[-1] == "Ready.", f"then it is ready: {said}")
+
+
+def every_name():
+    """Each name in the code of both systems exists. A missing import in a Mac file was seen only on a Mac before"""
+    import builtins, symtable
+    here = Path(__file__).resolve().parent
+    for f in sorted(here.glob("*.py")):
+        top, known, bad = symtable.symtable(f.read_text(encoding="utf-8"), f.name, "exec"), {*dir(builtins), "__file__", "__name__", "self"}, set()
+
+        def look(table, collect):
+            for s in table.get_symbols():
+                if collect:
+                    if (table is top or s.is_declared_global()) and (s.is_assigned() or s.is_imported() or s.is_namespace()):
+                        known.add(s.get_name())
+                elif s.is_referenced() and (table is top or s.is_global()) and s.get_name() not in known:
+                    bad.add(s.get_name())
+            for t in table.get_children():
+                look(t, collect)
+        look(top, True), look(top, False)
+        ok(not bad, f"{f.name}: names that are nowhere made: {bad}")
+
+
 def pasted_yes():
     """M1: a real box of the window, never shown"""
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -762,7 +800,7 @@ def signs_and_versions():
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    parts = [cancelled_later_plan, early_yes, words_of_buttons, sleep_counts, undo_goes_on, clock_change, stop_for_later_plan, times_and_sums, names_and_words, two_commands, own_settings, index_repairs, copied_folder, pasted_yes, damaged_index] + ([no_window, languages, hide_finder, mac_files_and_keys] if MAC else [late_click, keys_and_letters, only_online, folders, music, signs_and_versions])
+    parts = [cancelled_later_plan, early_yes, words_of_buttons, sleep_counts, undo_goes_on, clock_change, stop_for_later_plan, times_and_sums, names_and_words, two_commands, own_settings, index_repairs, copied_folder, pasted_yes, damaged_index, stop_after_the_clock, every_name] + ([no_window, languages, hide_finder, mac_files_and_keys] if MAC else [late_click, keys_and_letters, only_online, folders, music, signs_and_versions])
     try:
         for part in parts:
             try:

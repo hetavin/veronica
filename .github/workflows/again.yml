@@ -1,0 +1,30 @@
+# Sometimes GitHub has no computer for a job, mostly a Mac. Then the job is cancelled before its first step, and no test has run.
+# This starts such a job again, at most two times. A test that really failed is never started again: that has to be looked at.
+name: Lost computers
+on:
+  workflow_run:
+    workflows: [Windows, Mac, Installers]
+    types: [completed]
+permissions:
+  actions: write                                             # only to start a run again. It takes no code from the repo and publishes nothing
+  contents: read
+jobs:
+  again:
+    if: github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ github.event.workflow_run.id }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - run: |
+          now=$(gh api "repos/$GH_REPO/git/ref/heads/$BRANCH" -q .object.sha || true)
+          if [ "$now" != "$SHA" ]; then echo "There is a newer version of this branch. Nothing to do."; exit 0; fi
+          jobs=$(gh api "repos/$GH_REPO/actions/runs/$RUN/jobs?per_page=100")
+          lost=$(echo "$jobs" | jq '[.jobs[] | select(.conclusion == "cancelled" and (.steps | length) == 0)] | length')
+          other=$(echo "$jobs" | jq '[.jobs[] | select(.conclusion != "success" and .conclusion != "skipped" and ((.conclusion == "cancelled" and (.steps | length) == 0) | not))] | length')
+          echo "lost: $lost, really failed: $other"
+          if [ "$lost" -gt 0 ] && [ "$other" -eq 0 ]; then gh api -X POST "repos/$GH_REPO/actions/runs/$RUN/rerun-failed-jobs"; fi

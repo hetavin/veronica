@@ -73,6 +73,7 @@ class Core:
         self.tab_on, self.tabs = False, win.TabKeys(lambda: self.news.put(("alt_tab", None)))          # is Alt + Tab ours just now?
         self.active, self.been, self.gone, self.told_at = False, False, None, -99.0          # active: the box was opened for the keyboard. been: it really had it since it came. gone: since when another app is in front. told_at: the last new line
         self.stay = False                                    # stay: the user has given a command here, so the keyboard comes back to this window: keep_cursor()
+        self.pending = 1                                     # jobs of the other thread that are not finished. The first one is loading the model
         self.no_key = MAC                                    # the user has to know if macOS does not give the key of the saved data
         self.remade = -9999.0                                # when a damaged file index was made new
         self.secret = []                                     # reminders whose words are not shown before the user opens the box
@@ -373,7 +374,7 @@ class Core:
     def submit(self, job, quiet=False):
         """Gives the other thread one job. An old Stop ends here, a new one counts from now on"""
         self.engine.begin()
-        self.busy, self.quiet = True, quiet
+        self.busy, self.quiet, self.pending = True, quiet, self.pending + 1
         if not quiet:
             self.say("Thinking ...")
         self.jobs.put(job)
@@ -628,7 +629,8 @@ class Core:
             elif isinstance(result, dict) and result["kind"] == "error":
                 self.note_stop("the command after Stop ended with an error")
             self.wanted = None
-        self.busy, self.idle = False, steady()
+        self.pending = max(0, self.pending - 1)
+        self.busy, self.idle = self.pending > 0, steady()    # only the last job ends it: the clock of the later plans can finish while a command already waits
         own = bool(self.question and self.question.do)       # a question of the window itself, for example "Quit now?": it stays
         if not own:
             self._close()
@@ -641,6 +643,8 @@ class Core:
             else:
                 for line in a.get("lines") or [a["say"]]:
                     self.tell(line)
+        if self.busy:
+            return
         if not self.reply_end and not (own and self.question) and (not self.quiet or result):
             self.say("Ready.")
         if self.waiting:
