@@ -3,6 +3,7 @@ python check_all.py             about 4 minutes. You can go on working. The brig
 python check_all.py --keys      also the seven tests with real keys and mouse clicks. They start when nobody has used the PC for 20 seconds: please keep your hands off then
 python check_all.py --times 3   everything 3 times
 python check_all.py --hands     only the seven tests with real keys, and the two with folder links. test_all.bat starts it, the result is also in build/test_all.txt
+python check_all.py --only "tests.py,test_full.py --stops"      only these. The computers of GitHub use it, each one runs a part: .github/workflows/windows.yml
 The rest needs you or your ok: test_window.py --real, test_apps.py --commands, test_rings.py --real, test_screen.py --music, --off and --commands, test_settings.py --real, --excel and --sleep, test_full.py --real, --wifi, --notepad, --pen and --login-on"""
 import os, re, subprocess, sys, time
 from pathlib import Path
@@ -80,6 +81,16 @@ def main():
         sys.exit(f"A test is running, or an old test folder is still here: {', '.join(left())}")
     if "--hands" in sys.argv:
         return hands()
+    if "--only" in sys.argv:
+        tests = [t.strip() for t in sys.argv[sys.argv.index("--only") + 1].split(",")]
+        if set(tests) - {*QUIET, *KEYS}:
+            sys.exit(f"Not a test of this list: {set(tests) - {*QUIET, *KEYS}}")
+        return bool([t for t in tests if not one(t)])        # every one runs, also after a wrong one
+    if "--parts" in sys.argv:                                # is every test in the workflow of GitHub?
+        text = (HERE / ".github/workflows/windows.yml").read_text(encoding="utf-8")
+        there = [t.strip() for line in re.findall(r"tests: (.+)", text) for t in line.strip('"').split(",")]
+        print("missing:", [t for t in QUIET + KEYS if t not in there], " two times:", [t for t in set(there) if there.count(t) > 1])
+        return sorted(there) != sorted(QUIET + KEYS)
     tests, times = QUIET + (KEYS if "--keys" in sys.argv else []), int(sys.argv[sys.argv.index("--times") + 1]) if "--times" in sys.argv else 1
     rounds = 0
     for i in range(times):

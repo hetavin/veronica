@@ -1,0 +1,51 @@
+# Runs the Windows tests on computers of GitHub. It only reads this repo: no secrets, nothing is published
+name: Windows
+on:
+  push:
+    branches: ["**"]                                         # every branch, see BRANCH_RULES.md
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:                                             # python check_all.py --parts: is every test here?
+          - part: rules
+            tests: "tests.py,check_tools.py,test_rules.py,test_errors.py,test_safety.py,test_home.py"
+          - part: words
+            tests: "test_translate.py,test_convert.py,test_past.py,test_runner.py,test_pages.py"
+          - part: files
+            tests: "test_index.py,test_files.py,test_windows.py --pretend"
+          - part: screen
+            tests: "test_screen.py,test_settings.py,test_settings.py --hidden,test_rings.py"
+          - part: window
+            tests: "test_glass.py,test_box.py,test_window.py files"
+          - part: all together
+            tests: "test_full.py,test_full.py --stops,test_full.py --danger"
+          - part: keys window
+            tests: "test_box.py --keys --wait 600,test_window.py --wait 600,test_cursor.py --wait 600"
+          - part: keys apps
+            tests: "test_apps.py --wait 600,test_apps.py --notepad --wait 600,test_apps.py --slow --wait 600"
+          - part: keys typing
+            tests: "test_typing.py --runs 2 --wait 600"
+    name: windows (${{ matrix.part }})
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: python -m pip install --disable-pip-version-check -q -r requirements.txt
+      - run: python -u check_all.py --only "${{ matrix.tests }}"
+        env:
+          PYTHONIOENCODING: utf-8

@@ -2,13 +2,12 @@
 name: Mac
 on:
   push:
-    branches: [macos]
-    paths-ignore: ["*.md", "checks/mac_look.py"]             # nothing to test
+    branches: ["**"]                                         # every branch, see BRANCH_RULES.md
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: mac
+  group: mac-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   test:
