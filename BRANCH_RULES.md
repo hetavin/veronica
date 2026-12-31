@@ -49,9 +49,8 @@ There is no test branch. GitHub runs the tests by itself on every change, in eve
 
 - [x] The Windows tests run on GitHub
 - [x] Tests run on every branch
-- [ ] `macos` is joined into `development`. Only when the Windows and Mac tests pass
+- [x] `macos` is joined into `development` (2026-12-31, all 13 test groups green)
 - [ ] `main` exists. It is made when build 2 is ready, so it starts with a tested version
-- [ ] GitHub itself protects `main` and `development`, so nobody can push there directly
+- [x] GitHub protects `development`: only code with 13 green test groups gets in, and nobody can delete it
+- [ ] The same protection for `main`, when it exists
 - [ ] One workflow builds all three installers. Now the Windows installer is made on the user's PC with `make_installer.py`
-
-Until `macos` is joined, the Mac work stays in the branch `macos`.
