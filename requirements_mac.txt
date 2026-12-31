@@ -1,0 +1,7 @@
+Viper-Nlu==0.1.0
+tzdata==2026.6
+cryptography==51.0.1
+pyobjc-framework-Cocoa==12.2.2
+pyobjc-framework-FSEvents==12.2.2
+pyobjc-framework-Security==12.2.2
+pyobjc-framework-Quartz==12.2.2

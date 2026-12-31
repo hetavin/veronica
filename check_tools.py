@@ -7,6 +7,23 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 DOC = json.loads((HERE / "tools.json").read_text(encoding="utf-8"))
 TOOLS, PLAN = DOC["tools"], DOC["plan"]
+
+
+def mac_words(x):
+    """The sentences for the user on a Mac. Only these, never the fixed lists of the checks"""
+    if isinstance(x, dict):
+        return {k: mac_words(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [mac_words(v) for v in x]
+    for a, b in (("Recycle Bin", "Trash"), ("This PC", "This Mac"), ("this PC", "this Mac"), ("the PC", "the Mac"), ("Windows", "macOS")) if isinstance(x, str) else ():
+        x = x.replace(a, b)
+    return x
+
+
+if sys.platform == "darwin":
+    DOC["safety"]["say"], DOC["report"] = mac_words(DOC["safety"]["say"]), mac_words(DOC["report"])
+    for t in TOOLS.values():
+        t.update({k: mac_words(t[k]) for k in ("errors", "question", "do", "done", "warning") if k in t})
 LINK = re.compile(r"\{\{steps\.(\w+)\.output\.(\w+)\}\}")
 IS = {"whole number": lambda v: type(v) is int, "true or false": lambda v: type(v) is bool}
 

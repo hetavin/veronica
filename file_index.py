@@ -17,16 +17,25 @@ KINDS = {"archive": ".zip .rar .7z .tar .gz", "document": ".doc .docx .odt .rtf 
          "sheet": ".xls .xlsx .xlsm .csv .ods", "slides": ".ppt .pptx .odp", "video": ".mp4 .mkv .avi .mov .wmv .webm", "program": ".exe .msi"}
 NUMBER = {k: i for i, k in enumerate(["", "folder", *KINDS])}
 KIND_OF = {e: NUMBER[k] for k, v in KINDS.items() for e in v.split()}
+MAC = sys.platform == "darwin"
+if MAC:
+    import mac_files
+    KIND_OF.update({e: NUMBER[k] for e, k in {".pages": "document", ".numbers": "sheet", ".key": "slides", ".app": "program", ".dmg": "program", ".pkg": "program"}.items()})
+    KINDS = {k: " ".join(e for e, n in KIND_OF.items() if n == NUMBER[k]) for k in KINDS}
 SYSTEM = {n.lower() for n in DOC["safety"]["system_folders"]}
 SKIP = {n.lower() for n in DOC["safety"]["system_anywhere"]} | {n.lower() for n in DOC["index"]["leave_out"]}
 PLACES = {os.path.realpath(os.environ[v]).lower() for v in ("SystemRoot", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "ProgramData", "APPDATA", "LOCALAPPDATA") if os.environ.get(v)} | {str(HERE / "data").lower()}
-kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
-kernel32.CreateFileW.restype, kernel32.CreateFileW.argtypes = w.HANDLE, [w.LPCWSTR, w.DWORD, w.DWORD, ctypes.c_void_p, w.DWORD, w.DWORD, w.HANDLE]
-kernel32.GetCurrentProcess.restype = w.HANDLE
-kernel32.SetPriorityClass.argtypes = [w.HANDLE, w.DWORD]
-kernel32.CloseHandle.argtypes = [w.HANDLE]
-kernel32.DeviceIoControl.argtypes = [w.HANDLE, w.DWORD, ctypes.c_void_p, w.DWORD, ctypes.c_void_p, w.DWORD, ctypes.c_void_p, ctypes.c_void_p]
-kernel32.ReadDirectoryChangesW.argtypes = [w.HANDLE, ctypes.c_void_p, w.DWORD, w.BOOL, w.DWORD, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+if MAC:
+    SLASH, NEXT, cut, letter_of, root_of = "/", "0", mac_files.cut, lambda root: root, lambda letter: letter
+else:
+    SLASH, NEXT, cut, letter_of, root_of = "\\", "]", lambda path: (path[:3], path[3:]), lambda root: root[0].upper(), lambda letter: f"{letter}:\\"       # NEXT: the sign after the slash. cut: (the root of the drive, the rest)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateFileW.restype, kernel32.CreateFileW.argtypes = w.HANDLE, [w.LPCWSTR, w.DWORD, w.DWORD, ctypes.c_void_p, w.DWORD, w.DWORD, w.HANDLE]
+    kernel32.GetCurrentProcess.restype = w.HANDLE
+    kernel32.SetPriorityClass.argtypes = [w.HANDLE, w.DWORD]
+    kernel32.CloseHandle.argtypes = [w.HANDLE]
+    kernel32.DeviceIoControl.argtypes = [w.HANDLE, w.DWORD, ctypes.c_void_p, w.DWORD, ctypes.c_void_p, w.DWORD, ctypes.c_void_p, ctypes.c_void_p]
+    kernel32.ReadDirectoryChangesW.argtypes = [w.HANDLE, ctypes.c_void_p, w.DWORD, w.BOOL, w.DWORD, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
 
 TABLES = """
 CREATE TABLE IF NOT EXISTS state(key TEXT PRIMARY KEY, value);
@@ -100,32 +109,37 @@ def slips(word):
 
 
 # ---- drives ----
-def drive_number(root):
-    """The number of the disk, or None if nothing is in the drive"""
-    n = w.DWORD()
-    old = kernel32.SetErrorMode(1)                           # no Windows box "please insert a disk"
-    good = kernel32.GetVolumeInformationW(w.LPCWSTR(root), None, 0, ctypes.byref(n), None, None, None, 0)
-    kernel32.SetErrorMode(old)
-    return f"{n.value:08X}" if good else None
+if MAC:
+    from mac_files import Watch, drive_number, drives, is_usb, starts as places_to_read
+else:
+    def drive_number(root):
+        """The number of the disk, or None if nothing is in the drive"""
+        n = w.DWORD()
+        old = kernel32.SetErrorMode(1)                           # no Windows box "please insert a disk"
+        good = kernel32.GetVolumeInformationW(w.LPCWSTR(root), None, 0, ctypes.byref(n), None, None, None, 0)
+        kernel32.SetErrorMode(old)
+        return f"{n.value:08X}" if good else None
 
+    def is_usb(root):
+        """Pen drive, memory card or an outside disk: it can be pulled out, so its folder is never held open"""
+        if kernel32.GetDriveTypeW(w.LPCWSTR(root)) == 2:
+            return True
+        h = kernel32.CreateFileW("\\\\.\\" + root[:2], 0, 3, None, 3, 0, None)
+        if h in (None, w.HANDLE(-1).value):
+            return False
+        ask, out, n = (ctypes.c_uint32 * 3)(0, 0, 0), ctypes.create_string_buffer(1024), w.DWORD()
+        good = kernel32.DeviceIoControl(h, 0x2D1400, ask, 12, out, 1024, ctypes.byref(n), None)
+        kernel32.CloseHandle(h)
+        return bool(good) and int.from_bytes(out.raw[28:32], "little") in (4, 7, 12, 13)      # FireWire, USB, SD, MMC
 
-def is_usb(root):
-    """Pen drive, memory card or an outside disk: it can be pulled out, so its folder is never held open"""
-    if kernel32.GetDriveTypeW(w.LPCWSTR(root)) == 2:
-        return True
-    h = kernel32.CreateFileW("\\\\.\\" + root[:2], 0, 3, None, 3, 0, None)
-    if h in (None, w.HANDLE(-1).value):
-        return False
-    ask, out, n = (ctypes.c_uint32 * 3)(0, 0, 0), ctypes.create_string_buffer(1024), w.DWORD()
-    good = kernel32.DeviceIoControl(h, 0x2D1400, ask, 12, out, 1024, ctypes.byref(n), None)
-    kernel32.CloseHandle(h)
-    return bool(good) and int.from_bytes(out.raw[28:32], "little") in (4, 7, 12, 13)      # FireWire, USB, SD, MMC
+    def drives():
+        """The roots of all disks of this PC, without network and CD"""
+        mask = kernel32.GetLogicalDrives()
+        return [f"{c}:\\" for i, c in enumerate(string.ascii_uppercase) if mask >> i & 1 and kernel32.GetDriveTypeW(w.LPCWSTR(f"{c}:\\")) in (2, 3)]
 
-
-def drives():
-    """The roots of all disks of this PC, without network and CD"""
-    mask = kernel32.GetLogicalDrives()
-    return [f"{c}:\\" for i, c in enumerate(string.ascii_uppercase) if mask >> i & 1 and kernel32.GetDriveTypeW(w.LPCWSTR(f"{c}:\\")) in (2, 3)]
+    def places_to_read():
+        """What the index reads: every drive. On a Mac only the folder of the user and the other disks"""
+        return drives()
 
 
 def settings(db):
@@ -177,7 +191,7 @@ class Index:
         if not number:
             return None
         self._begin()
-        self.con.execute("INSERT INTO drives(number, letter, usb) VALUES(?, ?, ?) ON CONFLICT(number) DO UPDATE SET letter = excluded.letter", (number, root[0].upper(), is_usb(root)))
+        self.con.execute("INSERT INTO drives(number, letter, usb) VALUES(?, ?, ?) ON CONFLICT(number) DO UPDATE SET letter = excluded.letter", (number, letter_of(root), is_usb(root)))
         return self.con.execute("SELECT id FROM drives WHERE number = ?", (number,)).fetchone()[0]
 
     def _folder_id(self, drive, path, make=False):
@@ -204,7 +218,7 @@ class Index:
 
     def _below(self, path):
         """A condition for a folder and everything in it"""
-        return ("(d.path = ? OR d.path >= ? AND d.path < ?)", [path, path + "\\", path + "]"]) if path else ("1", [])
+        return ("(d.path = ? OR d.path >= ? AND d.path < ?)", [path, path + SLASH, path + NEXT]) if path else ("1", [])
 
     def _remove_below(self, drive, path):
         """Everything in a folder that is gone"""
@@ -222,12 +236,18 @@ class Index:
     # ---- which files belong into the index ----
     def _skip(self, parent, name, s):
         """parent: the full path of the folder"""
+        if MAC:
+            return mac_files.hidden(name, s) or stat.S_ISDIR(s.st_mode) and (name.lower().startswith("node_modules") or name.lower() in SKIP or os.path.join(parent, name).lower() in PLACES or os.path.join(parent, name).lower() in self.out)
         if s.st_file_attributes & (stat.FILE_ATTRIBUTE_HIDDEN | stat.FILE_ATTRIBUTE_SYSTEM) or name.startswith((".", "~$", "$")) or getattr(s, "st_reparse_tag", 0) in (stat.IO_REPARSE_TAG_SYMLINK, stat.IO_REPARSE_TAG_MOUNT_POINT):
             return True
         if not stat.S_ISDIR(s.st_mode):
             return False
         low, full = name.lower(), os.path.join(parent, name).lower()
         return low in SKIP or low.startswith("node_modules") or len(parent) <= 3 and low in SYSTEM or full in PLACES or full in self.out
+
+    def _is_folder(self, name, s):
+        """A package of a Mac, for example a photo library, counts as one file: nobody looks into it"""
+        return stat.S_ISDIR(s.st_mode) and not (MAC and os.path.splitext(name)[1].lower() in mac_files.PACKAGES)
 
     def _read(self, folder):
         """{name: (is folder, size, date)} of one folder. None: Windows does not let us in, {}: it is gone"""
@@ -238,7 +258,7 @@ class Index:
                     try:
                         s = e.stat(follow_symlinks=False)
                         if not self._skip(folder, e.name, s):
-                            is_folder = stat.S_ISDIR(s.st_mode)
+                            is_folder = self._is_folder(e.name, s)
                             out[e.name] = (is_folder, 0 if is_folder else s.st_size, int(s.st_mtime))
                     except (OSError, ValueError):
                         pass
@@ -251,7 +271,7 @@ class Index:
     # ---- reading the disk ----
     def _one_folder(self, drive, path):
         """Compares one folder with the index. Returns the folders in it: [(path, is it new)]"""
-        root = f"{self.letters[drive]}:\\"
+        root = root_of(self.letters[drive])
         disk = self._read(root + path)
         if disk is None:
             return []
@@ -263,7 +283,7 @@ class Index:
                 break
         self._begin()
         fid = self._folder_id(drive, path, True)
-        known, gone, inner = {}, [], path + "\\" if path else ""
+        known, gone, inner = {}, [], path + SLASH if path else ""
         for i, name, kind, size, date in self.con.execute("SELECT id, name, kind, size, date FROM files WHERE folder = ?", (fid,)).fetchall():
             now = disk.get(name)
             if now is None or now[0] != (kind == 1) or name in known:
@@ -285,12 +305,12 @@ class Index:
 
     def sync(self, start, step=lambda: None):
         """Everything below a folder: only what is different is written"""
-        root = start[:3]
+        root = cut(start)[0]
         drive = self._drive(root)
         if drive is None:
             return False
-        self.letters = {**self.letters, drive: root[0].upper()}
-        stack = [os.path.normpath(start)[3:]]
+        self.letters = {**self.letters, drive: letter_of(root)}
+        stack = [cut(os.path.normpath(start))[1]]
         while stack:
             stack += [p for p, _ in self._one_folder(drive, stack.pop())]
             step()
@@ -302,14 +322,14 @@ class Index:
         path = os.path.normpath(path)
         parent, name = os.path.split(path)
         with self.lock:
-            drive = self._drive(path[:3])
-            fid = drive and self._folder_id(drive, parent[3:])
+            drive = self._drive(cut(path)[0])
+            fid = drive and self._folder_id(drive, cut(parent)[1])
             if not name or not fid:                          # its folder is not in the index, so it is not either
                 return self._commit(True)
-            self.letters = {**self.letters, drive: path[0].upper()}
+            self.letters = {**self.letters, drive: letter_of(cut(path)[0])}
             try:
                 s = os.lstat(path)
-                real = None if self._skip(parent, name, s) else (stat.S_ISDIR(s.st_mode), s.st_size, int(s.st_mtime))
+                real = None if self._skip(parent, name, s) else (self._is_folder(name, s), s.st_size, int(s.st_mtime))
             except (OSError, ValueError):
                 real = None
             self._begin()
@@ -321,7 +341,7 @@ class Index:
                 self._remove(rows)
                 for _, old, is_folder in rows:
                     if is_folder:
-                        self._remove_below(drive, path[3:])
+                        self._remove_below(drive, cut(path)[1])
                 if real:
                     self._begin()
                     self._add(fid, name, real[0], 0 if real[0] else real[1], real[2])
@@ -334,9 +354,9 @@ class Index:
         path = os.path.normpath(path)
         with self.lock:
             self.reload()
-            drive = self._drive(path[:3])
+            drive = self._drive(cut(path)[0])
             if drive:
-                self._remove_below(drive, path[3:])
+                self._remove_below(drive, cut(path)[1])
             self._commit(True)
         self.update(path)
 
@@ -344,7 +364,7 @@ class Index:
     def _here(self):
         """The drives that are connected now: {id: letter}"""
         out = {}
-        numbers = {drive_number(r): r[0] for r in drives()}
+        numbers = {drive_number(r): letter_of(r) for r in drives()}
         for i, number, letter in self.con.execute("SELECT id, number, letter FROM drives").fetchall():
             if number in numbers:
                 out[i] = numbers[number]
@@ -367,9 +387,9 @@ class Index:
             if folders is not None:
                 parts = []
                 for f in folders:
-                    drive = next((i for i, c in here.items() if c == str(f)[0].upper()), None)
+                    drive = next((i for i, c in here.items() if c == letter_of(cut(str(f))[0])), None)
                     if drive is not None:
-                        rule, v = self._below(os.path.normpath(str(f))[3:])
+                        rule, v = self._below(cut(os.path.normpath(str(f)))[1])
                         parts.append(f"f.folder IN (SELECT id FROM folders d WHERE d.drive = {drive} AND {rule})")
                         values += v
                 rules.append("(" + (" OR ".join(parts) or "0") + ")")
@@ -418,7 +438,7 @@ class Index:
                 break
             skip += len(rows)
             for drive, folder, name, kind, size, date in rows:
-                path = os.path.join(f"{here[drive]}:\\{folder}", name)
+                path = os.path.join(root_of(here[drive]) + folder, name)
                 try:                                         # does it still exist, and is it still like that?
                     s = os.lstat(path)
                 except (OSError, ValueError):
@@ -447,39 +467,40 @@ class Index:
 
 # ---- the helper program ----------------------------------------------------------------------------------------------------------
 
-class Watch(threading.Thread):
-    """Listens to one drive. It only puts names into the queue, so it is fast enough for many changes at once"""
+if not MAC:
+    class Watch(threading.Thread):
+        """Listens to one drive. It only puts names into the queue, so it is fast enough for many changes at once"""
 
-    def __init__(self, start, news):
-        super().__init__(daemon=True)
-        self.start_folder, self.news = start, news
-        self.handle = kernel32.CreateFileW(start, 1, 7, None, 3, 0x02000000, None)
-        self.good = self.handle not in (None, w.HANDLE(-1).value)
+        def __init__(self, start, news):
+            super().__init__(daemon=True)
+            self.start_folder, self.news = start, news
+            self.handle = kernel32.CreateFileW(start, 1, 7, None, 3, 0x02000000, None)
+            self.good = self.handle not in (None, w.HANDLE(-1).value)
 
-    def run(self):
-        buffer, n = ctypes.create_string_buffer(1 << 20), w.DWORD()
-        while self.good:
-            if not kernel32.ReadDirectoryChangesW(self.handle, buffer, len(buffer), True, 0x1 | 0x2 | 0x8 | 0x10 | 0x4, ctypes.byref(n), None, None):
-                self.good = False
-                self.news.put(("lost", self.start_folder))
-                return
-            if not n.value:                                  # too many changes at once: Windows has thrown them away
-                self.news.put(("all", self.start_folder))
-                continue
-            raw, at = buffer.raw[:n.value], 0
-            while True:
-                following, action, size = (int.from_bytes(raw[at + i:at + i + 4], "little") for i in (0, 4, 8))
-                name = raw[at + 12:at + 12 + size].decode("utf-16-le", "replace")
-                if not any(p in SKIP or p.startswith((".", "$", "~$")) for p in name.lower().split("\\")):
-                    self.news.put((action, os.path.join(self.start_folder, name)))
-                if not following:
-                    break
-                at += following
+        def run(self):
+            buffer, n = ctypes.create_string_buffer(1 << 20), w.DWORD()
+            while self.good:
+                if not kernel32.ReadDirectoryChangesW(self.handle, buffer, len(buffer), True, 0x1 | 0x2 | 0x8 | 0x10 | 0x4, ctypes.byref(n), None, None):
+                    self.good = False
+                    self.news.put(("lost", self.start_folder))
+                    return
+                if not n.value:                                  # too many changes at once: Windows has thrown them away
+                    self.news.put(("all", self.start_folder))
+                    continue
+                raw, at = buffer.raw[:n.value], 0
+                while True:
+                    following, action, size = (int.from_bytes(raw[at + i:at + i + 4], "little") for i in (0, 4, 8))
+                    name = raw[at + 12:at + 12 + size].decode("utf-16-le", "replace")
+                    if not any(p in SKIP or p.startswith((".", "$", "~$")) for p in name.lower().split("\\")):
+                        self.news.put((action, os.path.join(self.start_folder, name)))
+                    if not following:
+                        break
+                    at += following
 
 
 def helper(db, starts):
     """The own program. It ends when Veronica ends"""
-    background = kernel32.SetPriorityClass(kernel32.GetCurrentProcess(), 0x00100000)        # lowest priority for the processor, the disk and the memory
+    background = os.nice(10) < 0 if MAC else kernel32.SetPriorityClass(kernel32.GetCurrentProcess(), 0x00100000)        # lowest priority for the processor, the disk and the memory
     news = queue.Queue()
 
     def orders():
@@ -508,7 +529,7 @@ def helper(db, starts):
     def read_all(places):
         began = time.time()
         for start in places:
-            root = start[:3]
+            root = cut(start)[0]
             if start not in watches and not is_usb(root):
                 watches[start] = Watch(start, news)          # first listen, then read: nothing is lost between
                 if watches[start].good:
@@ -519,7 +540,7 @@ def helper(db, starts):
                 all_again[start] = time.monotonic() + 30
             seen[start] = (drive_number(root), time.monotonic())
         return time.time() - began
-    now = lambda: [s for s in starts or drives() if drive_number(s[:3])]
+    now = lambda: [s for s in starts or places_to_read() if drive_number(cut(s)[0])]
     seconds = read_all(now())
     x._begin()
     if not x.state("first seconds"):
@@ -557,13 +578,13 @@ def helper(db, starts):
             for folder in sorted(many, key=len):
                 if len(many[folder]) > 200:                  # quicker to compare the whole folder
                     with x.lock:
-                        drive = x._drive(folder[:3])
-                        if drive and x._folder_id(drive, folder[3:]):
-                            x.letters = {**x.letters, drive: folder[0].upper()}
-                            fresh = x._one_folder(drive, folder[3:])
+                        drive = x._drive(cut(folder)[0])
+                        if drive and x._folder_id(drive, cut(folder)[1]):
+                            x.letters = {**x.letters, drive: letter_of(cut(folder)[0])}
+                            fresh = x._one_folder(drive, cut(folder)[1])
                             for path, new in fresh:
                                 if new or paths.get(os.path.join(folder, os.path.basename(path))):
-                                    x.sync(folder[:3] + path)
+                                    x.sync(cut(folder)[0] + path)
                         x._commit(True)
                 else:
                     for p in sorted(many[folder], key=len):
@@ -580,13 +601,13 @@ def helper(db, starts):
                 seen.pop(s)
                 watches.pop(s, None)
             for s in here:
-                if s not in seen or seen[s][0] != drive_number(s[:3]) or s not in watches and t - seen[s][1] > 300:
+                if s not in seen or seen[s][0] != drive_number(cut(s)[0]) or s not in watches and t - seen[s][1] > 300:
                     all_again.setdefault(s, 0)
         due = [s for s, when in all_again.items() if when <= t]
         for s in due:
             del all_again[s]
         if due:
-            read_all([s for s in due if drive_number(s[:3])])
+            read_all([s for s in due if drive_number(cut(s)[0])])
             x._begin()
             x.state("building", 0)
             x._commit(True)
@@ -602,7 +623,7 @@ class Helper:
         if not self.program or self.program.poll() is not None:
             self.db.parent.mkdir(parents=True, exist_ok=True)
             self.began = time.monotonic()
-            self.program = subprocess.Popen(home.command("file_index.py", str(self.db), *map(str, self.starts or [])), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=0x08000000, cwd=str(HERE))
+            self.program = subprocess.Popen(home.command("file_index.py", str(self.db), *map(str, self.starts or [])), stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=0 if MAC else 0x08000000, cwd=str(HERE))
 
     def again(self):
         """The settings are different"""

@@ -3,9 +3,12 @@ hide_run(rec): a run file.   hide_record(record, result): a line of the saved co
 A later plan that is not over keeps its words, or it could not do its work. When it is over, hide_run() is used on it too."""
 import copy, json, re, sys
 from pathlib import Path
-import rings
 from check_tools import DOC
 from common import load, save
+if sys.platform == "darwin":
+    import mac_rings as rings
+else:
+    import rings
 
 TEXT = {"ui.type": "text", "note.add": "text", "reminder.set": "text", "notify": "text"}
 FIXED = {x.lower().rstrip(".") for x in DOC["report"]["own_texts"]}          # texts of the engine itself: they may stay

@@ -566,6 +566,14 @@ def copy_file(old, new):
         raise ctypes.WinError(ctypes.get_last_error())
 
 
+rename = os.rename                                          # Windows itself refuses a name that is taken. A Mac does not: see mac.py
+
+
+def copy_tree(old, new):
+    import shutil
+    return shutil.copytree(old, new)
+
+
 def move_file(old, new):
     """Fails if the new name is taken. To another drive: Windows copies it first, then takes the old one away. Not for a folder to another drive"""
     kernel32.MoveFileExW.argtypes = [w.LPCWSTR, w.LPCWSTR, w.DWORD]

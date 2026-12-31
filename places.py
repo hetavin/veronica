@@ -1,12 +1,15 @@
 """The time in a place, without internet: the time zones of Windows, the list of countries and cities of the package tzdata, and some more names.
     look("London") -> ("London", "Europe/London")     Unknown: this place is not known.   Several: a country with several times"""
-import re, unicodedata
+import re, sys, unicodedata
 from datetime import datetime
 from functools import lru_cache
 from importlib import resources
 from zoneinfo import ZoneInfo
-import win
 from common import near
+if sys.platform == "darwin":
+    import mac as win
+else:
+    import win
 
 E, C, M, P = "America/New_York", "America/Chicago", "America/Denver", "America/Los_Angeles"
 CITIES = {E: "new york city,nyc,ny,washington,washington dc,boston,miami,atlanta,philadelphia,orlando,tampa,cleveland,akron,pittsburgh,charlotte,baltimore,jacksonville,columbus,cincinnati,buffalo,raleigh", C: "dallas,houston,austin,san antonio,milwaukee,minneapolis,des moines,st louis,new orleans,kansas city,nashville,memphis,oklahoma city,omaha",

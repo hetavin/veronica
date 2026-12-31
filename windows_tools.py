@@ -3,18 +3,23 @@
     tools = Windows(state, roots, tell, index).tools     state: folder for the list of apps. tell(text): shows an answer. index: an Index of file_index.py
     roots: None = everywhere. A list = only in these folders, for tests: then without an index it looks at the disk itself
 ToolError = nothing was changed. MaybeDone = something may have changed. The safety checks run before, in safety.py."""
-import functools, json, os, re, shutil, sqlite3, stat, threading, time
+import functools, json, os, re, shutil, sqlite3, stat, sys, threading, time
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
-import calc, log, places, safety, switches, ui, win
+import calc, log, places, safety
 from check_tools import TOOLS as LIST
 from common import load, save
 from engine import SAY, AskAgain, MaybeDone, ToolError, clash, needed
 from file_index import KINDS, drive_number, drives, fits, free_name, is_usb, renamed, split
 from past import past, size
 from translate import has_words, near, spoken_length
-from win import pid_of
+if sys.platform == "darwin":                              # mac_tools.py uses the parts of this file that need no Windows function
+    import mac as win
+    pid_of = switches = ui = None
+else:
+    import switches, ui, win
+    from win import pid_of
 
 SURE = ("yes", "ok", "continue", "proceed", "allow", "agree", "accept", "next", "ja")          # what these buttons do is only in the text of their window
 ANSWERS = {"enter", "space", "y", "j"}                       # keys that can answer a question window
@@ -106,7 +111,7 @@ class Windows:
             self.apps = (load(self.file) or {}).get("apps")
         if self.apps is None or again:
             every = win.list_apps()
-            self.apps = [x for x in every if x["name"] and not x["id"].lower().startswith(("http:", "https:")) and Path(x["target"] or "").suffix.lower() in ("", ".exe", ".msc", ".cpl")
+            self.apps = [x for x in every if x["name"] and not x["id"].lower().startswith(("http:", "https:")) and Path(x["target"] or "").suffix.lower() in ("", ".exe", ".msc", ".cpl", ".app")
                          and "msiexec" not in (x["target"] or "").lower() and not re.search(r"(?i)\b(uninstall|remove|deinstall|readme|website|documentation|manual)", x["name"])]
             save(self.file, {"made": datetime.now().isoformat(), "installed": now or win.installed(), "apps": self.apps})
         return self.apps
@@ -1105,10 +1110,10 @@ class Windows:
                 return win.copy_file(p, new)
             half = free_name(new.with_name("Veronica copies " + new.name))
             try:
-                shutil.copytree(p, half)
+                win.copy_tree(p, half)
                 if self._size(half) != total:
                     raise OSError("not everything was copied")
-                os.rename(half, new)
+                win.rename(half, new)
             except (OSError, shutil.Error):
                 shutil.rmtree(half, ignore_errors=True)      # only what was made here just now
                 raise
@@ -1163,7 +1168,7 @@ class Windows:
         if os.path.lexists(new) and not os.path.samefile(p, new):                    # only other capital letters: the same file
             raise ToolError(wrong("fs.rename", "exists", name=new.name))
         try:
-            os.rename(p, new)
+            win.rename(p, new)
         except OSError as e:
             raise self._refused("fs.rename", e, p)
         self._changed(p, new)
@@ -1222,7 +1227,7 @@ class Windows:
         if not old.parent.is_dir():
             raise ToolError(wrong("bin.restore", "no_place"))
         try:
-            os.rename(item, old)
+            win.rename(item, old)
         except FileExistsError:
             raise ToolError(wrong("bin.restore", "exists"))
         except OSError:

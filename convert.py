@@ -4,7 +4,7 @@ This file only puts Hinglish, number words and "half past six" into words that w
     schedule("tomorrow at 8 pm", now, zone)  -> ({"at": "2026-12-29T20:00:00+05:30"}, None)
     schedule("tomorrow at 7", now, zone)     -> (None, "In the morning or in the evening?")
     seconds("dedh ghanta")                   -> (5400, None)"""
-import ctypes, re
+import ctypes, re, sys
 from datetime import datetime, timedelta
 import when
 
@@ -177,6 +177,9 @@ def seconds(text, answers=()):
 
 def local_zone():
     """The name of the time zone of this PC, for example Asia/Kolkata. Windows has it in icu.dll"""
+    if sys.platform == "darwin":
+        import mac
+        return mac.local_zone()
     name, error = ctypes.create_unicode_buffer(128), ctypes.c_int(0)
     ctypes.WinDLL("icu.dll").ucal_getDefaultTimeZone(name, 128, ctypes.byref(error))
     if error.value > 0 or not name.value:

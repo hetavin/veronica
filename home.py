@@ -8,9 +8,10 @@ from pathlib import Path
 
 FROZEN = bool(getattr(sys, "frozen", False))
 HERE = Path(__file__).resolve().parent
-DATA = Path(os.environ["LOCALAPPDATA"], "Veronica") if FROZEN else HERE / "data"
+APPS = Path.home() / "Library/Application Support" if sys.platform == "darwin" else Path(os.environ["LOCALAPPDATA"])          # where programs keep their data
+DATA = APPS / "Veronica" if FROZEN else HERE / "data"
 OLD_NAME = "MindSync"                                        # the only place in the code with the old name: its data is looked for once
-OLD_DATA = Path(os.environ["LOCALAPPDATA"], OLD_NAME)
+OLD_DATA = APPS / OLD_NAME
 
 
 def command(file, *args):

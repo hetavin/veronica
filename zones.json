@@ -1,0 +1,558 @@
+[
+[
+"(UTC+04:30) Kabul",
+"Asia/Kabul"
+],
+[
+"(UTC-09:00) Alaska",
+"America/Anchorage"
+],
+[
+"(UTC-10:00) Aleutian Islands",
+"America/Adak"
+],
+[
+"(UTC+07:00) Barnaul, Gorno-Altaysk",
+"Asia/Barnaul"
+],
+[
+"(UTC+03:00) Kuwait, Riyadh",
+"Asia/Riyadh"
+],
+[
+"(UTC+04:00) Abu Dhabi, Muscat",
+"Asia/Dubai"
+],
+[
+"(UTC+03:00) Baghdad",
+"Asia/Baghdad"
+],
+[
+"(UTC-03:00) City of Buenos Aires",
+"America/Buenos_Aires"
+],
+[
+"(UTC+04:00) Astrakhan, Ulyanovsk",
+"Europe/Astrakhan"
+],
+[
+"(UTC-04:00) Atlantic Time (Canada)",
+"America/Halifax"
+],
+[
+"(UTC+09:30) Darwin",
+"Australia/Darwin"
+],
+[
+"(UTC+08:45) Eucla",
+"Australia/Eucla"
+],
+[
+"(UTC+10:00) Canberra, Melbourne, Sydney",
+"Australia/Sydney"
+],
+[
+"(UTC+04:00) Baku",
+"Asia/Baku"
+],
+[
+"(UTC-01:00) Azores",
+"Atlantic/Azores"
+],
+[
+"(UTC-03:00) Salvador",
+"America/Bahia"
+],
+[
+"(UTC+06:00) Dhaka",
+"Asia/Dhaka"
+],
+[
+"(UTC+03:00) Minsk",
+"Europe/Minsk"
+],
+[
+"(UTC+11:00) Bougainville Island",
+"Pacific/Bougainville"
+],
+[
+"(UTC-06:00) Saskatchewan",
+"America/Regina"
+],
+[
+"(UTC-01:00) Cabo Verde Is.",
+"Atlantic/Cape_Verde"
+],
+[
+"(UTC+04:00) Yerevan",
+"Asia/Yerevan"
+],
+[
+"(UTC+09:30) Adelaide",
+"Australia/Adelaide"
+],
+[
+"(UTC-06:00) Central America",
+"America/Guatemala"
+],
+[
+"(UTC+06:00) Bishkek",
+"Asia/Almaty"
+],
+[
+"(UTC-04:00) Cuiaba",
+"America/Cuiaba"
+],
+[
+"(UTC+01:00) Belgrade, Bratislava, Budapest, Ljubljana, Prague",
+"Europe/Budapest"
+],
+[
+"(UTC+01:00) Sarajevo, Skopje, Warsaw, Zagreb",
+"Europe/Warsaw"
+],
+[
+"(UTC+11:00) Solomon Is., New Caledonia",
+"Pacific/Guadalcanal"
+],
+[
+"(UTC-06:00) Central Time (US & Canada)",
+"America/Chicago"
+],
+[
+"(UTC-06:00) Guadalajara, Mexico City, Monterrey",
+"America/Mexico_City"
+],
+[
+"(UTC+12:45) Chatham Islands",
+"Pacific/Chatham"
+],
+[
+"(UTC+08:00) Beijing, Chongqing, Hong Kong, Urumqi",
+"Asia/Shanghai"
+],
+[
+"(UTC-05:00) Havana",
+"America/Havana"
+],
+[
+"(UTC-12:00) International Date Line West",
+"Etc/GMT+12"
+],
+[
+"(UTC+03:00) Nairobi",
+"Africa/Nairobi"
+],
+[
+"(UTC+10:00) Brisbane",
+"Australia/Brisbane"
+],
+[
+"(UTC+02:00) Chisinau",
+"Europe/Chisinau"
+],
+[
+"(UTC-03:00) Brasilia",
+"America/Sao_Paulo"
+],
+[
+"(UTC-06:00) Easter Island",
+"Pacific/Easter"
+],
+[
+"(UTC-05:00) Eastern Time (US & Canada)",
+"America/New_York"
+],
+[
+"(UTC-05:00) Chetumal",
+"America/Cancun"
+],
+[
+"(UTC+02:00) Cairo",
+"Africa/Cairo"
+],
+[
+"(UTC+05:00) Ekaterinburg",
+"Asia/Yekaterinburg"
+],
+[
+"(UTC+12:00) Fiji",
+"Pacific/Fiji"
+],
+[
+"(UTC+02:00) Helsinki, Kyiv, Riga, Sofia, Tallinn, Vilnius",
+"Europe/Kiev"
+],
+[
+"(UTC+04:00) Tbilisi",
+"Asia/Tbilisi"
+],
+[
+"(UTC+00:00) Dublin, Edinburgh, Lisbon, London",
+"Europe/London"
+],
+[
+"(UTC-02:00) Greenland",
+"America/Godthab"
+],
+[
+"(UTC+00:00) Monrovia, Reykjavik",
+"Atlantic/Reykjavik"
+],
+[
+"(UTC+02:00) Athens, Bucharest",
+"Europe/Bucharest"
+],
+[
+"(UTC-05:00) Haiti",
+"America/Port-au-Prince"
+],
+[
+"(UTC-10:00) Hawaii",
+"Pacific/Honolulu"
+],
+[
+"(UTC+05:30) Chennai, Kolkata, Mumbai, New Delhi",
+"Asia/Calcutta"
+],
+[
+"(UTC+03:30) Tehran",
+"Asia/Tehran"
+],
+[
+"(UTC+02:00) Jerusalem",
+"Asia/Jerusalem"
+],
+[
+"(UTC+03:00) Amman",
+"Asia/Amman"
+],
+[
+"(UTC+02:00) Kaliningrad",
+"Europe/Kaliningrad"
+],
+[
+"(UTC+09:00) Seoul",
+"Asia/Seoul"
+],
+[
+"(UTC+02:00) Tripoli",
+"Africa/Tripoli"
+],
+[
+"(UTC+14:00) Kiritimati Island",
+"Pacific/Kiritimati"
+],
+[
+"(UTC+10:30) Lord Howe Island",
+"Australia/Lord_Howe"
+],
+[
+"(UTC+11:00) Magadan",
+"Asia/Magadan"
+],
+[
+"(UTC-03:00) Punta Arenas",
+"America/Punta_Arenas"
+],
+[
+"(UTC-09:30) Marquesas Islands",
+"Pacific/Marquesas"
+],
+[
+"(UTC+04:00) Port Louis",
+"Indian/Mauritius"
+],
+[
+"(UTC+02:00) Beirut",
+"Asia/Beirut"
+],
+[
+"(UTC-03:00) Montevideo",
+"America/Montevideo"
+],
+[
+"(UTC+01:00) Casablanca",
+"Africa/Casablanca"
+],
+[
+"(UTC-07:00) Mountain Time (US & Canada)",
+"America/Denver"
+],
+[
+"(UTC-07:00) La Paz, Mazatlan",
+"America/Chihuahua"
+],
+[
+"(UTC+06:30) Yangon (Rangoon)",
+"Asia/Rangoon"
+],
+[
+"(UTC+07:00) Novosibirsk",
+"Asia/Novosibirsk"
+],
+[
+"(UTC+02:00) Windhoek",
+"Africa/Windhoek"
+],
+[
+"(UTC+05:45) Kathmandu",
+"Asia/Katmandu"
+],
+[
+"(UTC+12:00) Auckland, Wellington",
+"Pacific/Auckland"
+],
+[
+"(UTC-03:30) Newfoundland",
+"America/St_Johns"
+],
+[
+"(UTC+11:00) Norfolk Island",
+"Pacific/Norfolk"
+],
+[
+"(UTC+08:00) Irkutsk",
+"Asia/Irkutsk"
+],
+[
+"(UTC+07:00) Krasnoyarsk",
+"Asia/Krasnoyarsk"
+],
+[
+"(UTC+09:00) Pyongyang",
+"Asia/Pyongyang"
+],
+[
+"(UTC+06:00) Omsk",
+"Asia/Omsk"
+],
+[
+"(UTC-04:00) Santiago",
+"America/Santiago"
+],
+[
+"(UTC-08:00) Pacific Time (US & Canada)",
+"America/Los_Angeles"
+],
+[
+"(UTC-08:00) Baja California",
+"America/Tijuana"
+],
+[
+"(UTC+05:00) Islamabad, Karachi",
+"Asia/Karachi"
+],
+[
+"(UTC-03:00) Asuncion",
+"America/Asuncion"
+],
+[
+"(UTC+05:00) Astana",
+"Asia/Qyzylorda"
+],
+[
+"(UTC+01:00) Brussels, Copenhagen, Madrid, Paris",
+"Europe/Paris"
+],
+[
+"(UTC+11:00) Chokurdakh",
+"Asia/Srednekolymsk"
+],
+[
+"(UTC+12:00) Anadyr, Petropavlovsk-Kamchatsky",
+"Asia/Kamchatka"
+],
+[
+"(UTC+04:00) Izhevsk, Samara",
+"Europe/Samara"
+],
+[
+"(UTC+03:00) Moscow, St. Petersburg",
+"Europe/Moscow"
+],
+[
+"(UTC-03:00) Cayenne, Fortaleza",
+"America/Cayenne"
+],
+[
+"(UTC-05:00) Bogota, Lima, Quito, Rio Branco",
+"America/Bogota"
+],
+[
+"(UTC-04:00) Georgetown, La Paz, Manaus, San Juan",
+"America/La_Paz"
+],
+[
+"(UTC-03:00) Saint Pierre and Miquelon",
+"America/Miquelon"
+],
+[
+"(UTC+11:00) Sakhalin",
+"Asia/Sakhalin"
+],
+[
+"(UTC+13:00) Samoa",
+"Pacific/Apia"
+],
+[
+"(UTC+00:00) Sao Tome",
+"Africa/Sao_Tome"
+],
+[
+"(UTC+04:00) Saratov",
+"Europe/Saratov"
+],
+[
+"(UTC+07:00) Bangkok, Hanoi, Jakarta",
+"Asia/Bangkok"
+],
+[
+"(UTC+08:00) Kuala Lumpur, Singapore",
+"Asia/Singapore"
+],
+[
+"(UTC+02:00) Harare, Pretoria",
+"Africa/Johannesburg"
+],
+[
+"(UTC+02:00) Juba",
+"Africa/Juba"
+],
+[
+"(UTC+05:30) Sri Jayawardenepura",
+"Asia/Colombo"
+],
+[
+"(UTC+02:00) Khartoum",
+"Africa/Khartoum"
+],
+[
+"(UTC+03:00) Damascus",
+"Asia/Damascus"
+],
+[
+"(UTC+08:00) Taipei",
+"Asia/Taipei"
+],
+[
+"(UTC+10:00) Hobart",
+"Australia/Hobart"
+],
+[
+"(UTC-03:00) Araguaina",
+"America/Araguaina"
+],
+[
+"(UTC+09:00) Osaka, Sapporo, Tokyo",
+"Asia/Tokyo"
+],
+[
+"(UTC+07:00) Tomsk",
+"Asia/Tomsk"
+],
+[
+"(UTC+13:00) Nuku'alofa",
+"Pacific/Tongatapu"
+],
+[
+"(UTC+09:00) Chita",
+"Asia/Chita"
+],
+[
+"(UTC+03:00) Istanbul",
+"Europe/Istanbul"
+],
+[
+"(UTC-05:00) Turks and Caicos",
+"America/Grand_Turk"
+],
+[
+"(UTC+08:00) Ulaanbaatar",
+"Asia/Ulaanbaatar"
+],
+[
+"(UTC-05:00) Indiana (East)",
+"America/Indianapolis"
+],
+[
+"(UTC-07:00) Arizona",
+"America/Phoenix"
+],
+[
+"(UTC) Coordinated Universal Time",
+"Etc/UTC"
+],
+[
+"(UTC+12:00) Coordinated Universal Time+12",
+"Etc/GMT-12"
+],
+[
+"(UTC+13:00) Coordinated Universal Time+13",
+"Etc/GMT-13"
+],
+[
+"(UTC-02:00) Coordinated Universal Time-02",
+"Etc/GMT+2"
+],
+[
+"(UTC-08:00) Coordinated Universal Time-08",
+"Etc/GMT+8"
+],
+[
+"(UTC-09:00) Coordinated Universal Time-09",
+"Etc/GMT+9"
+],
+[
+"(UTC-11:00) Coordinated Universal Time-11",
+"Etc/GMT+11"
+],
+[
+"(UTC-04:00) Caracas",
+"America/Caracas"
+],
+[
+"(UTC+10:00) Vladivostok",
+"Asia/Vladivostok"
+],
+[
+"(UTC+03:00) Volgograd",
+"Europe/Volgograd"
+],
+[
+"(UTC+08:00) Perth",
+"Australia/Perth"
+],
+[
+"(UTC+01:00) West Central Africa",
+"Africa/Lagos"
+],
+[
+"(UTC+01:00) Amsterdam, Berlin, Bern, Rome, Stockholm, Vienna",
+"Europe/Berlin"
+],
+[
+"(UTC+07:00) Hovd",
+"Asia/Hovd"
+],
+[
+"(UTC+05:00) Ashgabat, Tashkent",
+"Asia/Tashkent"
+],
+[
+"(UTC+02:00) Gaza, Hebron",
+"Asia/Hebron"
+],
+[
+"(UTC+10:00) Guam, Port Moresby",
+"Pacific/Port_Moresby"
+],
+[
+"(UTC+09:00) Yakutsk",
+"Asia/Yakutsk"
+],
+[
+"(UTC-07:00) Yukon",
+"America/Whitehorse"
+]
+]

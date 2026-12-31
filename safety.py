@@ -9,12 +9,16 @@
         r["say"]  one sentence for the user
     gate.done(step, args)                          after the step has worked
     command_question(plan, said, setting)          the two measured tests. They are OFF in settings.py"""
-import ctypes, functools, os, re, stat
+import ctypes, functools, os, re, stat, sys
 from pathlib import Path
-import log, win
+import log
 from check_tools import DOC, LINK, PLAN, TOOLS, conditions, wrong_value
 from common import limited, schedule_errors
 from translate import FIX, has_words, near, step_asks, words
+
+MAC = sys.platform == "darwin"                              # the Mac has its own rules for paths and programs: mac_safety.py
+if not MAC:
+    import win
 
 S = DOC["safety"]
 SAY = S["say"]
@@ -37,6 +41,8 @@ class NotThere(Refused):
 
 def main_folder(guid):
     """A main folder of the user, also if it is inside of OneDrive"""
+    if MAC:
+        return None
     out = ctypes.c_wchar_p()
     if ctypes.windll.shell32.SHGetKnownFolderPath(ctypes.byref(win.guid(guid)), 0, None, ctypes.byref(out)):
         return None
@@ -142,6 +148,13 @@ def no_terminal(front):
         raise Refused(SAY["terminal"])
 
 
+if MAC:
+    import mac_safety
+    from mac_safety import HOME, MAIN, drive_type, front_window, good_name, inside, is_program, no_system, no_terminal, not_main, own, real_path
+    REAL_MAIN = list(MAIN.values())
+    S["windows_itself"] = [*S["windows_itself"], *mac_safety.ITSELF]
+
+
 # ---- check 1: the whole plan ----------------------------------------------------------------------------------------
 
 def fixed_case(step, args):
@@ -150,6 +163,8 @@ def fixed_case(step, args):
     if tool == "ui.press":
         keys = set(args["keys"].split())
         if {"shift", "delete"} <= keys:
+            raise Refused(SAY["forever"])
+        if MAC and mac_safety.keys_forbidden(keys):
             raise Refused(SAY["forever"])
     if tool == "ui.type" and re.search(r"[\x00-\x1f\x7f]", args["text"]):
         raise Refused(SAY["one_line"])                       # a new line works like the Enter key, and Enter must ask
@@ -228,7 +243,7 @@ def _check_plan(plan):
                 linked[a] = v
             elif t["inputs"].get(a, {}).get("only_links"):
                 raise Refused(SAY["links"])
-        stand_in = {a: [] if t["inputs"][a]["type"] == "list" else "C:\\x" for a in linked}       # the real value comes later, then check 2 looks again
+        stand_in = {a: [] if t["inputs"][a]["type"] == "list" else "/x" if MAC else "C:\\x" for a in linked}       # the real value comes later, then check 2 looks again
         values_ok(s, {**args, **stand_in})
         fixed_case(s, {**args, **stand_in})
         for a in ("path", "file", "folder"):
@@ -281,6 +296,8 @@ def look(step, args, real, front, last):
                 raise NotThere(SAY["gone"])
             if tool in ("file.open", "app.open") and p.is_file() and not p.suffix:
                 raise Refused(SAY["program"])
+            if MAC and tool in ("file.open", "app.open"):
+                mac_safety.may_open(p)
             if tool == "fs.delete" and drive_type(p) != 3:
                 raise Refused(SAY["no_bin"])                 # on a pen drive Windows would delete it for good
             args[a] = str(p)
