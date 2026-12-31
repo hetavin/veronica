@@ -1351,6 +1351,9 @@ Trials with an own background, 1920 x 1080, no test files: one picture 18 to 21 
 206. After "Deny" for the Keychain, Veronica asks macOS only once more after a new start, and says what does not work.
 207. A `settings.json` that can't be read is never written over. It stays as `settings_not_readable.json`.
 
+208. **Version "0.1.0", build "pre-released"** (order of the user, 2026-12-31). Windows and macOS want a number for the build, so `log.py` has `COUNT` too. Only their file information shows it.
+209. All three installers are built by GitHub from one commit of `main`. The Windows one is really installed, started and uninstalled there (`checks/try_installer.py`).
+
 ## Open problems
 
 | Prompt | Problem |

@@ -1,9 +1,9 @@
-"""Only on a Mac: makes build/out/Veronica-<version>-build<number>-<processor>.dmg and its SHA256, and tries the finished app. Nothing is uploaded.
+"""Only on a Mac: makes build/out/Veronica-<version>-<build>-<processor>.dmg and its SHA256, and tries the finished app. Nothing is uploaded.
 It has no paid signature of Apple: macOS warns at the first start, and the user must allow the app in the settings of macOS.
 python make_mac.py        needs the Python of .github/mac_env.sh. It makes the app for the processor of this Mac: Intel and Apple are two files"""
 import hashlib, os, platform, plistlib, shutil, struct, subprocess, sys, tempfile, time
 from pathlib import Path
-from log import BUILD as COUNT, NUMBER
+from log import BUILD as NAME, COUNT, NUMBER
 from home import HERE
 
 BUILD = HERE / "build"
@@ -118,7 +118,7 @@ def main():
     bad = too_new(APP)
     for x in bad:
         print("   WRONG: too new or for another processor:", x)
-    dmg = BUILD / f"out/Veronica-{NUMBER}-build{COUNT}-{platform.machine()}.dmg"
+    dmg = BUILD / f"out/Veronica-{NUMBER}-{NAME}-{platform.machine()}.dmg"
     dmg.parent.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as t:
         run("/usr/bin/ditto", APP, Path(t, "Veronica.app"))

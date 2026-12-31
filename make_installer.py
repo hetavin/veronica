@@ -1,10 +1,11 @@
-"""Makes the installer: build/out/Veronica-Setup-<version>-build<number>.exe and its SHA256. Nothing is uploaded.
+"""Makes the installer: build/out/Veronica-Setup-<version>-<build>.exe and its SHA256. Nothing is uploaded.
 python make_installer.py            needs: pip install -r requirements_build.txt, and Inno Setup in build/inno
 python make_installer.py --test     also build/test/VeronicaTest.exe: test_installed.py as a program
 python make_installer.py --pack     only the installer, from the program folder that is there
 python make_installer.py --program  only the program folder build/dist/Veronica"""
-import hashlib, shutil, subprocess, sys, time
-from log import BUILD as COUNT, NUMBER, VERSION
+import hashlib, os, shutil, subprocess, sys, time
+from pathlib import Path
+from log import BUILD as NAME, COUNT, NUMBER, VERSION
 from home import HERE
 
 BUILD = HERE / "build"
@@ -32,11 +33,12 @@ def main():
 
 
 def pack(start):
+    inno = next(p for p in (BUILD / "inno/ISCC.exe", Path(os.environ["ProgramFiles(x86)"], "Inno Setup 6/ISCC.exe")) if p.exists())
     for i in range(3):                                       # the virus scanner may hold the new file for a moment
-        if subprocess.run([str(BUILD / "inno/ISCC.exe"), "/Qp", f"/DVersion={NUMBER}", f"/DBuild={COUNT}", str(HERE / "installer/Veronica.iss")], check=i == 2).returncode == 0:
+        if subprocess.run([str(inno), "/Qp", f"/DVersion={NUMBER}", f"/DBuild={NAME}", f"/DCount={COUNT}", str(HERE / "installer/Veronica.iss")], check=i == 2).returncode == 0:
             break
         time.sleep(5)
-    setup = BUILD / f"out/Veronica-Setup-{NUMBER}-build{COUNT}.exe"
+    setup = BUILD / f"out/Veronica-Setup-{NUMBER}-{NAME}.exe"
     number = hashlib.sha256(setup.read_bytes()).hexdigest()
     setup.with_suffix(".sha256").write_text(f"{number}  {setup.name}\n", encoding="ascii")
     print(f"installer: {setup.stat().st_size / 1e6:.0f} MB, {time.time() - start:.0f} s\nSHA256 {number}")

@@ -30,7 +30,8 @@ The same keys, **Escape** or a click into another app close the box. Veronica go
 | Windows 11 | Yes. It is made and tested here (version 23H2). The clear glass look needs version 22H2 or newer |
 | Windows 10, 64 bit | It can be installed, but it was **not tested** on a real Windows 10 PC. The box is dark and plain, without glass |
 | Windows 7, 8 and 32 bit | No |
-| Mac, Linux, phones | No |
+| Mac | Yes, with an own app: [VERONICA_ON_A_MAC.md](VERONICA_ON_A_MAC.md) |
+| Linux, phones | No |
 
 You need about 180 MB on the disk and no administrator rights. Every Windows user on the PC has an own Veronica with own data. A second screen and enlarged display (scaling) are not tested yet.
 

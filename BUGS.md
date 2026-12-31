@@ -2,7 +2,7 @@
 
 Found on 2026-12-31 in Veronica 0.1.0 build 1, for Windows and Mac. Sorted from high to low.
 
-**60 bugs: 0 critical, 15 high, 22 medium, 23 low.** **All 60 are repaired** in the code since 2026-12-31. The repairs come with build 2. The published build 1 does not have them.
+**60 bugs: 0 critical, 15 high, 22 medium, 23 low.** **All 60 are repaired** in the code since 2026-12-31. The repairs are in the version "0.1.0 pre-released" for Windows and Mac.
 
 | Level | What it means |
 |---|---|

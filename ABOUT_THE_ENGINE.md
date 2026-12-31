@@ -1,6 +1,6 @@
 # Veronica Execution Engine: everything in one file
 
-As of 30 December 2026. Newest version: **Veronica 0.1.0 build 1**. Before, the program had another name (builds 1 to 3).
+As of 30 December 2026. Newest version: **Veronica 0.1.0 pre-released**. Before, the program had another name (builds 1 to 3).
 
 ## 1. What it is
 
@@ -217,7 +217,7 @@ The full rules are in `ENGINE_RULES.md`. They change only with your yes.
 ## 8. What comes next
 
 1. Pass all tests 3 times in a row (about 1 hour without mouse and keyboard).
-2. You install Veronica build 1 (it is ready: `build/out/Veronica-Setup-0.1.0-build1.exe`).
+2. You install Veronica 0.1.0 pre-released (it is ready: `build/out/Veronica-Setup-0.1.0-pre-released.exe`).
 3. You look if your data is fine. Only then the copy `data_copy_2026-12-29` may be deleted.
 4. Prompt 17: one week of real use.
 5. Prompt 18: five other people for one week.

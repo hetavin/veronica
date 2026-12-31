@@ -5,7 +5,7 @@ from PyInstaller.utils.hooks import collect_data_files
 
 HERE = Path(SPECPATH).parent
 sys.path.insert(0, str(HERE))
-from log import BUILD as COUNT, NUMBER
+from log import COUNT, NUMBER
 
 files = [(str(HERE / f), ".") for f in ("tools.json", "check.svg", "veronica.ico", "zones.json")]
 a = Analysis([str(HERE / "window.py")], pathex=[str(HERE)], datas=files + collect_data_files("viper_nlu") + collect_data_files("tzdata"),

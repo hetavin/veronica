@@ -11,7 +11,7 @@ Decided by the user on 2026-12-31. They count for the GitHub repo `hetavin/veron
 | `development` | forever | All new work for Windows and Mac comes together here |
 | `feature/<name>` | short | One new feature, for example `feature/smaller-mac-app` |
 | `fix/<name>` | short | One bug, for example `fix/cancel-shutdown` |
-| `release/<version>-build<number>` | short | A version that is being made ready, for example `release/0.1.0-build2`. Only last repairs |
+| `release/<version>-<build>` | short | A version that is being made ready, for example `release/0.1.0-pre-released`. Only last repairs |
 
 There is no test branch. GitHub runs the tests by itself on every change, in every branch.
 
@@ -39,18 +39,18 @@ There is no test branch. GitHub runs the tests by itself on every change, in eve
 5. A repaired bug is marked as repaired in `BUGS.md`.
 
 **A release**
-1. Make `release/<version>-build<number>` from `development`. Set the version and build number in `log.py`.
+1. Make `release/<version>-<build>` from `development`. Set the version, the build name and `COUNT` in `log.py`.
 2. Only repairs from here on. Each one also goes back into `development`.
 3. All tests green on Windows and Mac. Build all three installers from the same commit and compare their checksums.
 4. Ask the user. After the yes: join into `main`, set the tag, publish the release.
 5. Delete the release branch.
 
-## Not done yet
+## Checklist
 
 - [x] The Windows tests run on GitHub
 - [x] Tests run on every branch
 - [x] `macos` is joined into `development` (2026-12-31, all 13 test groups green)
-- [ ] `main` exists. It is made when build 2 is ready, so it starts with a tested version
+- [x] `main` exists. It starts with the version 0.1.0 pre-released
 - [x] GitHub protects `development`: only code with 13 green test groups gets in, and nobody can delete it
-- [ ] The same protection for `main`, when it exists
-- [ ] One workflow builds all three installers. Now the Windows installer is made on the user's PC with `make_installer.py`
+- [x] The same protection for `main`
+- [x] One workflow builds all three installers: `.github/workflows/installers.yml`, for `main` and `release/...`
