@@ -8,6 +8,7 @@ python test_settings.py --sleep    sleeps for real, only after the ok of the use
 python test_settings.py --excel    opens the real Excel once and closes it again
 python test_settings.py --back wifi 15 F     (one of these own programs)"""
 import json, os, subprocess, sys, time
+import convert
 from test_count import Count
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -547,7 +548,7 @@ def hidden():
         due = datetime.now().astimezone() + timedelta(minutes=4)
         shown.clear()
         later = app.engine.later
-        later.add({"plan_version": "2", "goal": "", "schedule": {"repeat": "daily", "time": f"{due:%H:%M}", "timezone": ZONE}, "steps": [{"id": "s1", "tool": "power.set", "args": {"to": "shut down"}}]})
+        later.add({"plan_version": "2", "goal": "", "schedule": {"repeat": "daily", "time": f"{due:%H:%M}", "timezone": convert.local_zone()}, "steps": [{"id": "s1", "tool": "power.set", "args": {"to": "shut down"}}]})
         words = f"Veronica will shut down the PC at {due:%H:%M}. Cancel?"
         ok(h.until(lambda: app.warnings, 5) and shown == [("Veronica", words)], f"{shown}")
         h.do(lambda: app.command("restart my pc"))
