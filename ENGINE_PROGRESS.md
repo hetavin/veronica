@@ -90,6 +90,8 @@ The 5 commands (2026-12-28, real output, one run each):
 
 ## Now
 
+**2026-12-31, the Mac installers as a pre-release (order of the user: "build and publish as pre-release").** Tag `v0.1.0-mac-build1` = commit 86decf7. On that code all tests that can run passed on the four GitHub Macs (run 52917477317), and `.github/workflows/mac_build.yml` built both files (run 52917491614). The release is marked as not tested on a real Mac. Copies: `build/out`. `development` is unchanged.
+
 **2026-12-31, Intel Macs and macOS 12 (order of the user: "make it also for intel processor and can use in lower macos such as 12").** Two files: `Veronica-0.1.0-build1-x86_64.dmg` (Intel) and `-arm64.dmg` (Apple). `make_mac.py` reads in every program file which macOS it needs: the newest need is 12.0 in both. Both apps started on macOS 15 and loaded the command model.
 
 | GitHub Mac | Result |
@@ -1334,6 +1336,8 @@ Trials with an own background, 1920 x 1080, no test files: one picture 18 to 21 
 192. The Mac app uses Qt 6.9.3 (the last one for macOS 12), cryptography 48.0.1 (the last one for Intel) and onnxruntime 1.22.2 from conda-forge (the one of PyPI needs macOS 13.4). Windows keeps its own versions.
 193. Until macOS 12 the pages of the settings have other names. Veronica uses them there. "Storage" has no page there, so she says where to click.
 194. In `tests.py` Stop was pressed "after 0.05 seconds", and on a busy Mac this failed once. Now it is pressed while the step runs. The real program uses `stop_stays`: there only a new command ends a Stop.
+195. How busy the processor is, is asked from macOS itself. The program `top` was too slow on a very busy Mac, then Veronica could not answer.
+196. The build of the Mac installers has no right to change the repo. The release is made from this PC, and only after the tests of the same code passed and the checksums are equal.
 
 ## Open problems
 
