@@ -94,8 +94,14 @@ def same(w):
     answer = lambda out: ("respond", {"answer": OUT + out + "}}"})
     plans = [[("brightness.set", {"level": 45})], [("brightness.change", {"by": -10})], [("screen.capture", {})], [("device.battery", {}), answer("text")], [("clock.get", {"place": "London"}), answer("text")], [("calc.run", {"expression": "nine times nine"}), answer("text")],
              *([("system.info", {"about": a}), answer("text")] for a in TOOLS["system.info"]["inputs"]["about"]["values"]), [("app.status", {"name": "notepad"}), answer("text")]]
+    try:
+        win.get_brightness()
+        light = win.get_brightness
+    except OSError:                                          # no laptop, for example a computer of GitHub
+        plans, light = plans[2:], lambda: None
+        print("   NOT TESTED: the brightness, this screen can't change it")
     for plan in plans:
-        old = win.get_brightness()
+        old = light()
         a, b = w.run(*plan), p.run(*plan)
         x, y = ([{k: v for k, v in (o or {}).items() if not (plan[0][0] == "system.info" and k == "value")} for o in r["out"]] for r in (a, b))
         ok(a["ok"] and b["ok"] and [form(o) for o in x] == [form(o) for o in y], f"{plan[0]}: {a['lines']}\n      real    {[form(o) for o in x]}\n      pretend {[form(o) for o in y]}")

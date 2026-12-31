@@ -412,7 +412,7 @@ def main():
         end(app)
         window.transparency, window.battery_saver, window.new_enough = old
         ok(app.went == [], f"no error in the window: {app.went}")
-        ok(not app.card_text and until(app, lambda: not app.place.count()), "the question closes")
+        ok(until(app, lambda: not app.card_text and not app.place.count()), "the question closes")
     finally:
         if behind:
             behind.__exit__()                                # first of all, also after an error

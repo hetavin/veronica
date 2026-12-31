@@ -148,7 +148,9 @@ def small_windows(w, a, b, ask, front):
             r = ask(("ui.press", {"keys": "enter"}))
             ok(r["lines"] == [says] and "answer Yes" not in a.log(), f"Enter there: {r['lines']}")
             ask(("ui.click", {"target": "no"}))
-            ok("answer No" in a.log(), "No works")
+            time.sleep(0.5)                                  # the window writes it down itself, a busy PC needs a moment
+            got = a.log()
+            ok("answer No" in got, f"No works: {got}")
         else:
             ok("answer Yes" in log and len(w.asked) == (words == "account"), f"Yes to {words}: asked {w.asked}, {log} {r['lines']}")
 

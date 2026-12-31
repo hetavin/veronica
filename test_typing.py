@@ -175,6 +175,9 @@ def main():
     if "--remove" in sys.argv:
         return remove_notepad()
     names, runs, table = option("--apps", ",".join(APPS)).split(","), int(option("--runs", 20)), []
+    if os.environ.get("GITHUB_ACTIONS"):                     # there is no new Notepad, no Office and no Brave
+        print("   NOT TESTED here:", ", ".join(APPS[n] for n in names if n != "classic"))
+        names = ["classic"]
     BOX.mkdir(parents=True, exist_ok=True)
     tools = Windows(BOX / "engine", [BOX], lambda text: print("   Veronica:", text))
     tools.close_office = lambda: True

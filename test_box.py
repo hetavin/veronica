@@ -29,7 +29,7 @@ def box(folder):
         app.hide()
         ok(not app.is_shown() and not app.clock.isActive(), "closed: the glass does not look at the screen any more")
         app._visible()
-        ok(app.root.x() > 900 and app.root.y() < 20, "it comes back in the corner")
+        ok(app.root.geometry().getRect() == at.getRect(), "it comes back in the corner")
         app.hide()
         # ---- a click elsewhere: the clock is given by the test ----
         real, old_out = win.user32.GetForegroundWindow, app.outside

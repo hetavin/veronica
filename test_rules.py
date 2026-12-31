@@ -190,7 +190,9 @@ def rule_g(box):
 def rule_h(box):
     """The words of the user never go into a terminal"""
     run = places(lambda n: name(n).startswith(("subprocess.", "os.system", "os.popen", "os.spawn", "os.exec", "os.startfile")))
-    ok(run == {("file_index.py", "start"), ("win.py", "list_apps"), ("win.py", "power_off")}, f"only 3 places start another program: {run}")
+    run = {x for x in run if not x[0].startswith("make_")}   # they build the installers, they are no part of Veronica
+    mac = {("mac.py", "tool"), ("mac_rings.py", "play"), ("mac_switches.py", "read")}
+    ok(run == {("file_index.py", "start"), ("win.py", "list_apps"), ("win.py", "power_off")} | mac, f"only 3 places on Windows and 3 on a Mac start another program: {run}")
     ok(isinstance(win.LIST_APPS, str) and not places(lambda n: isinstance(n, ast.Assign) and "LIST_APPS" in ast.unparse(n.targets[0]) and not isinstance(n.value, ast.Constant)), "the text for PowerShell is fixed")
     ok(not inspect.signature(win.list_apps).parameters, "and nothing can be given to it")
     ok(not places(lambda n: isinstance(n, ast.keyword) and n.arg == "shell"), "no shell=True")

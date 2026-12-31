@@ -153,7 +153,11 @@ def main():
             ok(flashed == [app.hwnd()] and not app.stay and not h.mine(), f"{what}: the taskbar button blinks once and there is no fight: {flashed}")
         h.do(app.show)
         h.do(lambda: win.flash(app.hwnd()))                  # the real function: no error
-    volume = win.get_volume()
+    try:
+        volume = win.get_volume()
+    except OSError:                                          # a computer of GitHub
+        volume = None
+        print("   NOT TESTED: the volume, there is no sound device")
     try:
         with_app(app, test)
     finally:
@@ -164,7 +168,8 @@ def main():
         if app.windows and app.windows.index:
             app.windows.index.close()
         test_copies.end_notepad()
-        win.set_volume(*volume)
+        if volume:
+            win.set_volume(*volume)
         time.sleep(0.3)
         test_windows.tidy()
     if times:
