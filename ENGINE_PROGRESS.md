@@ -90,6 +90,17 @@ The 5 commands (2026-12-28, real output, one run each):
 
 ## Now
 
+**2026-12-31, Intel Macs and macOS 12 (order of the user: "make it also for intel processor and can use in lower macos such as 12").** Two files: `Veronica-0.1.0-build1-x86_64.dmg` (Intel) and `-arm64.dmg` (Apple). `make_mac.py` reads in every program file which macOS it needs: the newest need is 12.0 in both. Both apps started on macOS 15 and loaded the command model.
+
+| GitHub Mac | Result |
+|---|---|
+| Apple, macOS 15 and 26 | every test passed |
+| Intel, macOS 15 | every test passed |
+| Intel, macOS 26 | only the tests without windows. The icon service of that Mac does not answer, so every program with an icon hangs, also without Veronica (`checks/mac_look.py`) |
+| macOS 12, 13, 14 | **NOT TESTED**: GitHub has no such Macs. That the files load does not say that every function works there |
+
+The first Mac app of this day was marked for macOS 13, but its Qt needed macOS 14. That was my mistake, it was never published. The table below is from before this change.
+
 **2026-12-31, Veronica for macOS (order of the user: "update veronica, make it perfect for mac os", "create new branch and go on but keep in mind safety is first").** It is only on the branch `macos`, `development` is unchanged. All 50 tools have a Mac version. Tested on GitHub's Macs with macOS 15.8.3 and 26.7.3 (run 52904803172), the same result on both:
 
 | Test | Passed |
@@ -103,8 +114,8 @@ The 5 commands (2026-12-28, real output, one run each):
 
 `make_mac.py` made `Veronica-0.1.0-build1-arm64.dmg` (99 MB) there; the app out of it started, with its file helper, and stayed open. The file was not kept or published.
 
-Only with a made-up macOS: music, restart, shut down, sleep. Not tested at all: a real Mac of a person, Wi-Fi, brightness, battery, sound, the first start with the permission questions, Intel Macs.
-**The Windows test suites were NOT run after these changes.** Shared files changed (`safety.py`, `windows_tools.py`, `core.py`, `window.py`, `win.py`, `file_index.py`, `translate.py` and others). On Windows only this was checked: the parts load, and `check_tools.py`. Before a merge into `development` all Windows tests must run, when the user says so.
+Only with a made-up macOS: music, restart, shut down, sleep. Not tested at all: a real Mac of a person, Wi-Fi, brightness, battery, sound, the first start with the permission questions.
+**The Windows test suites were NOT run after these changes.** Shared files changed (`safety.py`, `windows_tools.py`, `core.py`, `window.py`, `win.py`, `file_index.py`, `translate.py` and others). On Windows only this was checked: the parts load, `check_tools.py`, and `tests.py` (8 of 8, three times). Before a merge into `development` all Windows tests must run, when the user says so.
 
 **2026-12-30, Veronica 0.1.0 build 1 is made and published (order of the user: with the new name the build numbers start again at 1).** `build/out/Veronica-Setup-0.1.0-build1.exe`, SHA256 58459b7d11df7fd98f6d8921d4d78654fd7e2a3019d927a791b8dde6466fb51c (made again with the new name everywhere, see 179; the move of the data was checked with the finished program and made-up data). On GitHub: release `v0.1.0` of `hetavin/veronica`, a test version. The repo was private then and is public now. It replaced an installer with the same number and SHA256 e7dc99c8... New since build 3 of the old name: the safety repair (175 to 178), the name (179), the flower (180). It is the same code as a "Veronica build 4" of the same evening, only number and texts differ; that one and the installers 1 to 3 of the old name are deleted (order of the user). Checked: the finished program starts (hidden, pretend tools, own folder), Defender finds no threats. NOT tested: installing over the old program, the tests with the new name and icon, all tests 3 times in a row. "Build 1" to "build 3" further down mean the builds under the old name.
 
@@ -1320,6 +1331,9 @@ Trials with an own background, 1920 x 1080, no test files: one picture 18 to 21 
 189. Music only in Music and Spotify, and only if they run. macOS gives no safe way to the player of a browser.
 190. The Mac app has no paid signature, so macOS warns. The guide tells the normal way through System Settings, no command that switches the protection off.
 191. No water glass on the Mac: it would need the permission to see the screen all the time.
+192. The Mac app uses Qt 6.9.3 (the last one for macOS 12), cryptography 48.0.1 (the last one for Intel) and onnxruntime 1.22.2 from conda-forge (the one of PyPI needs macOS 13.4). Windows keeps its own versions.
+193. Until macOS 12 the pages of the settings have other names. Veronica uses them there. "Storage" has no page there, so she says where to click.
+194. In `tests.py` Stop was pressed "after 0.05 seconds", and on a busy Mac this failed once. Now it is pressed while the step runs. The real program uses `stop_stays`: there only a new command ends a Stop.
 
 ## Open problems
 

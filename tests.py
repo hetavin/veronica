@@ -1,5 +1,5 @@
 """Run: python tests.py      The basic rules of the engine, with made-up functions for 5 tools. Nothing on your PC changes. It measures times: run it alone."""
-import json, shutil, tempfile, threading, time
+import json, shutil, tempfile, time
 from datetime import datetime, timedelta
 from pathlib import Path
 from check_tools import HERE
@@ -9,6 +9,7 @@ ROOT = Path(tempfile.mkdtemp(prefix="test_engine_", dir=HERE))          # every 
 FILE = ROOT / "a.txt"
 FILE.write_text("x")
 PATH = "{{steps.s1.output.path}}"
+press_stop = [None]
 done, now, volume = [], [datetime.fromisoformat("2026-12-23T10:00:00+05:30")], [30]
 
 
@@ -24,8 +25,10 @@ def set_volume(level):
 
 
 def start_app(name):
-    """"slow" and "stuck" need longer than the limit of 0.2 seconds, "wait" does not"""
-    time.sleep({"slow": 0.6, "stuck": 4, "wait": 0.1}.get(name, 0))
+    """"slow" and "stuck" need longer than the limit of 0.2 seconds. While "wait" runs, somebody presses Stop"""
+    if name == "wait":
+        press_stop[0]()
+    time.sleep({"slow": 0.6, "stuck": 4}.get(name, 0))
     done.append(name)
 
 
@@ -95,9 +98,9 @@ def test_slow_tool_and_stop():
     e = engine()
     r = e.run(plan(OPEN(1, "slow"), OPEN(2, "again", run_if_failed=["s1"])))
     assert how(r) == ["maybe_done", "maybe_done"]                                    # nothing is done twice
-    threading.Timer(0.05, e.stop).start()
+    press_stop[0] = e.stop
     r = e.run(plan(OPEN(1, "wait"), OPEN(2, "no")))
-    assert how(r) == ["succeeded", "cancelled"] and "no" not in done
+    assert how(r) == ["succeeded", "cancelled"] and "no" not in done, (how(r), done)
     assert e.run(plan(OPEN(1, "next")))["ok"]                                        # the next plan works again
     end = time.time() + 5
     while "slow" not in done and time.time() < end:                                  # the slow tool still finishes: wait for it, or it writes into the next test
