@@ -27,9 +27,10 @@ def ask_allowed():
 
 def allowed_for_a_new_start():
     """A program that runs may still get the old answer. True: a new start of Veronica would have the permission"""
-    import home
+    import home, mac
     try:
-        return subprocess.run(home.command("window.py", "--may-control"), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60).returncode == 0
+        mac.tool(*home.command("window.py", "--may-control"), seconds=60)
+        return True
     except (OSError, subprocess.TimeoutExpired):
         return False
 

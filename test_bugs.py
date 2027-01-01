@@ -463,7 +463,7 @@ def mac_like_windows():
     """MAC_PROBLEMS.md 1, 2, 3, 4, 7, 9"""
     import subprocess, mac, mac_tools, mac_ui
     from engine import MaybeDone, ToolError
-    # 1: a letter key from the thread of the tools. macOS ended the whole program
+    # 1: a letter key from the thread of the tools. macOS ended the whole program, but only with a real window: that is shown by checks/real_life.py must. Here: it is only read in the main thread
     code = """if 1:
         import os, threading, time, mac_ui
         from PyObjCTools import AppHelper
@@ -471,12 +471,14 @@ def mac_like_windows():
         NSApplication.sharedApplication()
         def work():
             time.sleep(1)
-            print([mac_ui.split_keys(x)[1] for x in ("cmd a", "cmd c", "ctrl s")], flush=True)
+            read, where = mac_ui._read_keys, []
+            mac_ui._read_keys = lambda: (where.append(threading.current_thread() is threading.main_thread()), read())[1]
+            print([mac_ui.split_keys(x)[1] for x in ("cmd a", "cmd c", "ctrl s")], where, flush=True)
             os._exit(0)
         threading.Thread(target=work, daemon=True).start()
         AppHelper.runConsoleEventLoop(installInterrupt=False)"""
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
-    ok(r.returncode == 0 and r.stdout.strip() == "[[0], [8], [1]]", f"1: letters from another thread: {r.returncode} {r.stdout} {r.stderr[-300:]}")
+    ok(r.returncode == 0 and r.stdout.strip() == "[[0], [8], [1]] [True, True, True]", f"1: letters from another thread: {r.returncode} {r.stdout} {r.stderr[-300:]}")
     keep = mac.in_main
     try:
         mac.in_main = lambda fn, seconds=3: None             # the window is busy
@@ -536,7 +538,8 @@ def mac_like_windows():
     finally:
         mac.tool, mac.open_app, mac.reveal, mac.may_control, mac_ui.allowed, mac_ui.ask_allowed, t._mine, mac.running = keep
     # 9
-    ok(mac.local_name("/System/Applications/Notes.app") == "Notes" or "de" in str(mac.installed()), f"9: the name in the Finder: {mac.local_name('/System/Applications/Notes.app')}")
+    names = [mac.local_name(f"/System/Applications/{x}.app", ["de-DE", "en"]) for x in ("Notes", "Calculator", "System Settings")]
+    ok(names == ["Notizen", "Rechner", "Systemeinstellungen"] or mac.version() < 13, f"9: the names on a German Mac: {names}")
     ok({"Notes", "Mail"} <= {x["name"] for x in mac.list_apps()}, "9: the English names stay")
     ok(type(mac.sounds()) is bool, "12: macOS tells if something plays") if mac.running() else None
 

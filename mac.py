@@ -430,7 +430,7 @@ def _bundles():
 def installed():
     """A short text that changes when an app is installed or removed"""
     from Foundation import NSLocale
-    return hashlib.sha1("\n".join([*sorted(map(str, _bundles())), "names 2", *map(str, (NSLocale.preferredLanguages() or [])[:1])]).encode("utf-8", "replace")).hexdigest()
+    return hashlib.sha1("\n".join([*sorted(map(str, _bundles())), "names 3", *map(str, (NSLocale.preferredLanguages() or [])[:1])]).encode("utf-8", "replace")).hexdigest()
 
 
 def list_apps():
@@ -448,10 +448,22 @@ def list_apps():
     return out
 
 
-def local_name(app):
-    """The name that the Finder shows, in the language of the user"""
-    from Foundation import NSFileManager
-    return str(NSFileManager.defaultManager().displayNameAtPath_(str(app)) or "").replace("\u00ad", "").removesuffix(".app").strip()
+def local_name(app, languages=None):
+    """The name that the Finder shows, in the language of the user. Read from the files of the app, because macOS answers in the languages of the program that asks"""
+    from Foundation import NSDictionary, NSLocale
+    inside = Path(app, "Contents/Resources")
+    try:
+        table = plistlib.loads((inside / "InfoPlist.loctable").read_bytes())
+    except (OSError, ValueError, plistlib.InvalidFileException):
+        table = {}
+    for lang in map(str, languages or NSLocale.preferredLanguages() or []):
+        parts = lang.split("-")
+        for n in range(len(parts), 0, -1):                   # de-DE, then de
+            for key in ("-".join(parts[:n]), "_".join(parts[:n])):
+                words = table.get(key) or NSDictionary.dictionaryWithContentsOfFile_(str(inside / f"{key}.lproj/InfoPlist.strings"))
+                if words:
+                    return str(words.get("CFBundleDisplayName") or words.get("CFBundleName") or "").replace("\u00ad", "").strip()
+    return ""
 
 
 def _app_of(pid):

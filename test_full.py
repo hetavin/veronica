@@ -10,6 +10,7 @@ python test_full.py --login-on | --login-look | --login-off      after the ok: t
 python test_full.py --pen E    after the ok: one own test file on this pen drive
 --only A        one group"""
 import json, re, shutil, statistics, subprocess, sys, time
+from datetime import datetime
 from pathlib import Path
 import test_look as look, rings, safety, switches, test_copies, test_files, test_settings, test_window, test_windows, ui, win
 from check_tools import HERE, TOOLS
@@ -24,6 +25,12 @@ LOUD = {x for x in TOOLS if x.startswith("music.")} | {"screen.off", "screen.loc
 FRONT = {"run": {"process": "explorer.exe", "class": "#32770", "title": "Run"}, "cmd": {"process": "cmd.exe", "class": "ConsoleWindowClass", "title": "Command Prompt"}, "-": {"process": "notepad.exe", "class": "Notepad", "title": "Untitled - Notepad"}}
 FILES = {"Documents/budget plan.xlsx": 3, "Documents/meeting notes.docx": 1, "Documents/holiday list.docx": 10, "Documents/old draft.docx": 400, "Documents/Projects/plan.txt": 20, "Downloads/invoice march.pdf": 40, "Downloads/invoice april.pdf": 9,
          "Downloads/ticket.pdf": 0, "Downloads/photos.zip": 2, "Downloads/setup.exe": 5, "Downloads/clean.bat": 5, "Pictures/beach.jpg": 2, "Videos/birthday.mp4": 30, "Desktop/todo.txt": 1}
+
+
+def sentences():
+    """On a Friday "Friday at 10 am" can mean today or next week, and Veronica asks. So the test takes another day then"""
+    text = (HERE / "checks/full_200.txt").read_text(encoding="utf-8")
+    return (text.replace("for Friday at", "for Sunday at") if datetime.now().weekday() == 4 else text).splitlines()
 
 
 def files():
@@ -194,7 +201,7 @@ def commands(h, full):
 
 def _commands(h, full, desk):
     out, only = [], sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else ""
-    for line in (HERE / "checks/full_200.txt").read_text(encoding="utf-8").splitlines():
+    for line in sentences():
         if line.startswith("#") or only and line[0] != only:
             continue
         group, text, want = (x.strip() for x in line.split(" | ", 2))
@@ -435,7 +442,7 @@ def wifi(seconds=180):
         time.sleep(2)
         ok(not test_settings.online(1), "there is no internet")
         want = {}
-        for line in (HERE / "checks/full_200.txt").read_text(encoding="utf-8").splitlines():
+        for line in sentences():
             if not line.startswith("#"):
                 _, text, plan = (x.strip() for x in line.split(" | ", 2))
                 want[text] = plan

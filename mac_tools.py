@@ -49,19 +49,25 @@ class Mac(Windows):
 
     def _may(self, app, name):
         """May Veronica control this app? macOS asks the user once, and that can take longer than a step normally has"""
-        state = mac.may_control(app)
-        if state == "ask":
-            self.tell(f'macOS asks if I may control {name}. Please click "Allow". I wait.')
-            out = []
-            t = threading.Thread(target=lambda: out.append(mac.may_control(app, True)), daemon=True)
-            t.start()
-            end = time.monotonic() + 60
-            while t.is_alive() and time.monotonic() < end and not self.stopped():
-                t.join(0.1)
-            if not out:
-                raise ToolError(f'I may not control {name} yet. Please click "Allow" in the window of macOS, then try it again.')
-            state = out[0]
-        if state == "no":
+        out, asks = [], threading.Event()
+
+        def work():                                          # in its own thread: also the first look waits as long as a question of macOS is open
+            state = mac.may_control(app)
+            if state == "ask":
+                asks.set()
+                state = mac.may_control(app, True)
+            out.append(state)
+        t = threading.Thread(target=work, daemon=True)
+        t.start()
+        start, told = time.monotonic(), False
+        while t.is_alive() and time.monotonic() - start < 60 and not self.stopped():
+            if not told and (asks.is_set() or time.monotonic() - start > 2):
+                told = True
+                self.tell(f'macOS asks if I may control {name}. Please click "Allow". I wait.')
+            t.join(0.1)
+        if not out:
+            raise ToolError(f'I may not control {name} yet. Please click "Allow" in the window of macOS, then try it again.')
+        if out[0] == "no":
             raise ToolError(f"macOS does not let me control {name}. Please allow it: " + mac.place("Automation, Veronica."))
 
     def power_set(self, to):

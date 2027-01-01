@@ -23,7 +23,7 @@ PARTS["keys"] = PARTS["typing"]
 PARTS["keys2"] = ["open notepad", "type one two", "select all", "copy this", "press right", "paste", "press cmd s", "press escape", "cut this", "undo", "redo", "press cmd b", "press cmd plus", "press shift left", "press home", "press end", "press page down", "press f5", "press cmd t", "new tab", "close this tab", "press alt tab", "press cmd tab", "press windows key", "press alt f4", "find in page", "print this", "refresh the page", "close this window", "minimize this window", "maximize this window", "put this window on the left", "switch window", "go back", "zoom in"]
 PARTS["music"] = ["open song", "play music", "pause the music", "play the music", "next song", "previous song", "stop the music", "open spotify", "close music app", "open music app", "show todo.txt in finder", "show the budget plan in finder", "open the budget plan in textedit", "open the folder documents in finder"]
 PARTS["german"] = ["open notes app", "open notizen", "open calculator", "open rechner", "open calendar", "open kalender", "open system settings", "open systemeinstellungen", "open textedit", "what buttons are there", "type hallo", "put textedit on the left", "close textedit", "open photos", "open fotos", "open reminders", "open stickies", "open preview", "open contacts", "open facetime", "open podcasts", "open app store app", "open weather", "open clock", "open voice memos", "open books", "open tv", "open home", "open stocks", "open freeform", "open shortcuts", "open photo booth", "open quicktime player", "open launchpad"]
-plain = lambda x: (x["now"].get("text") or "").strip()
+plain = lambda x: (x["now"].get("text") or "").strip().lower()                 # macOS itself makes "hello" to "Hello"
 said = lambda x: " ".join(x["told"])
 MUST = [("open notepad", lambda x: x["now"]["front"] == "TextEdit"), ("press cmd n", lambda x: x["now"]["window"]), ("type hello", lambda x: plain(x) == "hello"), ("press ctrl a", lambda x: plain(x) == "hello"), ("press ctrl c", lambda x: "pressed" in said(x)), ("press right", lambda x: "pressed" in said(x)),
         ("press ctrl v", lambda x: plain(x) == "hellohello"), ("undo", lambda x: plain(x) == "hello"), ("redo", lambda x: plain(x) == "hellohello"), ("press ctrl s", lambda x: x["now"]["waiting"]), ("press escape", lambda x: not x["now"]["waiting"]), ("press alt tab", lambda x: "pressed" not in said(x)),
@@ -52,7 +52,7 @@ def state():
             pid = mac_ui.front_pid()
             n = mac_ui.front_window(pid)
             f = mac_ui._focused(n) if n else None
-            out = {"front": mac.friendly(pid), "window": mac_ui.title(n) if n else None, "waiting": bool(n and mac_ui.waiting(n)), "box": mac_ui._box(mac_ui.things[n]) if n else None, "text": (mac_ui._value(f) or "")[-60:] if f is not None else None}
+            out = {"front": mac.friendly(pid), "window": mac_ui.title(n) if n else None, "waiting": bool(n and mac_ui.waiting(n)), "box": mac_ui._box(mac_ui.things[n]) if n else None, "text": (mac_ui._value(f) or "")[-60:] if f is not None else None, "marked": mac_ui.get(f, "AXSelectedText") if f is not None else None}
         else:
             import win
             n = win.front()
@@ -60,6 +60,23 @@ def state():
     except Exception as e:
         out["error"] = repr(e)[:150]
     return out
+
+
+def allow():
+    """Clicks "Allow" in the question of macOS, like the user"""
+    import mac, mac_ui
+    end = time.time() + 40
+    while time.time() < end:
+        pid = mac_ui.front_pid()
+        todo = [mac_ui._app(pid)] if pid and mac.friendly(pid) == "UserNotificationCenter" else []
+        while todo:
+            x = todo.pop()
+            if mac_ui.get(x, "AXRole") == "AXButton" and mac_ui.get(x, "AXTitle") in ("Allow", "OK"):
+                print("clicked", mac_ui.get(x, "AXTitle"), mac_ui.A.AXUIElementPerformAction(x, "AXPress"), flush=True)
+                return
+            todo += mac_ui.get(x, "AXChildren") or []
+        time.sleep(0.5)
+    print("no question of macOS")
 
 
 def shot(name):
@@ -86,6 +103,8 @@ def work(app, rows):
             do(app.show)
         time.sleep(0.4)
         at, start, asked = len(app.lines), time.time(), []
+        if PART == "music" and text == "play music":
+            threading.Thread(target=allow, daemon=True).start()
         do(lambda: (app.set_box(text) if hasattr(app, "set_box") else app.box.setText(text), app.command(text) if False else app.user(lambda: app.command(text))))
         time.sleep(0.15)
         stop = time.time() + 45
