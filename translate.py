@@ -101,6 +101,77 @@ def types_the_command(plan, said):
     return None if any(near(w, h) for w in FIX["typing"] for h in heard) else " ".join(texts)
 
 
+# ---- links of a web page: "click second link". The model does not know them ------------------------------------
+
+PLACES = {w: n for n, ws in enumerate(("first 1st pehla pehle pehli pahla pahle pahli", "second 2nd dusra dusre dusri doosra doosre doosri", "third 3rd teesra teesre teesri tisra tisre tisri", "fourth 4th chautha chauthe chauthi", "fifth 5th", "sixth 6th",
+                                       "seventh 7th", "eighth 8th", "ninth 9th", "tenth 10th"), 1) for w in ws.split()} | dict.fromkeys(("last", "aakhri", "akhri", "aakhiri"), -1)
+BEFORE = r"(?:(?:please|pls|now|ab|abhi|ok|okay|hey|hi|bhai|yaar|zara|just|kindly|veronica|can you|could you|would you|tomorrow|today|tonight|kal|aaj|subah|shaam ko|raat ko|(?:at|after|in|every) [\d:.]+ ?\w*|[\d:.]+ (?:baje|am|pm|minute|minutes|min|ghante)(?: baad| mein| me)?) )*"
+CLICK = r"(?:click(?: karo)?(?: on)?|open(?: up)?(?: karo)?|select(?: karo)?|press(?: on)?|kholo|khol do|dabao|daba do)"
+CLICK_AFTER = r"(?:(?:click|open|select|press)(?: karo| kar do| kar| kardo| karna)?|kholo|khol do|kholdo|kholna|dabao|daba do|dabado)"
+PHRASE = r"(?P<name>(?:[^\s,;]+ ){1,7}?)(?P<word>link|result)"
+GO_ON = r"(?=$| (?:please|now|abhi|again|for me|in|at|after|on|tomorrow|today|tonight|every|kal|aaj|of) ?)"
+LINK_A = re.compile(rf"(?i){BEFORE}(?P<all>{CLICK} (?:the )?{PHRASE}(?: (?:pe|par|ko))?(?: on (?:the|this) (?:web ?)?(?:page|screen|site|website))?){GO_ON}.*")
+LINK_B = re.compile(rf"(?i){BEFORE}(?:\w+ (?:me|mein|main) )?(?P<all>(?:the )?{PHRASE}(?: (?:pe|par|ko))? {CLICK_AFTER}){GO_ON}.*")
+BETWEEN = r"(?i)[,;]| (?:and then|and|then|aur phir|aur|phir|uske baad)(?= )"
+VERBS = {"click", "open", "select", "press", "kholo", "khol", "dabao"}
+TEXT = {"type", "typing", "write", "likho", "likh", "likhna", "likhdo", "likhkar", "dictate", "note", "notes", "remind", "reminder", "reminders", "yaad", "say", "bolo", "message", "reply", "search", "find", "dhundo", "dhoondo"}          # what comes after these can be a text, and not a command
+OTHER_USE = TEXT | VERBS | {"called", "named", "name", "naam", "rename", "copy", "paste", "save", "send", "share", "don", "dont", "not", "never", "mat", "na", "nahi", "nahin", "file", "files", "folder", "document", "pdf", "from"}          # a link phrase with one of these means something else
+VAGUE = set("this that these those the a an my your our his her its any some every all each next previous other another new no yeh ye yah wo woh vo wahi is us koi sab sabhi har mera meri mere apna apni agla agli pichla pichli ek do link result".split())
+
+
+def _which(name):
+    """"second" -> ("place", 2), "pricing" -> ("name", "pricing"), or None: it does not say which one"""
+    ws = [w for w in words(name) if w not in ("wala", "wale", "wali")]
+    short = [w for w in ws if w not in ("search", "google", "web", "brave", "bing", "duckduckgo")]
+    if len(short) == 1 and short[0] in PLACES:
+        return "place", PLACES[short[0]]
+    if not ws or ws[0] in VAGUE or any(w in PLACES or re.fullmatch(r"\d+(st|nd|rd|th)?", w) for w in ws):
+        return None
+    return "name", re.sub(r"(?i) ?\b(wala|wale|wali)$", "", name.strip().strip("\"\u201c\u201d'").strip())
+
+
+def link_target(target):
+    m = re.fullmatch(r"(?i)(?:the )?(.+) (?:link|result)", " ".join(target.split()))
+    return _which(m[1]) if m else None
+
+
+def link_phrase(command):
+    """"open the third result and mute" -> ("click Next and mute", "third result"). None: there is not exactly one link phrase, or the words mean something else"""
+    text = " ".join(command.split()).rstrip(" .!?")
+    hits = list(re.finditer(r"(?i)\b(?:links?|results?)\b", text))
+    if len(hits) != 1 or re.match(r"[^\s,;]", text[hits[0].end():]):       # "link.pdf", "link's"
+        return None
+    at, cuts = hits[0].start(), list(re.finditer(BETWEEN, text))
+    start, end = max([c.end() for c in cuts if c.end() <= at], default=0), min([c.start() for c in cuts if c.start() > at], default=len(text))
+    start += text[start:start + 1] == " "
+    part = text[start:end]
+    m = LINK_A.fullmatch(part) or LINK_B.fullmatch(part)
+    if not m:
+        return None
+    name, rest = m["name"].strip(), part[:m.start("all")] + " " + part[m.end("all"):]
+    which = _which(name)
+    if not which:
+        return None
+    if set(words(text[:start])) & TEXT or set(words(rest + " " + (name if which[0] == "name" else ""))) & OTHER_USE or re.search(r"[\"\u201c\u201d`]", text[:start] + rest):
+        return None
+    return text[:start + m.start("all")] + "click Next" + text[start + m.end("all"):], text[start + m.start("name"):start + m.end("word")]
+
+
+def with_link(model, command):
+    """The answer of the model for a command with a link phrase: it reads "click Next" there, and the real words come back before anything is checked. None: this way does not fit, the command is asked as it is"""
+    found = None if MAC else link_phrase(command)
+    if not found:
+        return None
+    answer = model.predict(found[0], question=[], answer=[])
+    js = answer["json"]
+    clicks = [s for s in js.get("steps", []) if s["tool"] == "ui.click"]
+    if js["status"] != "ready" or len(clicks) != 1 or clicks[0]["args"] != {"target": "Next"} or json.dumps(js).count("Next") != 1:
+        return None
+    clicks[0]["args"]["target"] = found[1]
+    answer["sentence"] = answer["sentence"].replace('"Next"', f'"{found[1]}"', 1)
+    return answer
+
+
 # ---- which steps ask ------------------------------------------------------------------------------
 
 def has_words(text, listed):
@@ -153,6 +224,9 @@ def sentence(step, steps, results=None, field="done"):
         if real.get("name") or real.get("path"):
             return real.get("name") or Path(real["path"]).name
         return f'"{other.get("query") or other["name"]}"' if other.get("query") or other.get("name") else what
+    if field == "done" and results.get(step["id"], {}).get("link"):
+        name = results[step["id"]]["clicked"]
+        return DOC["report"]["clicked_link"].replace("{name}", name if len(name) <= 80 else name[:40] + " ... " + name[-35:])
     by = a.get("by", 0)
     fill = {**a, "file": name_of(a.get("path") or a.get("file") or "", "the file"), "folder": name_of(a.get("folder", "Documents"), "the folder"), "by": abs(by), "up|down": "up" if by > 0 else "down",
             "ON|OFF": "ON" if a.get("on") else "OFF", "setting": FIX["settings"].get(a.get("name"), ""), "name": a.get("name", "The window"), "side": TOOLS["window.arrange"]["side_words"].get(a.get("side"), ""),
@@ -259,7 +333,8 @@ class Translator:
         return self._ask_model()
 
     def _ask_model(self):
-        self.answer = self.model.predict(self.command, question=[q for q, _ in self.asked], answer=[a for _, a in self.asked])
+        self.answer = None if self.asked else with_link(self.model, self.command)
+        self.answer = self.answer or self.model.predict(self.command, question=[q for q, _ in self.asked], answer=[a for _, a in self.asked])
         return self._make()
 
     def _make(self):

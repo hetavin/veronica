@@ -90,6 +90,24 @@ The 5 commands (2026-12-28, real output, one run each):
 
 ## Now
 
+**2027-01-01, clicks on links (order of the user: "click second link", "open the third result", "teesra link kholo", "open the pricing link").** Branch `feature/click-links`, only on this PC: not pushed, not published. Windows only, the model is unchanged, on the Mac nothing changes. The installed Veronica does not have it yet.
+
+How it works: `translate.py` finds one link phrase, the model reads "click Next" in its place, and the real words come back before the checks. `windows_tools.py` `_find_link` and `ui.py` `page()` read the links of the web page, `press_link()` clicks.
+
+| Test, last run on the final code | Result |
+|---|---|
+| `checks/links_60.txt`: 30 link sentences, 30 look-alikes | 60 of 60. Part of `test_links.py`, 592 of 592 checks |
+| Old sentences (`check_200`, `full_200`, `danger_50`, the look-alikes), against the code of 5021bc0 | 433 answers, 0 different |
+| Own pages (`test_links_web.py --pages`): 20 links, 1,000 links, 5 "Read more", no name, "Delete account", changes before the click, hidden links, frames, a later plan | 292 of 292 checks, 33 real clicks in Brave and 33 in Edge, 0 wrong, 0 risky without a question |
+| Normal websites without sign-in (`--web`). The page itself says which link is right | Brave 21 of 21, Edge 21 of 21. Once more, w3.org asked because the name has Chinese letters |
+| All old tests | 25 quiet and 7 with real keys: all passed |
+
+A command with a link takes about 1.4 s, on a page with more than 5,000 things up to 16 s.
+
+Found by these tests and repaired: a link address that a script changed silently was clicked in Edge (now the link gets the focus first, then the browser reads it again). On a very busy PC a covered link was counted once, so "fourth" was the third (now every counted link is checked twice; after it 146 of 146 counts right under load). A picture without a name got a sentence of the browser as its name, so no question came.
+
+**Not tested:** Chrome (not installed here). Clicks on Google (it asked if I am a robot, I did not go around it) and on DuckDuckGo in the last runs (error page; one click in Edge was right before). For both the shape of the results was looked at live before and is a test in `test_links.py`. Nor: split screen in a real browser, browsers in other languages, real use by a person. One run while the user worked at the PC failed: 30 of 48 checks, almost all "Open a web page first", no wrong click. The reason: a browser tells nothing about a page behind another window. Now Veronica says that, and the test waits until nobody uses the PC.
+
 **2026-12-31, the Mac installers as a pre-release (order of the user: "build and publish as pre-release").** Tag `v0.1.0-mac-build1` = commit 86decf7. On that code all tests that can run passed on the four GitHub Macs (run 52917477317), and `.github/workflows/mac_build.yml` built both files (run 52917491614). The release is marked as not tested on a real Mac. Copies: `build/out`. `development` is unchanged.
 
 **2026-12-31, Intel Macs and macOS 12 (order of the user: "make it also for intel processor and can use in lower macos such as 12").** Two files: `Veronica-0.1.0-build1-x86_64.dmg` (Intel) and `-arm64.dmg` (Apple). `make_mac.py` reads in every program file which macOS it needs: the newest need is 12.0 in both. Both apps started on macOS 15 and loaded the command model.
@@ -1362,6 +1380,15 @@ Trials with an own background, 1920 x 1080, no test files: one picture 18 to 21 
 215. Esc presses the Cancel button of a small window, because a "Save" window of macOS does not get our key.
 216. The play keys of the keyboard are not used: on a Mac of GitHub they started Apple's app Music and did not reach the open player. Decision 189 stays.
 217. `checks/real_life.py must` is a part of the Mac tests: 19 real sentences with the real model, tools and window. With the old code it ends at `press ctrl a`.
+
+218. **Links are only for Brave, Chrome and Edge on Windows** (order of the user, 2027-01-01). In another app a place ("second link") gives "Open a web page first.", also in Firefox.
+219. Counted is what the user can see now: the page is not scrolled. What the page itself marks as a button is not a link. Links with "#" or a script count each, because they can do different things.
+220. Names with "my", "mera" and so on stay files, and two link phrases, "don't", and everything after "type", "note", "remind" or "search" stay as before.
+221. Two web pages side by side, a page that still changes, and more than 5,000 things: Veronica does not count, she says why. An exact name still works there as before, without the check of the address.
+222. If another window covers a link, or in every later plan, also with "Run now", a link by its place asks with its real name.
+223. Directly before the click the link gets the focus, so the browser reads its address again. A page that changes its own address and nothing else is noticed late by the browsers. The link is the same then.
+224. Advertisements are not counted as results. A result shows its website with its title, so menu links and the small links below a result do not count.
+225. `test_links_web.py` uses own empty profiles, Edge only InPrivate: a new Edge profile signs in with the Windows account by itself.
 
 ## Open problems
 

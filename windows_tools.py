@@ -13,7 +13,7 @@ from common import Stopped, load, save, steady, tree
 from engine import SAY, AskAgain, MaybeDone, ToolError, clash, needed
 from file_index import KINDS, drive_number, drives, fits, free_name, is_usb, renamed, split
 from past import past, size
-from translate import has_words, near, spoken_length
+from translate import has_words, link_target, near, spoken_length, words
 MAC = sys.platform == "darwin"
 if MAC:                                                    # mac_tools.py uses the parts of this file that need no Windows function
     import mac as win, mac_ui as ui
@@ -29,6 +29,7 @@ ONLINE = 0x1000 | 0x40000 | 0x400000                         # the content is no
 HOLDING = {"ctrl", "shift", "alt", "win", "cmd", "mod"}
 ANSWERS = {"enter", "space", "y", "j"}                       # keys that can answer a question window
 INTO = {"ui.type": "Type into", "ui.press": "Press the keys in", "ui.click": "Click in", "ui.scroll": "Scroll in"}
+BROWSERS = {"brave.exe", "chrome.exe", "msedge.exe"}        # their web pages tell their links. Others may do it too, but nobody has tried it
 OFFICE = {"excel.exe", "winword.exe", "powerpnt.exe"}
 KIND_WORDS = {"video": "video", "movie": "video", "clip": "video", "picture": "picture", "photo": "picture", "image": "picture", "pic": "picture", "pdf": "pdf", "song": "music", "document": "document", "presentation": "slides", "spreadsheet": "sheet"}
 MAIN_DISK = {"hard disk", "hard drive", "disk", "my disk", "computer", "my computer", "pc", "my pc", "laptop", "my laptop", "ssd", "storage"}
@@ -457,8 +458,22 @@ class Windows:
         say = plain(target)
         short = re.sub(r"^the | (button|tab|link|menu|icon|checkbox|option)$", "", say) or say
         exact = lambda found: [x for x in found if plain(x["name"]) in (say, short)]
-        found = self._names(hwnd, exact)
+        link = None if MAC else link_target(target)          # "second link", "pricing link"
+        if link and link[0] == "place":
+            exact = lambda found: [x for x in found if plain(x["name"]) == say]           # not "last" alone: many pages have a button "Last"
+        page = ui.page(hwnd, link[1]) if link and link[0] == "place" and self._browser(hwnd) else None
+        if page and page["cut"]:                             # what was not read could come before
+            raise ToolError(wrong("ui.click", "cut_page"))
+        found = self._names(hwnd, exact if not link else lambda found: exact(found) or any(x["kind"] == "link" for x in found))
         mine = exact(found)
+        if link:                                             # not the line of a list around the same link
+            mine = [x for x in mine if x["kind"] in ("link", "button")] or mine
+        if link and self._browser(hwnd) and (not mine or any(x["kind"] == "link" for x in mine)):
+            out = self._find_link(ready, target, *link, mine, page)
+            if out:
+                return out
+        elif link and not mine and (link[0] == "place" or not any(link[1].lower() in x["name"].lower() for x in found)):
+            raise ToolError(wrong("ui.click", "no_page"))
         if not mine:                                         # never click something with another name, only tell its name
             close = sorted((x["name"] for x in found if set(short.split()) <= set(plain(x["name"]).split()) or near(short, plain(x["name"]))), key=len)
             raise ToolError(wrong("ui.click", "other_name", found=safety.clean(close[0])) if close else wrong("ui.click", "not_found", target=target))
@@ -474,16 +489,74 @@ class Windows:
         must = {"must": ready["must"]} if "must" in ready else {}
         return {**out[0], **must} if len(out) == 1 else {"choose": [{**x, **must} for x in out], "ask": SAY["choose_button"]}
 
+    def _browser(self, hwnd):
+        return Path(win.process(pid_of(hwnd))[0] or "").name.lower() in BROWSERS
+
+    def _find_link(self, ready, target, how, which, exact, page=None):
+        """A link of the web page in front, by its place (which: 1 = first, -1 = last) or by its name. exact: the buttons and links that have exactly this name"""
+        hwnd, no = ready["real"]["hwnd"], lambda say, **words: ToolError(wrong("ui.click", say, **words))
+        plain = lambda x: words(x.replace("&", " "))
+        ids, heard = [tuple(x["id"]) for x in exact], set(plain(which)) if how == "name" else None
+        if how == "name":
+            page = ui.page(hwnd, None, lambda name: heard <= set(plain(name)))
+        if exact and how == "name" and (not page or page["two"] or page["busy"] or page["cut"]):
+            return None                                      # a button or link with exactly this name: as without a web page, by its name and number
+        if not page:                                         # a browser tells nothing about a page that another window covers
+            raise no("covered" if "must" in ready or win.user32.GetForegroundWindow() != hwnd else "no_page")
+        if page["two"]:
+            raise no("two_pages")
+        if page["busy"]:
+            raise no("busy_page")
+        links, kind = page["links"], "result" if page["search"] and how == "place" else "link"
+        if page["cut"]:
+            raise no("cut_page")
+        if how == "place":
+            if len(links) < abs(which):
+                raise no("few_links" if links else "no_links", n=len(links), links=kind + "s" * (len(links) != 1))
+            mine = [links[which - 1 if which > 0 else 0]]
+        elif exact:
+            known = {tuple(x["id"]): x for x in links + page["more"]}
+            mine = [x for x in links if tuple(x["id"]) in ids]
+            if len(mine) < len([x for x in exact if x["on"]]):                    # one of them is a button, or no link of the page: as before, without the address
+                mine = [known.get(tuple(x["id"])) or {"name": x["name"], "id": x["id"], "kind": x["kind"]} for x in exact if x["on"]]
+        else:
+            links = links or page["more"]                    # not in view now: it still asks with the real name
+            same = [x for x in links if plain(x["name"]) == plain(which)]          # only other signs, for example "Pricing »"
+            exact, links = bool(same), same or links
+            mine = links
+            if not mine:
+                raise no("not_found", target=target)
+        if not mine:
+            raise no("off", target=target)
+        mine = list({x["to"] if ui.one_place(x.get("to", ""), page["address"]) else str(x["id"]): x for x in reversed(mine)}.values())[::-1]          # each address once
+        strange = win.language() not in LANGUAGES
+        out = []
+        for x in mine:
+            site, name = ui.website(x.get("to", "")), safety.clean(x["name"])
+            title = name if x["name"] else f"a link without a name ({site or 'it does not tell its website'})"
+            real = {"hwnd": hwnd, "name": x["name"] or title, "id": x["id"], **({"foreign": True} if strange else {}), **({"title": x["name"], "page": page["address"], "address": x["address"]} if "address" in x else {})}
+            if x["name"].strip().lower() in SURE:
+                real["sure"], about = True, self._about("ui.click", hwnd)
+                if about:
+                    real["about"] = about
+            must = [ready["must"]] if "must" in ready else []
+            if not x["name"]:
+                must.append(SAY["no_link_name"].replace("{site}", site or "an address that it does not tell"))
+            elif how == "name" and not exact and len(mine) == 1 or how == "place" and (page["unsure"] or self.later and self.later.plan):          # only a part of the name fits. Or another window covers a link, so the number can be wrong. Or a later plan: nobody knew then which link it is
+                must.append(SAY["click_link"].replace("{name}", name))
+            out.append({"label": f"{title}  ({x.get('kind', 'link')}{', ' + site if site else ''})", "real": real, **({"must": " ".join(must)} if must else {})})
+        return {k: v for k, v in out[0].items() if k != "label"} if len(out) == 1 else {"choose": out, "ask": SAY["choose_link"]}
+
     def ui_click(self, target, real):
         hwnd = real["hwnd"]
         self._again("ui.click", hwnd)
         moved = lambda: AskAgain(SAY["moved_click"].replace("{app}", self._friendly(hwnd)).replace("{name}", safety.clean(real["name"])))
         if real.get("sure") and self._about("ui.click", hwnd) != real.get("about", ""):         # "Yes" in another question than before
             raise moved()
-        if not ui.press_it(hwnd, real["id"], real["name"]):                 # it looks for exactly this button with exactly this name, directly before the click
+        if not (ui.press_link(hwnd, real["id"], real["title"], real["page"], real["address"]) if "page" in real else ui.press_it(hwnd, real["id"], real["name"])):                 # it looks for exactly this button with exactly this name, directly before the click
             raise moved()
         self.want = self.new = None
-        return {"clicked": real["name"]}
+        return {"clicked": real["name"], **({"link": True} if "page" in real else {})}
 
     def find_ui_type(self, text):
         self._new_window()                                   # before the look at the window in front: it may still be the old one

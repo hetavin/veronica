@@ -40,11 +40,13 @@ English, Hindi in Latin letters, and a mix of both work.
 | Sound and screen | volume 40 / mute / brightness 70 / play the music / next song / take a screenshot / turn the screen off |
 | Information | how much battery do I have / what time is it in Tokyo / 15% of 2400 / how much memory is used |
 | Control apps | click Cancel / type hello / press ctrl s / scroll down / show the desktop / put this window on the left |
+| Links on a web page (only on Windows. Tested in Brave and Edge, Chrome not yet) | click second link / open the third result / teesra link kholo / open the pricing link |
 | Time and notes | wake me up at 7 am / set a timer for 10 minutes / remind me tomorrow at 5 pm to call the bank / add a note buy milk / show my notes |
 | Settings and power | is my wifi on / turn off bluetooth / open sound settings / restart my pc / put the pc to sleep |
 
 You can put several things in one sentence: "open notepad and set the volume to 25". Every command stands alone: "copy it" does not know the file of the command before. You can also use a condition: "if the battery is below 30 set the brightness to 40".
 
+- **Links:** say the word "link" or "result". Veronica counts only the links that you can see now, from top to bottom and then from left to right, first to tenth and last. On Google, Bing, DuckDuckGo and Brave Search she counts only results, no menu and no advertisement. If only a part of the name fits, if the link has no name, or if it sounds risky, she asks first. In a later plan she asks at that time.
 - **8 settings must be clicked by you:** airplane mode, camera, location, night light, dark mode, do not disturb, battery saver and touchpad. Veronica opens the right page and tells you what to click.
 - **Alarms, timers and reminders only ring while the PC is on and awake and Veronica runs.** If one was missed, Veronica asks later: "I missed this ... Run it now?"
 

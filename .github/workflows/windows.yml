@@ -18,7 +18,7 @@ jobs:
           - part: rules
             tests: "tests.py,test_bugs.py,check_tools.py,test_rules.py,test_errors.py,test_safety.py,test_home.py"
           - part: words
-            tests: "test_translate.py,test_convert.py,test_past.py,test_runner.py,test_pages.py"
+            tests: "test_translate.py,test_links.py,test_convert.py,test_past.py,test_runner.py,test_pages.py"
           - part: files
             tests: "test_index.py,test_files.py,test_windows.py --pretend"
           - part: screen
@@ -33,6 +33,8 @@ jobs:
             tests: "test_apps.py --wait 600,test_apps.py --notepad --wait 600,test_apps.py --slow --wait 600"
           - part: keys typing
             tests: "test_typing.py --runs 2 --wait 600"
+          - part: clicks on links
+            tests: "test_links_web.py --pages --wait 600"
     name: windows (${{ matrix.part }})
     runs-on: windows-2025
     timeout-minutes: 25

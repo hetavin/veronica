@@ -1,0 +1,61 @@
+# The 60 sentences for links. L: it must click this link, and nothing of the rest is lost. N: looks like a link, but the answer must be the same as without this rule
+L | click second link | second link
+L | open the third result | third result
+L | teesra link kholo | teesra link
+L | open the pricing link | pricing link
+L | click the first link | first link
+L | click on the 2nd link | 2nd link
+L | open the last link | last link
+L | select the fourth result | fourth result
+L | press the 5th link | 5th link
+L | pehla link kholo | pehla link
+L | dusre link pe click karo | dusre link
+L | aakhri link dabao | aakhri link
+L | chautha result kholo | chautha result
+L | pehli link khol do | pehli link
+L | please click the third link | third link
+L | can you open the second result for me | second result
+L | bhai teesra link kholo | teesra link
+L | click the second link and set the volume to 40 | second link
+L | teesra link kholo aur volume 40 karo | teesra link
+L | open brave and click the first link | first link
+L | click the third link and scroll down | third link
+L | click the contact us link | contact us link
+L | open the privacy policy link | privacy policy link
+L | pricing link kholo | pricing link
+L | pricing wala link kholo | pricing wala link
+L | download link pe click karo | download link
+L | open the first search result | first search result
+L | click the second link on this page | second link
+L | click the tenth link | tenth link
+L | volume 40 karo aur dusra link kholo | dusra link
+N | open link.pdf
+N | open the result file
+N | open the first result file
+N | type open the second link
+N | type click the third link
+N | add a note open the first link
+N | note the second link
+N | remind me to open the third link tomorrow at 5 pm
+N | remind me at 6 pm to click the pricing link
+N | yaad dilana ki pehla link kholna hai kal 5 baje
+N | pehla link kholo likho
+N | open the first link and the second link
+N | click the second link and open the third result
+N | don't click the second link
+N | pehla link mat kholo
+N | how do I open the first link
+N | copy the second link
+N | open the links folder
+N | open all links
+N | open this link
+N | open the next link
+N | click link
+N | rename the file first link to second
+N | find the lab result
+N | search for the third result
+N | open the second file
+N | click the second button
+N | click Next
+N | pehla gaana bajao
+N | open the file called pricing link

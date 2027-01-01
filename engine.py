@@ -598,7 +598,7 @@ class Later:
     def __init__(self, engine):
         self.engine, self.dir = engine, engine.dir / "later"
         self.dir.mkdir(exist_ok=True)
-        self.warn, self.warned, self.running = None, {}, False                        # warn(sid, text, when): before a later restart or shut down. running: a later plan runs now, not at the wish of the user
+        self.warn, self.warned, self.running, self.plan = None, {}, False, False                        # plan: a later plan runs now, also at the wish of the user. warn(sid, text, when): before a later restart or shut down. running: a later plan runs now, not at the wish of the user
         self.lock, self.new, self.ring, self.known = threading.RLock(), threading.Event(), None, {}         # ring: set by start_rings(). known: {file: (its time, when it rings)}
 
     def _read(self, path):
@@ -820,13 +820,13 @@ class Later:
             self._save(item)                                # saved BEFORE it runs: a crash cannot send it twice
         try:
             self.engine.check({**item["plan"], "schedule": item["schedule"]})     # a tool may be gone since
-            self.running = not fresh
+            self.running, self.plan = not fresh, True
             report = self.engine._work({"id": f"{item['id']}-{item['runs']}", "plan": item["plan"], "status": "running", "steps": dict(item["done"]), "approved": {} if fresh else item["approved"],
                                         "pins": item.get("pins", {}), "ask_steps": item.get("ask_steps", [])})
         except PlanError as e:
             report = {"ok": False, "steps": {}, "errors": e.args[0], "say": e.say, "plan": item["plan"]}
         finally:
-            self.running = False
+            self.running = self.plan = False
         self._save({**self._load(item["id"]), "last": "ok" if report["ok"] else "failed"})
         return {"schedule_id": item["id"], "goal": item["plan"].get("goal"), "due": due, "missed": False, **report}
 

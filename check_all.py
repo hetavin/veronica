@@ -1,17 +1,17 @@
 """Runs every test that does not need you, one after another. One line for each. Nothing real of yours is opened, changed or deleted.
 python check_all.py             about 4 minutes. You can go on working. The brightness changes for a moment
-python check_all.py --keys      also the seven tests with real keys and mouse clicks. They start when nobody has used the PC for 20 seconds: please keep your hands off then
+python check_all.py --keys      also the eight tests with real keys or clicks and mouse clicks. They start when nobody has used the PC for 20 seconds: please keep your hands off then
 python check_all.py --times 3   everything 3 times
-python check_all.py --hands     only the seven tests with real keys, and the two with folder links. test_all.bat starts it, the result is also in build/test_all.txt
+python check_all.py --hands     only the eight tests with real keys or clicks, and the two with folder links. test_all.bat starts it, the result is also in build/test_all.txt
 python check_all.py --only "tests.py,test_full.py --stops"      only these. The computers of GitHub use it, each one runs a part: .github/workflows/windows.yml
 The rest needs you or your ok: test_window.py --real, test_apps.py --commands, test_rings.py --real, test_screen.py --music, --off and --commands, test_settings.py --real, --excel and --sleep, test_full.py --real, --wifi, --notepad, --pen and --login-on"""
 import shutil, os, re, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-QUIET = ["tests.py", "test_bugs.py", "check_tools.py", "test_rules.py", "test_errors.py", "test_runner.py", "test_safety.py", "test_translate.py", "test_convert.py", "test_past.py", "test_index.py", "test_home.py", "test_files.py", "test_screen.py", "test_settings.py", "test_settings.py --hidden",
+QUIET = ["tests.py", "test_bugs.py", "check_tools.py", "test_rules.py", "test_errors.py", "test_runner.py", "test_safety.py", "test_translate.py", "test_links.py", "test_convert.py", "test_past.py", "test_index.py", "test_home.py", "test_files.py", "test_screen.py", "test_settings.py", "test_settings.py --hidden",
          "test_rings.py", "test_glass.py", "test_box.py", "test_pages.py", "test_window.py files", "test_windows.py --pretend", "test_full.py", "test_full.py --stops", "test_full.py --danger"]
-KEYS = ["test_typing.py --runs 2 --wait 600", "test_box.py --keys --wait 600", "test_window.py --wait 600", "test_cursor.py --wait 600", "test_apps.py --wait 600", "test_apps.py --notepad --wait 600", "test_apps.py --slow --wait 600"]
+KEYS = ["test_typing.py --runs 2 --wait 600", "test_box.py --keys --wait 600", "test_window.py --wait 600", "test_cursor.py --wait 600", "test_apps.py --wait 600", "test_apps.py --notepad --wait 600", "test_apps.py --slow --wait 600", "test_links_web.py --pages --wait 600"]
 LAST = re.compile(r"(\d+) checks, (\d+) passed")
 
 
@@ -100,7 +100,7 @@ def main():
         start = time.time()
         bad = [t for t in tests if not one(t)]
         rounds += not bad
-        print(f"Round {i + 1}: {len(tests) - len(bad)} of {len(tests)} test files passed, {time.time() - start:.0f} s" + ("" if "--keys" in sys.argv else ". Not run: the seven tests with real keys (--keys)") + "\n", flush=True)
+        print(f"Round {i + 1}: {len(tests) - len(bad)} of {len(tests)} test files passed, {time.time() - start:.0f} s" + ("" if "--keys" in sys.argv else ". Not run: the eight tests with real keys or clicks (--keys)") + "\n", flush=True)
     if times > 1:
         print(f"{rounds} of {times} rounds passed")
     return rounds < times

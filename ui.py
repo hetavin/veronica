@@ -2,10 +2,12 @@
     names(hwnd)            everything that can be clicked in a window: [{"name", "kind", "id", "on"}]. id: the number of UI Automation for exactly this thing
     texts(hwnd)            the texts of a small window
     press_it(hwnd, id)     clicks it without the mouse
+    page(hwnd)             the links that the user can see on the web page of a browser, in reading order. On a search page only the results
+    press_link(hwnd, ...)  clicks exactly this link, if the page and the link are still the same
     focus(hwnd)            {"kind", "name", "password"} of the thing that gets the keys now, or None if it is in another program
     type_text(text, ok)    ok() is asked before every letter: is the right window still in front? It looks after every letter if it has arrived
     press_keys(keys, ok)   scroll(hwnd, by)"""
-import ctypes, re, threading, time
+import base64, ctypes, re, threading, time
 from ctypes import wintypes as w
 import win
 from win import com, guid, method, release, user32
@@ -117,7 +119,7 @@ def _pattern(x, number):
     return p if p.value else None
 
 
-def press_it(hwnd, number, name):
+def press_it(hwnd, number, name, page=None):
     """False: it is gone or has another name now. A click that opens a window may only come back when that window is closed: after 2 seconds it counts as done"""
     box, over, gate, late = [], threading.Event(), threading.Lock(), []
 
@@ -128,9 +130,26 @@ def press_it(hwnd, number, name):
                 box.append(True)
             return not late
 
+    def fresh():
+        """A browser does not tell when a script only changes the address of a link. It reads the link again when the link gets the focus, as a click would give it. False: it is not the same link any more"""
+        with _Page(hwnd) as p:
+            x = next((x for x, title, address, _, _ in p.links if address == page[1] and title == name and _number(x) == number), None) if p.address == page[0] else None
+            if x is None:
+                return False
+            try:
+                method(x, 3)()
+            except OSError:                                  # it can't have the focus
+                pass
+        time.sleep(0.08)
+        return True
+
     def work():
         try:
-            with _Tree(hwnd) as things:
+            if page and not fresh():
+                return
+            with _Page(hwnd) if page else _Tree(hwnd) as things:
+                if page:                                     # the same web page, and the link still leads to the same place
+                    things = [(x, 50005, title, True, off) for x, title, address, _, off in things.links if address == page[1]] if things.address == page[0] and not things.two else []
                 for x, kind, title, on, off in things:
                     if kind in KIND and " ".join(title.split()) == name and _number(x) == number:
                         own = _out(x, 36, ctypes.c_void_p).value
@@ -167,9 +186,255 @@ def press_it(hwnd, number, name):
     with gate:                                               # from here on the old thread clicks nothing any more
         late.append(True)
     error = next((x for x in box if isinstance(x, OSError)), None)
-    if error and True not in box:
+    if error and True not in box and not page:               # a page that changed while it was read: nothing was clicked
         raise error
     return True in box
+
+
+# ---- the links of a web page --------------------------------------------------------------------------
+class _Variant(ctypes.Structure):
+    _fields_ = [("kind", ctypes.c_ushort), ("no", ctypes.c_ushort * 3), ("value", ctypes.c_void_p), ("more", ctypes.c_void_p)]
+
+
+OLEAUT.VariantClear.argtypes = [ctypes.c_void_p]
+OLEAUT.SysAllocString.argtypes, OLEAUT.SysAllocString.restype = [ctypes.c_wchar_p], ctypes.c_void_p
+MOST = 5000                                                  # so many things are read at most
+
+
+def _kept(x, number):
+    """One property of a thing that was read together with it, as a text or a number"""
+    v = _Variant()
+    method(x, 12, ctypes.c_int, ctypes.c_void_p)(number, ctypes.byref(v))
+    try:
+        return (ctypes.wstring_at(v.value) if v.value else "") if v.kind == 8 else (v.value or 0) & 0xFFFFFFFF if v.kind == 3 else ""
+    finally:
+        OLEAUT.VariantClear(ctypes.byref(v))
+
+
+class _Page:
+    """with _Page(hwnd) as p: the web page in a browser window, never the buttons of the browser itself.
+    p.address: "" = no web page. p.two: two pages side by side. p.links: [(element, name, address, rect, off the screen)]. p.heads: the rects of the headings. p.cut: there are more things than are read"""
+
+    def __init__(self, hwnd):
+        self.hwnd, self.keep, self.address, self.two, self.links, self.heads, self.cut, self.rect = hwnd, [], "", False, [], [], False, None
+
+    def _find(self, top, prop, value):
+        v = _Variant()
+        if isinstance(value, str):
+            v.kind, v.value = 8, OLEAUT.SysAllocString(value)
+        else:
+            v.kind, v.value = 3, value
+        want, found, out = ctypes.c_void_p(), ctypes.c_void_p(), []
+        try:
+            method(self.a, 23, ctypes.c_int, _Variant, ctypes.c_void_p)(prop, v, ctypes.byref(want))
+        finally:
+            OLEAUT.VariantClear(ctypes.byref(v))
+        self.keep.append(want)
+        method(top, 8, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p)(4, want, self.ask, ctypes.byref(found))
+        if not found.value:
+            return out
+        self.keep.append(found)
+        n = _out(found, 3, ctypes.c_int).value
+        self.cut = self.cut or n > MOST
+        for i in range(min(MOST, n)):
+            out.append(_out(found, 4, ctypes.c_void_p, ctypes.c_int(i)))
+            self.keep.append(out[-1])
+        return out
+
+    def __enter__(self):
+        self.com = win.ole32.CoInitializeEx(None, 0) >= 0
+        try:
+            self.a = ctypes.c_void_p()
+            code = win.ole32.CoCreateInstance(ctypes.byref(guid(AUTOMATION)), None, 1, ctypes.byref(guid("{30cbe57d-d9d0-452a-ab13-7ac5ac4825ee}")), ctypes.byref(self.a))
+            if code:
+                raise OSError(f"no UI Automation: {code}")
+            self.keep.append(self.a)
+            top, self.ask = _out(self.a, 6, ctypes.c_void_p, w.HWND(self.hwnd)), _out(self.a, 20)
+            self.keep += [top, self.ask]
+            for p in (30001, 30003, 30005, 30010, 30022, 30045):
+                method(self.ask, 3, ctypes.c_int)(p)
+            pages = []
+            for x in self._find(top, 30003, 50030):
+                address, r = _kept(x, 30045), _out(x, 75, w.RECT)
+                if re.match(r"(?i)(https?|file):", address) and not _out(x, 70, w.BOOL).value and r.right > r.left and r.bottom > r.top:
+                    pages.append(((r.right - r.left) * (r.bottom - r.top), address, x, r))
+            if pages:
+                _, self.address, page, r = max(pages, key=lambda p: p[0])
+                self.rect = r
+                self.two = any(q.left >= r.right or q.right <= r.left or q.top >= r.bottom or q.bottom <= r.top for _, _, _, q in pages)
+                self.links = [(x, re.sub(rf"(?i)^(?:{NO_NAME})$|[.,]? to get missing image descriptions, open the context menu\.?$", "", " ".join(_text(x, 55).split())), _kept(x, 30045), _out(x, 75, w.RECT), bool(_out(x, 70, w.BOOL).value)) for x in self._find(page, 30003, 50005)]
+                self.heads = [] if self.cut else [_out(x, 75, w.RECT) for x in self._find(page, 30101, "heading")]
+            return self
+        except BaseException:
+            self.__exit__()
+            raise
+
+    def __exit__(self, *_):
+        release(*reversed(self.keep))
+        self.keep = []
+        if self.com:
+            win.ole32.CoUninitialize()
+
+
+def press_link(hwnd, number, name, page, address):
+    return press_it(hwnd, number, name, (page, address))
+
+
+# what the browsers say for a picture without a name. It is no name
+NO_NAME = r"to get missing image descriptions, open the context menu\.?|unlabell?ed (image|graphic|picture)|getting (image )?description.*|no description available\.?|this image isn.t labell?ed.*|appears to be:? .*"
+SEARCH = r"(www\.)?google(\.[a-z]{2,3}){1,2}/search|(www\.)?bing\.com/search|((html|lite)\.)?duckduckgo\.com/|search\.brave\.com/search"
+ADS = r"(?i)//(www\.)?(google(\.[a-z]{2,3}){1,2}/(aclk|pagead)|bing\.com/acl|duckduckgo\.com/y\.js|search\.brave\.com/a/)|googleadservices\.|doubleclick\."
+
+
+def _parts(address):
+    """(the website, the path, {name: value} behind the "?"). Only text: nothing is opened"""
+    m = re.match(r"(?i)https?://([^/?#\\]*)([^?#]*)(?:\?([^#]*))?", address)
+    if not m:
+        return "", "", {}
+    real = lambda x: re.sub(rb"%([0-9a-fA-F]{2})", lambda h: bytes([int(h[1], 16)]), x.replace("+", " ").encode("utf-8")).decode("utf-8", "replace")
+    return m[1].split("@")[-1].lower().removeprefix("www."), m[2], {k: real(v) for k, _, v in (x.partition("=") for x in (m[3] or "").split("&"))}
+
+
+def leads_to(address):
+    """The real address behind the counting links of Google, Bing and DuckDuckGo"""
+    host, path, q = _parts(address)
+    real = ""
+    if re.match(r"google\.", host) and path == "/url":
+        real = q.get("q") or q.get("url") or ""
+    elif host == "duckduckgo.com" and path == "/l/":
+        real = q.get("uddg", "")
+    elif host == "bing.com" and path == "/ck/a" and q.get("u", "").startswith("a1"):
+        code = q["u"][2:]
+        try:
+            real = base64.urlsafe_b64decode(code + "=" * (-len(code) % 4)).decode("utf-8")
+        except ValueError:
+            pass
+    return real if re.match(r"(?i)https?://", real) else address
+
+
+def one_place(to, page):
+    """Does this address lead to one fixed place? Several links with "#" or a script can do different things, so each of them counts"""
+    return bool(re.match(r"(?i)[a-z][a-z0-9+.-]*:(?<!javascript:)", to)) and to != page.split("#")[0] + "#"
+
+
+def website(address):
+    """play.google.com, for a question"""
+    return _parts(leads_to(address))[0]
+
+
+def _rows(links):
+    """From top to bottom, then from left to right. Links whose tops are almost the same stand in one row"""
+    out, high = [], lambda x: x["rect"][3] - x["rect"][1]
+    for x in sorted(links, key=lambda x: (x["rect"][1], x["rect"][0])):
+        first = out[-1][0] if out else None
+        if first and x["rect"][1] - first["rect"][1] <= max(4, 0.5 * min(high(first), high(x))):
+            out[-1].append(x)
+        else:
+            out.append([x])
+    return [x for row in out for x in sorted(row, key=lambda x: x["rect"][0])]
+
+
+def results(links, heads):
+    """Only the results of a search page. A result shows its website with its title: in its own name (Google, Brave), or in a link directly above with the same address (Bing, DuckDuckGo). No menu, no advertisement, no small link below a result"""
+    out = []
+    for x in links:
+        l, t, r, b = x["rect"]
+        if not x["name"] or not x["address"] or re.search(ADS, x["address"]) or re.match(r"(?i)https?://", x["name"]):
+            continue
+        own = re.search(r"https?://", x["name"])
+        in_head = any(hl <= l + 2 and hr >= r - 2 and ht <= t + 4 and hb >= b - 4 for hl, ht, hr, hb in heads)
+        above = in_head and any(y is not x and y["to"] == x["to"] and abs(y["rect"][0] - l) <= 60 and -4 <= t - y["rect"][3] <= 40 for y in links)
+        if own or above:
+            out.append({**x, "own": not above})
+    titles = {x["to"] for x in out if not x["own"]}
+    return [x for x in out if not (x["own"] and x["to"] in titles)]          # the name of the website above a title is no result of its own
+
+
+def _can_see(p, x, number, wait=0.015):
+    """Does the page really show this link, or is it hidden or covered? None: another window covers it, so nobody can tell"""
+    walker, r, told = _out(p.a, 16), _out(x, 75, w.RECT), False
+    try:
+        dx, dy = min(8, (r.right - r.left) // 4), min(7, (r.bottom - r.top) // 3)
+        for px, py in (((r.left + r.right) // 2, (r.top + r.bottom) // 2), (r.left + dx, r.top + dy), (r.right - dx, r.top + dy), (r.left + dx, r.bottom - dy), (r.right - dx, r.bottom - dy)):
+            at = w.POINT(px, py)
+            if not (p.rect.left <= px < p.rect.right and p.rect.top <= py < p.rect.bottom) or user32.GetAncestor(user32.WindowFromPoint(at), 2) != p.hwnd:
+                continue
+            told = True
+            for again in range(2):                           # the first answer of a browser is only a guess
+                y = ctypes.c_void_p()
+                try:
+                    method(p.a, 7, w.POINT, ctypes.c_void_p)(at, ctypes.byref(y))
+                    for _ in range(8):
+                        if not y.value:
+                            break
+                        if again and _number(y) == number:
+                            return True
+                        up = ctypes.c_void_p()
+                        method(walker, 3, ctypes.c_void_p, ctypes.c_void_p)(y, ctypes.byref(up))
+                        release(y)
+                        y = up
+                except OSError:
+                    pass
+                finally:
+                    release(*[z for z in (y,) if z.value])
+                if not again:
+                    time.sleep(wait)
+        return False if told else None
+    finally:
+        release(walker)
+
+
+def page(hwnd, place=None, want=None, seconds=5):
+    """{"address", "two", "cut", "busy", "search", "links": [{"name", "address", "to", "id", "rect"}]}, or None: no web page. to: where it really leads. Every link was really seen on the page. more: links with the wanted name that are not in view now. unsure: another window covers a link, so nobody can tell if the page shows it
+    place: 1 = the first, -1 = the last. Then links only holds what is needed to count to it, each address only once, and on a search page only results. want(name): only these links"""
+    end, last, out = time.monotonic() + seconds, None, None
+    while True:
+        try:
+            with _Page(hwnd) as p:
+                mark = (p.address, [(n, a, r.left, r.top, r.right, r.bottom) for _, n, a, r, off in p.links if not off and (not want or want(n))])
+                if p.address:
+                    out = {"address": p.address, "two": p.two, "cut": p.cut, "busy": mark != last, "search": bool(re.match("(?i)https?://(" + SEARCH + ")", p.address)), "links": [], "more": [], "unsure": False}
+                if p.cut:                                    # nobody may count here, and it takes long
+                    return {**out, "busy": False} if out else None
+                if p.address and (mark == last or p.two):    # a page that still loads would be counted wrongly: twice the same
+                    links = [{"x": x, "name": n, "address": a, "to": leads_to(a), "rect": (r.left, r.top, r.right, r.bottom), "off": off} for x, n, a, r, off in p.links]
+                    if out["search"] and place:
+                        links = results(links, [(h.left, h.top, h.right, h.bottom) for h in p.heads])
+                    shown = [x for x in links if not x["off"] and x["rect"][2] - x["rect"][0] > 2 and x["rect"][3] - x["rect"][1] > 2 and p.rect.top <= (x["rect"][1] + x["rect"][3]) / 2 < p.rect.bottom and p.rect.left < x["rect"][2] and x["rect"][0] < p.rect.right]
+                    used, found, order = {}, [], _rows([x for x in shown if not want or want(x["name"])])
+                    for x in reversed(order) if place == -1 else order:
+                        key = x["to"] if place and one_place(x["to"], p.address) else x["rect"]
+                        old = used.get(key)
+                        if old and (old["name"] or not x["name"]):
+                            continue
+                        if not old and place and len(used) == abs(place):
+                            break
+                        number = _number(x["x"])
+                        sure = _can_see(p, x["x"], number)
+                        if sure is False:
+                            continue
+                        out["unsure"] = out["unsure"] or sure is None
+                        found.append((x["x"], number))
+                        new = {"name": x["name"], "address": x["address"], "to": x["to"], "id": number, "rect": x["rect"]}
+                        if old:                              # the picture of a link has no name, the title below it has one
+                            old.update(new)
+                        else:
+                            used[key] = new
+                            out["links"].append(new)
+                    if any(_can_see(p, x, number, 0.08) is False for x, number in found):
+                        last, out["busy"] = None, True       # on a very busy PC the first guess of the browser stays longer: count again
+                        if time.monotonic() > end:
+                            return out
+                        continue
+                    seen = [x["id"] for x in out["links"]]
+                    out["more"] = [x for x in ({"name": x["name"], "address": x["address"], "to": x["to"], "id": _number(x["x"]), "rect": x["rect"]} for x in links if want and want(x["name"])) if x["id"] not in seen]
+                    return out
+                last = mark
+        except OSError:                                      # the page changed while it was read
+            last = None
+        if time.monotonic() > end:
+            return out
+        time.sleep(0.12)
 
 
 def _filled(x):
