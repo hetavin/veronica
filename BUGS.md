@@ -630,6 +630,17 @@ After looking at thousands of buttons she cleans her list, and the window in use
 
 **The first start did not always set "start at sign-in" (2026-12-31, repaired).** Veronica saved this in a folder that another part of the program makes at the same moment. If the folder came later, she did not start at the next sign-in. The real installation test on GitHub found it. Now she makes the folder first.
 
+**Problems of the Mac version (2027-01-01, repaired).** They were found with real sentences on GitHub's Macs:
+
+- Every shortcut with a letter, for example `press ctrl a`, `copy this` or `save this`, ended Veronica. She read the keyboard in a thread where macOS does not allow it.
+- Shortcuts of Windows did nothing on a Mac, but she said that she pressed them. `redo` pressed the wrong keys.
+- The permission "Accessibility" was asked only in the middle of the first command. Now at the first start.
+- `play music` gave up after 10 seconds, while macOS was still asking the user.
+- An app that macOS was still checking was called "not installed".
+- `show the budget plan in finder` opened an error window.
+- `open notes`, `open mail`, `open messages`, `restart my mac` and app names in the language of the Mac were not understood.
+- `press escape` did not close a "Save" window.
+
 ## How the repairs were tested
 
 - `test_bugs.py` has a test for the bugs with their numbers. It runs on computers of GitHub with Windows and macOS, together with all older tests. The tests fail with the old code.
@@ -643,6 +654,7 @@ After looking at thousands of buttons she cleans her list, and the window in use
 
 ## Known limits, not counted as bugs
 
+- On a Mac: no music in browsers, Bluetooth only through the settings page, no notifications of macOS, no glass.
 - The command model misunderstands some sentences. They are listed in `MODEL_ROUND_6.md`.
 - The apps have no paid signature, so Windows and macOS warn at the first start.
 - Older open points are in `ENGINE_PROGRESS.md` under "Open problems".

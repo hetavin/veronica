@@ -313,8 +313,8 @@ class Mac(Windows):
                     self._may(x["id"], mac.PLAYERS[x["id"]])
             every = mac.players()
             loud, quiet = ([a for a, s in every if s == state] for state in ("playing", "paused"))
-            if not every or what == "pause" and not loud and self._others() and mac.sounds():
-                return self._any_player(what)
+            if not every:
+                raise ToolError("I can only control the apps Music and Spotify on a Mac, and none of them is open now.")
             if what == "play" and loud or what == "pause" and not loud:
                 return {}
             use = loud if what == "pause" else (loud or quiet or [a for a, _ in every if what == "play"])[:1]
@@ -331,36 +331,13 @@ class Mac(Windows):
             return {"undo": {"back": {"apps": use}}}
         return {"undo": {"tool": "music.pause" if what == "play" else "music.play", "args": {}}} if want is not None else {}
 
-    def _others(self):
-        return any(x["id"].lower() in mac.PLAY_KEYS for x in mac.running())
-
-    def _any_player(self, what):
-        """Music in a browser or another app, with the play keys. macOS tells only if there is a sound at all. Without such an app no key is pressed: macOS would start its app Music"""
-        if not self._others():
-            raise ToolError("I can control Music, Spotify, browsers and some other players on a Mac, and none of them is open now.")
-        if not mac_ui.allowed():
-            raise ToolError("Without a permission I can only control the apps Music and Spotify, and none of them is open. Please switch Veronica on here: " + mac.place("Accessibility."))
-        loud = mac.sounds()
-        if what == "play" and loud:
-            return {}
-        if what != "play" and not loud:
-            raise ToolError(wrong("music." + what, "no_player"))
-        mac.media_key(what)
-        want, end = {"play": True, "pause": False}.get(what), time.monotonic() + 12
-        while want is not None and mac.sounds() is not want:
-            if time.monotonic() > end or self.stopped():
-                raise MaybeDone(f"I pressed the key for {what}, but {'I hear no music yet' if want else 'something still plays'}.")
-            time.sleep(0.2)
-        return {"undo": {"tool": "music.pause" if what == "play" else "music.play", "args": {}}} if want is not None else {}
-
     def back_music_pause(self, apps):
         for app, state in mac.players():
             if app in apps and state == "paused":
                 mac.player_do(app, "play")
 
     def _loud(self):
-        every = mac.players()
-        return any(s == "playing" for _, s in every) or not every and self._others() and mac.sounds()
+        return any(s == "playing" for _, s in mac.players())
 
     # ---- files ----
     def _walk(self, top):

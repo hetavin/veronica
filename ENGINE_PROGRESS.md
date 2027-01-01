@@ -1355,6 +1355,13 @@ Trials with an own background, 1920 x 1080, no test files: one picture 18 to 21 
 209. All three installers are built by GitHub from one commit of `main`. The Windows one is really installed, started and uninstalled there (`checks/try_installer.py`).
 
 210. **Why the tests on GitHub failed so often** (question of the user, 2026-12-31): tests that expected the user's PC (screen, battery, sound, time zone), a mistake in counting the jobs of the window, a missing import in a Mac file, and computers that GitHub lost. Now `test_bugs.py` checks that every name in the code exists, and `again.yml` starts a job again only if it never got a computer. A failed test is never repeated by itself.
+211. **The Mac works more like Windows** (order of the user, 2027-01-01: "solve this problems for now"). `mac_words.py` has a few fixed words in front of the model, only on a Mac: "open/close/switch to" exactly one installed app, "press" exactly some known keys, and "my mac" as "my pc". It only proposes, every check and every question stays. What the user wants typed or noted is never changed.
+212. Windows shortcuts are changed to Mac ones before the safety checks, so the checks see the keys that are really pressed.
+213. Letters are read from the keyboard only in the main thread. Without an answer in 3 seconds the keyboard of the USA is used.
+214. Accessibility is asked at the first start of each new version. Only Veronica's own old entry is reset (`tccutil`, fixed text), and only when it does not count any more.
+215. Esc presses the Cancel button of a small window, because a "Save" window of macOS does not get our key.
+216. The play keys of the keyboard are not used: on a Mac of GitHub they started Apple's app Music and did not reach the open player. Decision 189 stays.
+217. `checks/real_life.py must` is a part of the Mac tests: 19 real sentences with the real model, tools and window. With the old code it ends at `press ctrl a`.
 
 ## Open problems
 

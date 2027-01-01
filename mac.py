@@ -724,8 +724,7 @@ def power_off(to):
         return False
 
 
-PLAYERS = {"com.apple.Music": "Music", "com.spotify.client": "Spotify"}          # these can be controlled directly
-PLAY_KEYS = {"com.apple.safari", "com.google.chrome", "com.brave.browser", "com.microsoft.edgemac", "org.mozilla.firefox", "company.thebrowser.browser", "com.operasoftware.opera", "com.vivaldi.vivaldi", "org.videolan.vlc", "com.apple.podcasts", "com.apple.tv", "com.apple.quicktimeplayerx"}          # these only listen to the play keys of the keyboard
+PLAYERS = {"com.apple.Music": "Music", "com.spotify.client": "Spotify"}          # not the player of a browser: the play keys of the keyboard started Apple's app Music instead (tried on a Mac of GitHub, 2027-01-01)
 
 
 def players():
@@ -755,33 +754,6 @@ def may_control(app, ask=False):
         c.AEDisposeDesc.argtypes = [ctypes.POINTER(Desc)]
         c.AEDisposeDesc(ctypes.byref(d))
     return {0: "yes", -1743: "no", -1744: "ask", -600: "off"}.get(code, "no")
-
-
-def sounds():
-    """Does any program play a sound now? Only yes or no, macOS does not tell which one"""
-    c = ctypes.CDLL("/System/Library/Frameworks/CoreAudio.framework/CoreAudio")
-
-    def ask(thing, what):
-        where, size, out = (ctypes.c_uint32 * 3)(what, 0x676C6F62, 0), ctypes.c_uint32(4), ctypes.c_uint32(0)          # "glob"
-        if c.AudioObjectGetPropertyData(ctypes.c_uint32(thing), where, ctypes.c_uint32(0), None, ctypes.byref(size), ctypes.byref(out)):
-            raise OSError("no sound device")
-        return out.value
-    return bool(ask(ask(1, 0x644F7574), 0x676F6E65))         # "dOut": the device for sounds, "gone": is it used by anybody?
-
-
-def media_key(what):
-    """The keys with the signs for play, next and back. They go to the player that macOS shows as "Now Playing", also in a browser"""
-    from AppKit import NSEvent
-    from Quartz import CGEventPost, kCGHIDEventTap
-    key = {"play": 16, "pause": 16, "next": 17, "previous": 18}[what]
-
-    def press():
-        for down in (0xA, 0xB):
-            e = NSEvent.otherEventWithType_location_modifierFlags_timestamp_windowNumber_context_subtype_data1_data2_(14, (0, 0), down << 8, 0, 0, None, 8, key << 16 | down << 8, -1)
-            CGEventPost(kCGHIDEventTap, e.CGEvent())
-        return True
-    if not in_main(press):
-        raise OSError("the key was not pressed")
 
 
 def player_do(app, what):

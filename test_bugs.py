@@ -515,7 +515,7 @@ def mac_like_windows():
         mac.may_control = keep[3]
         ok(mac.may_control("io.github.hetavin.not.there") == "off", "3: an app that does not run")
         mac.running = lambda: []
-        ok("none of them is open" in error(lambda: t._music("music.play")), "12: no player: no key is pressed")
+        ok("none of them is open" in error(lambda: t._music("music.play")), "12: no player: it says what it can control")
         mac.running = keep[7]
         # 4
         t._mine = lambda app: []
@@ -542,7 +542,6 @@ def mac_like_windows():
     names = [mac.local_name(f"/System/Applications/{x}.app", ["de-DE", "en"]) for x in ("Notes", "Calculator", "System Settings")]
     ok(names == ["Notizen", "Rechner", "Systemeinstellungen"] or mac.version() < 13, f"9: the names on a German Mac: {names}")
     ok({"Notes", "Mail", "Voice Memos"} <= {x["name"] for x in mac.list_apps()}, "9: the English names stay")
-    ok(type(mac.sounds()) is bool, "12: macOS tells if something plays") if mac.running() else None
 
 
 def mac_files_and_keys():
