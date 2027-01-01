@@ -81,8 +81,8 @@ def allow():
 
 def shot(name):
     if MAC:
-        Path("out").mkdir(exist_ok=True)
-        subprocess.run(["/usr/sbin/screencapture", "-x", "-t", "jpg", f"out/{name}.jpg"], timeout=20)
+        Path("shots").mkdir(exist_ok=True)
+        subprocess.run(["/usr/sbin/screencapture", "-x", "-t", "jpg", f"shots/{name}.jpg"], timeout=20)
 
 
 def work(app, rows):
