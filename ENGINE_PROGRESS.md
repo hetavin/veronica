@@ -90,7 +90,7 @@ The 5 commands (2026-12-28, real output, one run each):
 
 ## Now
 
-**2027-01-01, clicks on links (order of the user: "click second link", "open the third result", "teesra link kholo", "open the pricing link").** Branch `feature/click-links`, only on this PC: not pushed, not published. Windows only, the model is unchanged, on the Mac nothing changes. The installed Veronica does not have it yet.
+**2027-01-01, clicks on links (order of the user: "click second link", "open the third result", "teesra link kholo", "open the pricing link").** Branch `feature/click-links`, only on this PC: not pushed, not published. Windows only, the model is unchanged, on the Mac nothing changes. Installed on the PC of the user on 2027-01-01 (order of the user) over the old version, file version 0.1.0.3, the data stayed. Checked there: it starts with its model, and at sign-in. Not checked: a click on a link with the installed program.
 
 How it works: `translate.py` finds one link phrase, the model reads "click Next" in its place, and the real words come back before the checks. `windows_tools.py` `_find_link` and `ui.py` `page()` read the links of the web page, `press_link()` clicks.
 
