@@ -216,8 +216,9 @@ def cancel(n):
     """Presses the Cancel button of a small window, as the key esc does. A "Save" window belongs partly to macOS itself and does not get our key. False: it has no such button"""
     top = things.get(n)
     x = get(top, "AXCancelButton")
-    if x is None:                                            # a "Save" window tells it only by this mark, in every language
-        x = next((y for y in get(top, "AXChildren") or [] if get(y, "AXIdentifier") == "CancelButton" and get(y, "AXRole") == "AXButton"), None)
+    if x is None:                                            # a "Save" window tells it only by this mark, in every language. macOS 26 has it one level deeper
+        inside = get(top, "AXChildren") or []
+        x = next((y for y in [*inside, *(z for y in inside for z in get(y, "AXChildren") or [])] if get(y, "AXIdentifier") == "CancelButton" and get(y, "AXRole") == "AXButton"), None)
     return x is not None and get(x, "AXEnabled") is not False and press_it(n, number(x), _name(x)[0])
 
 
