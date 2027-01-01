@@ -8,11 +8,15 @@
                                                                "nothing"   no plan, a["say"] says why
     r.stop()      r.undo()      r.start()           start(): plans that a power cut stopped. tick(): later plans
 With tools=Pretend(folder).tools nothing real happens."""
-import json, re, time
+import json, re, sys, time
 from datetime import datetime
 import convert, log, private, safety
 from engine import SAY, Engine, PlanError, load, save
 from translate import Translator, nothing, sentence, spoken_time
+
+MAC = sys.platform == "darwin"
+if MAC:
+    import mac_words
 
 
 def do(plan, s, results=None):
@@ -61,12 +65,17 @@ class Runner:
         self.translator = Translator(self, clock, zone or convert.local_zone())
         self.model, self.limit, self.open = model, model.limit, False
         self.model_time = 0.0
+        self.apps = lambda: []                               # only on a Mac: the names of its apps, see mac_words.py
 
     def predict(self, *args, **more):
         """The model, with a clock"""
         start = time.perf_counter()
         try:
-            answer = self.model.predict(*args, **more)
+            answer = None
+            if MAC:
+                answer = mac_words.propose(args[0], self.apps()) if not more.get("question") else None
+                args = (mac_words.plain(args[0]), *args[1:])
+            answer = answer or self.model.predict(*args, **more)
             if self.record:
                 self.record["model"].append(answer)
             return answer

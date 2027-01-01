@@ -441,6 +441,106 @@ def languages():
         mac.hot_key.cache_clear()
 
 
+def words_of_a_mac():
+    """MAC_PROBLEMS.md 5, 6, 8, 10, 13, 19: mac_words.py only proposes, so it can be tried on Windows too"""
+    import mac_words as m
+    apps = ["Mail", "Notes", "Music", "Messages", "App Store", "chrome", "System Settings", "settings", "task manager"]
+    get = lambda text: (lambda a: a and (a["json"]["steps"][0]["tool"], *a["json"]["steps"][0]["args"].values()))(m.propose(text, apps))
+    for text, want in {"open mail": ("app.open", "mail"), "please open the app store": ("app.open", "app store"), "open notes": ("app.open", "notes"), "notes kholo": ("app.open", "notes"), "switch to messages": ("window.switch", "messages"), "close the music app": ("app.close", "music"), "open task manager": ("app.open", "task manager"),
+                       "press cmd n": ("ui.press", "cmd n"), "press cmd+shift+t": ("ui.press", "cmd shift t"), "press escape": ("ui.press", "esc"), "press page down": ("ui.press", "page down"), "press cmd plus": ("ui.press", "cmd plus"), "press \u2318S": ("ui.press", "cmd s"),
+                       "close music": None, "open settings": None, "open mail and type hi": None, "open report.pdf": None, "open": None, "press save": None, "press a b": None, "press cmd": None, "press page": None, "don't open mail": None, "delete mail": None, "open mail in 5 minutes": None}.items():
+        ok(get(text) == want, f"{text}: {get(text)}")
+    for text, want in {"restart my mac": "restart my pc", "please shut down the macbook pro at 9": "please shut down the pc at 9", "put my mac to sleep": "put my pc to sleep", "mac band karo": "pc band karo", "open my documents": "open the documents folder",
+                       "type restart my mac": "type restart my mac", "add a note lock my mac": "add a note lock my mac", "find mac and cheese": "find mac and cheese", "restart my machine": "restart my machine", "open my documents and close chrome": "open my documents and close chrome"}.items():
+        ok(m.plain(text) == want, f"{text}: {m.plain(text)}")
+    for ks, want in {"ctrl c": "cmd c", "mod s": "cmd s", "ctrl shift t": "cmd shift t", "ctrl y": "cmd shift z", "mod y": "cmd shift z", "ctrl plus": "cmd plus", "ctrl enter": "cmd enter", "alt f4": "cmd w", "f5": "cmd r", "ctrl tab": "ctrl tab", "ctrl left": "ctrl left", "ctrl space": "ctrl space",
+                     "ctrl alt delete": "ctrl alt delete", "shift delete": "shift delete", "ctrl f2": "ctrl f2", "cmd ctrl q": "cmd ctrl q", "enter": "enter", "a": "a"}.items():
+        ok(m.keys(ks.split()) == want.split(), f"{ks}: {m.keys(ks.split())}")
+    ok(m.sentence("press Ctrl + W") == "press Cmd + W", "the question names the real key")
+
+
+def mac_like_windows():
+    """MAC_PROBLEMS.md 1, 2, 3, 4, 7, 9"""
+    import subprocess, mac, mac_tools, mac_ui
+    from engine import MaybeDone, ToolError
+    # 1: a letter key from the thread of the tools. macOS ended the whole program
+    code = """if 1:
+        import os, threading, time, mac_ui
+        from PyObjCTools import AppHelper
+        from AppKit import NSApplication
+        NSApplication.sharedApplication()
+        def work():
+            time.sleep(1)
+            print([mac_ui.split_keys(x)[1] for x in ("cmd a", "cmd c", "ctrl s")], flush=True)
+            os._exit(0)
+        threading.Thread(target=work, daemon=True).start()
+        AppHelper.runConsoleEventLoop(installInterrupt=False)"""
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
+    ok(r.returncode == 0 and r.stdout.strip() == "[[0], [8], [1]]", f"1: letters from another thread: {r.returncode} {r.stdout} {r.stderr[-300:]}")
+    keep = mac.in_main
+    try:
+        mac.in_main = lambda fn, seconds=3: None             # the window is busy
+        ok(mac_ui.split_keys("cmd a")[1] == [0], "1: no answer in time: the usual keyboard")
+    finally:
+        mac.in_main = keep
+    told, t = [], mac_tools.Mac(BOX / "like", [BOX], lambda text: told.append(text))
+    keep = mac.tool, mac.open_app, mac.reveal, mac.may_control, mac_ui.allowed, mac_ui.ask_allowed, t._mine, mac.running
+
+    def error(fn, kind=ToolError):
+        try:
+            fn()
+        except kind as e:
+            return str(e)
+        return ""
+    try:
+        # 2
+        seen = []
+        t.needs_right = lambda: seen.append(1)
+        mac_ui.allowed = mac_ui.ask_allowed = lambda: False
+        ok("Accessibility" in error(lambda: t.tools["ui.press"]["find"](keys="cmd a")) and seen == [1], "2: the window looks for the permission from now on")
+        # 3
+        answers = {False: "ask", True: "yes"}
+        mac.may_control = lambda app, ask=False: (time.sleep(0.3) if ask else None, answers[ask])[1]
+        ok(not error(lambda: t._may("x", "Music")) and "Allow" in told[-1], f"3: it says what to click and waits: {told}")
+        answers[True] = "no"
+        ok("Automation" in error(lambda: t._may("x", "Music")), "3: a no")
+        mac.may_control = lambda app, ask=False: (time.sleep(5) if ask else None, "ask")[1]
+        t.stopped, start = lambda: True, time.time()
+        ok("not control Music yet" in error(lambda: t._may("x", "Music")) and time.time() - start < 2, "3: Stop ends the waiting")
+        t.stopped = lambda: False
+        ok(mac_tools.LIST["music.play"]["limit_s"] > 60, "3: the time limit is longer than the waiting")
+        mac.may_control = keep[3]
+        ok(mac.may_control("io.github.hetavin.not.there") == "off", "3: an app that does not run")
+        mac.running = lambda: []
+        ok("none of them is open" in error(lambda: t._music("music.play")), "12: no player: no key is pressed")
+        mac.running = keep[7]
+        # 4
+        t._mine = lambda app: []
+        for kind, word in (("slow", "checks the app"), ("no", "did not open")):
+            mac.open_app = lambda *a: kind
+            said = error(lambda: t.app_open("calculator"))
+            ok(word in said and "installed" not in said, f"4: {said}")
+        mac.open_app = keep[1]
+
+        def slow(*a, **k):
+            raise subprocess.TimeoutExpired("open", 1)
+        mac.tool = slow
+        ok(mac.open_app("/System/Applications/Calculator.app") == "slow", "4: too slow is not a no")
+        mac.tool = keep[0]
+        # 7
+        shown, f = [], BOX / "plan.txt"
+        f.write_text("x")
+        mac.reveal, mac.open_app = lambda p: shown.append(str(p)) or True, lambda *a: shown.append("WRONG") or "no"
+        t.app_open("finder", str(f))
+        ok(shown == [str(f)], f"7: the Finder shows the file: {shown}")
+    finally:
+        mac.tool, mac.open_app, mac.reveal, mac.may_control, mac_ui.allowed, mac_ui.ask_allowed, t._mine, mac.running = keep
+    # 9
+    ok(mac.local_name("/System/Applications/Notes.app") == "Notes" or "de" in str(mac.installed()), f"9: the name in the Finder: {mac.local_name('/System/Applications/Notes.app')}")
+    ok({"Notes", "Mail"} <= {x["name"] for x in mac.list_apps()}, "9: the English names stay")
+    ok(type(mac.sounds()) is bool, "12: macOS tells if something plays") if mac.running() else None
+
+
 def mac_files_and_keys():
     """M5, M6, M18, M19, M21, M22, L17, L19, L20, L22, L23, M17"""
     import plistlib, subprocess, mac, mac_files, mac_rings, mac_safety, mac_tools, mac_ui
@@ -814,7 +914,7 @@ def signs_and_versions():
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
-    parts = [cancelled_later_plan, early_yes, words_of_buttons, sleep_counts, undo_goes_on, clock_change, stop_for_later_plan, times_and_sums, names_and_words, two_commands, own_settings, index_repairs, copied_folder, pasted_yes, damaged_index, stop_after_the_clock, first_start, every_name] + ([no_window, languages, hide_finder, mac_files_and_keys] if MAC else [late_click, keys_and_letters, only_online, folders, music, signs_and_versions])
+    parts = [cancelled_later_plan, early_yes, words_of_buttons, sleep_counts, undo_goes_on, clock_change, stop_for_later_plan, times_and_sums, names_and_words, two_commands, own_settings, index_repairs, copied_folder, pasted_yes, damaged_index, stop_after_the_clock, first_start, every_name, words_of_a_mac] + ([mac_like_windows, no_window, languages, hide_finder, mac_files_and_keys] if MAC else [late_click, keys_and_letters, only_online, folders, music, signs_and_versions])
     try:
         for part in parts:
             try:

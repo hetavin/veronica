@@ -21,7 +21,7 @@ from ctypes import wintypes as w
 from datetime import datetime
 from pathlib import Path
 import home, log
-from common import save, steady
+from common import load, save, steady
 from settings import ALL, Settings
 MAC = sys.platform == "darwin"
 if MAC:
@@ -75,6 +75,7 @@ class Core:
         self.stay = False                                    # stay: the user has given a command here, so the keyboard comes back to this window: keep_cursor()
         self.pending = 1                                     # jobs of the other thread that are not finished. The first one is loading the model
         self.no_key = MAC                                    # the user has to know if macOS does not give the key of the saved data
+        self.right_until = self.right_look = 0.0             # only a Mac: until when Veronica looks if the user has given the permission "Accessibility"
         self.remade = -9999.0                                # when a damaged file index was made new
         self.secret = []                                     # reminders whose words are not shown before the user opens the box
         self.idle, self.quiet = steady(), True         # quiet: the other thread works, but not for a command of the user
@@ -129,6 +130,8 @@ class Core:
         r = Runner(CommandModel(), self.folder / "engine", self._ask, lambda e: self.news.put(("event", e)), self.wait, tools=tools, front=self.before if self.pretend else self.windows.front)
         if self.windows:
             self.windows.later = r.engine.later
+            if MAC:
+                r.apps, self.windows.needs_right = self.windows.app_names, lambda: self.news.put(("right", None))
         return r
 
     # ---- alarms, timers, reminders. ring() is called from other threads ----
@@ -564,8 +567,47 @@ class Core:
             self.tell(rings.NO_KEY)
         if self.ring_end and now > self.ring_end:
             self.stop_ringing()
+        if MAC and now < self.right_until and now > self.right_look:
+            self._look_right(now)
         if self.wanted and not self.wanted[2] and now - self.wanted[0] > 3:
             self.note_stop("the command after Stop has not started")
+
+    # ---- only on a Mac: the permission to click, type and move windows ----
+    def _on_right(self, _=None):
+        """macOS has just asked the user. It can be given at any time in the next minutes"""
+        self.right_until, self.right_look = steady() + 600, steady() + 1
+
+    def _look_right(self, now):
+        import mac_ui
+        self.right_look = now + 2
+        if mac_ui.allowed():
+            self.right_until = 0.0
+            return self.tell("Thank you. Now I can click, type and move windows.")
+        if getattr(self, "right_asks", None) is None:        # macOS can tell a running program the old answer. So a second one is asked, in its own thread
+            self.right_asks = threading.Thread(target=lambda: self.news.put(("right_there", mac_ui.allowed_for_a_new_start())), daemon=True)
+            self.right_asks.start()
+
+    def _on_right_there(self, yes):
+        import mac_ui
+        self.right_asks, self.right_look = None, steady() + 5
+        if yes and self.right_until and not mac_ui.allowed():
+            self.right_until = 0.0
+            self.tell("The permission is there. Please start me once more: right-click the blue flower at the top, Quit, then open Veronica again.")
+
+    def ask_right(self):
+        """At the first start, and not in the middle of the first command. After an update macOS keeps an old permission that does not count any more: this own old entry is taken out first"""
+        import mac_ui
+        file, mine = self.folder / "rights.json", {"program": Path(sys.executable).stat().st_mtime_ns}
+        if mac_ui.allowed() or load(file) == mine:
+            return
+        try:
+            save(file, mine)
+        except OSError as e:
+            return log.error("rights.json", e)
+        mac_ui.forget_old()
+        self.tell('One permission is missing: to click, type and move windows for you. In the window of macOS click "Open System Settings" and switch Veronica on.')
+        mac_ui.ask_allowed()
+        self._on_right()
 
     def _on_ready(self, _):
         self.ready = True
@@ -990,6 +1032,8 @@ def start(Look):
         app.tell(moved)
     if home.FROZEN and "--folder" not in a:
         app.start_by_itself()
+        if MAC and not rings.not_installed():
+            app.ask_right()
     app.draw()
     app._time("window")
     listen = lambda: win.listen(event, lambda: app.news.put(("show", None)), lambda: app.news.put(("taken", None)), lambda: app.news.put(("keys", None)))

@@ -432,7 +432,8 @@ def information():
 def last_tools():
     """Settings, music, power: with a made-up macOS, because a Mac of GitHub has no Wi-Fi, no music and must stay on"""
     import mac_switches
-    w, said, state, real, run = World("last"), [], ["paused"], mac._script, mac.running
+    w, said, state, real, run, may = World("last"), [], ["paused"], mac._script, mac.running, mac.may_control
+    mac.may_control = lambda app, ask=False: "yes"           # the questions of macOS have their own test in test_bugs.py
 
     def script(text):
         said.append(text)
@@ -465,7 +466,7 @@ def last_tools():
             ok(r["ok"] and len(said) + len(slept) == 1, f"{to}: {said} {slept} {r['lines']} {w.asked[-1]}")
         print("   power:", said, w.asked[-3:])
     finally:
-        mac._script, mac.running = real, run
+        mac._script, mac.running, mac.may_control = real, run, may
     for name in TOOLS["setting.set"]["inputs"]["name"]["values"]:
         ok(name in mac_switches.WAYS, f"a way for {name}")
         try:

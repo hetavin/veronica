@@ -21,6 +21,23 @@ def tool(*args, seconds=20):
     return r.stdout.decode("utf-8", "replace")
 
 
+def in_main(fn, seconds=3):
+    """Some functions of macOS are only allowed in the main thread. None: it did not answer in time"""
+    if threading.current_thread() is threading.main_thread():
+        return fn()
+    from Foundation import NSOperationQueue
+    box, over = [], threading.Event()
+
+    def work():
+        try:
+            box.append(fn())
+        finally:
+            over.set()
+    NSOperationQueue.mainQueue().addOperationWithBlock_(work)
+    over.wait(seconds)
+    return box[0] if box else None
+
+
 # ---- the app in front, and the window of Veronica ----
 class Before:
     """The app that the user worked with before the Veronica window. Call note() often. As front= of the Runner it gives this app, never Veronica itself"""
@@ -412,7 +429,8 @@ def _bundles():
 
 def installed():
     """A short text that changes when an app is installed or removed"""
-    return hashlib.sha1("\n".join(sorted(map(str, _bundles()))).encode("utf-8", "replace")).hexdigest()
+    from Foundation import NSLocale
+    return hashlib.sha1("\n".join([*sorted(map(str, _bundles())), "names 2", *map(str, (NSLocale.preferredLanguages() or [])[:1])]).encode("utf-8", "replace")).hexdigest()
 
 
 def list_apps():
@@ -424,7 +442,16 @@ def list_apps():
             continue                                         # an app for the iPhone, or a broken one
         if isinstance(about.get("CFBundleIdentifier"), str) and about["CFBundleIdentifier"]:
             out.append({"name": f.stem, "id": about["CFBundleIdentifier"], "target": str(f)})
+            other = local_name(f)
+            if other and other.casefold() != f.stem.casefold():             # "Notizen" on a German Mac is the file "Notes.app"
+                out.append({**out[-1], "name": other})
     return out
+
+
+def local_name(app):
+    """The name that the Finder shows, in the language of the user"""
+    from Foundation import NSFileManager
+    return str(NSFileManager.defaultManager().displayNameAtPath_(str(app)) or "").replace("\u00ad", "").removesuffix(".app").strip()
 
 
 def _app_of(pid):
@@ -489,12 +516,14 @@ def own_programs():
 
 
 def open_app(bundle, file=None):
-    """True = it did not work"""
+    """"" = it is open, "slow" = macOS has not answered yet, for example because it checks a new app first, "no" = it did not work"""
     try:
         tool("/usr/bin/open", "-a", _full(bundle), *([_full(file)] if file else []))
-        return False
-    except (OSError, subprocess.TimeoutExpired):
-        return True
+        return ""
+    except subprocess.TimeoutExpired:
+        return "slow"
+    except OSError:
+        return "no"
 
 
 def opener(what):
@@ -682,7 +711,8 @@ def power_off(to):
         return False
 
 
-PLAYERS = {"com.apple.Music": "Music", "com.spotify.client": "Spotify"}          # macOS lets nobody control the player of a browser
+PLAYERS = {"com.apple.Music": "Music", "com.spotify.client": "Spotify"}          # these can be controlled directly
+PLAY_KEYS = {"com.apple.safari", "com.google.chrome", "com.brave.browser", "com.microsoft.edgemac", "org.mozilla.firefox", "company.thebrowser.browser", "com.operasoftware.opera", "com.vivaldi.vivaldi", "org.videolan.vlc", "com.apple.podcasts", "com.apple.tv", "com.apple.quicktimeplayerx"}          # these only listen to the play keys of the keyboard
 
 
 def players():
@@ -694,6 +724,51 @@ def players():
             if state in ("playing", "paused", "stopped"):    # stopped: just opened
                 out.append((x["id"], state))
     return out
+
+
+def may_control(app, ask=False):
+    """"yes", "no" (the user said no), "ask" (macOS will ask) or "off" (the app does not run). ask: macOS shows its question now, and this waits for the answer"""
+    class Desc(ctypes.Structure):
+        _pack_ = 2
+        _fields_ = [("kind", ctypes.c_uint32), ("data", ctypes.c_void_p)]
+    c, d, name = ctypes.CDLL("/System/Library/Frameworks/CoreServices.framework/CoreServices"), Desc(), app.encode()
+    c.AECreateDesc.restype, c.AECreateDesc.argtypes = ctypes.c_int16, [ctypes.c_uint32, ctypes.c_char_p, ctypes.c_long, ctypes.POINTER(Desc)]
+    c.AEDeterminePermissionToAutomateTarget.argtypes, c.AEDeterminePermissionToAutomateTarget.restype = [ctypes.POINTER(Desc), ctypes.c_uint32, ctypes.c_uint32, ctypes.c_ubyte], ctypes.c_int32
+    if c.AECreateDesc(0x62756E64, name, len(name), ctypes.byref(d)):                   # "bund": the id of an app
+        raise OSError("no address")
+    try:
+        code = c.AEDeterminePermissionToAutomateTarget(ctypes.byref(d), 0x2A2A2A2A, 0x2A2A2A2A, ask)
+    finally:
+        c.AEDisposeDesc.argtypes = [ctypes.POINTER(Desc)]
+        c.AEDisposeDesc(ctypes.byref(d))
+    return {0: "yes", -1743: "no", -1744: "ask", -600: "off"}.get(code, "no")
+
+
+def sounds():
+    """Does any program play a sound now? Only yes or no, macOS does not tell which one"""
+    c = ctypes.CDLL("/System/Library/Frameworks/CoreAudio.framework/CoreAudio")
+
+    def ask(thing, what):
+        where, size, out = (ctypes.c_uint32 * 3)(what, 0x676C6F62, 0), ctypes.c_uint32(4), ctypes.c_uint32(0)          # "glob"
+        if c.AudioObjectGetPropertyData(ctypes.c_uint32(thing), where, ctypes.c_uint32(0), None, ctypes.byref(size), ctypes.byref(out)):
+            raise OSError("no sound device")
+        return out.value
+    return bool(ask(ask(1, 0x644F7574), 0x676F6E65))         # "dOut": the device for sounds, "gone": is it used by anybody?
+
+
+def media_key(what):
+    """The keys with the signs for play, next and back. They go to the player that macOS shows as "Now Playing", also in a browser"""
+    from AppKit import NSEvent
+    from Quartz import CGEventPost, kCGHIDEventTap
+    key = {"play": 16, "pause": 16, "next": 17, "previous": 18}[what]
+
+    def press():
+        for down in (0xA, 0xB):
+            e = NSEvent.otherEventWithType_location_modifierFlags_timestamp_windowNumber_context_subtype_data1_data2_(14, (0, 0), down << 8, 0, 0, None, 8, key << 16 | down << 8, -1)
+            CGEventPost(kCGHIDEventTap, e.CGEvent())
+        return True
+    if not in_main(press):
+        raise OSError("the key was not pressed")
 
 
 def player_do(app, what):

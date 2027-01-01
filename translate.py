@@ -11,10 +11,13 @@ from pathlib import Path
 import convert
 from check_tools import DOC, LINK, TOOLS, conditions, unknown
 from common import near
+if sys.platform == "darwin":
+    import mac_words
 from viper_nlu._core import numbers                          # all numbers in a sentence, also as English words
 
 FIX = DOC["translate"]
 YES_NO = ["Yes", "No"]
+MAC = sys.platform == "darwin"
 
 
 # ---- check 8: is it in the command? ------------------------------------------------------------
@@ -213,7 +216,7 @@ def make(answer, said, limit, now, zone, times=None, sure_now=False):
             values = ", ".join(f'"{v}"' for _, _, v in strange)
             return question(f"I did not find {values} in your command. Did you mean: {answer['sentence']}?", "not said", YES_NO)
         if answer["sure"] < limit or answer["ask_first"] and not ask_steps:      # ask_first because of a step: the engine asks there, with the real name
-            return question(f"Did you mean: {answer['sentence']}?", "not sure", YES_NO)
+            return question(f"Did you mean: {mac_words.sentence(answer['sentence']) if MAC else answer['sentence']}?", "not sure", YES_NO)
 
     plan = {"plan_version": "2", "goal": "", "steps": steps}
     if "time" in js:
@@ -234,7 +237,7 @@ def make(answer, said, limit, now, zone, times=None, sure_now=False):
                     return {**question(ask, "time"), "about": s["id"]}
                 s["args"][name] = value
         if s["tool"] == "ui.press":
-            keys = [FIX["keys"].get(k, k) for k in s["args"]["keys"].split()]
+            keys = mac_words.keys(s["args"]["keys"].split()) if MAC else [FIX["keys"].get(k, k) for k in s["args"]["keys"].split()]
             if keys == ["page"]:
                 return nothing(FIX["say"]["other"])          # page up or page down?
             s["args"]["keys"] = " ".join(dict.fromkeys(keys))

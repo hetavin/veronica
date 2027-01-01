@@ -1,7 +1,7 @@
 """Windows, buttons and keys on a Mac, with the same functions as ui.py. macOS calls this "Accessibility": the user must allow it once. Never a picture of the screen.
 Every key goes with the process id of ONE app (CGEventPostToPid): it can't land in another app, and it can't open Spotlight or another function of macOS itself.
 A window has a number here that is only good while Veronica runs. It is never used again for another window."""
-import os, re, threading, time
+import os, re, subprocess, threading, time
 import ApplicationServices as A
 import Quartz as Q
 
@@ -23,6 +23,25 @@ def allowed():
 def ask_allowed():
     """macOS shows its own window for this permission"""
     return bool(A.AXIsProcessTrustedWithOptions({A.kAXTrustedCheckOptionPrompt: True}))
+
+
+def allowed_for_a_new_start():
+    """A program that runs may still get the old answer. True: a new start of Veronica would have the permission"""
+    import home
+    try:
+        return subprocess.run(home.command("window.py", "--may-control"), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def forget_old():
+    """Takes Veronica's own entry out of the list "Accessibility". Without a paid signature macOS keeps the entry of the version before, it looks switched on and does not count. Only for the installed app"""
+    import home, mac
+    if home.FROZEN:
+        try:
+            mac.tool("/usr/bin/tccutil", "reset", "Accessibility", "io.github.hetavin.veronica")
+        except (OSError, subprocess.TimeoutExpired):
+            pass
 
 
 # ---- the things of macOS ----
@@ -192,6 +211,12 @@ def press_it(n, which, name):
 
 
 # ---- what has the keyboard ----
+def cancel(n):
+    """Presses the Cancel button of a small window, as the key esc does. A "Save" window belongs partly to macOS itself and does not get our key. False: it has no such button"""
+    x = get(things.get(n), "AXCancelButton")
+    return x is not None and get(x, "AXEnabled") is not False and press_it(n, number(x), _name(x)[0])
+
+
 def _focused(n):
     return get(_app(pid_of(n)), "AXFocusedUIElement")
 
@@ -316,14 +341,22 @@ def _letter(pid, c):
 US = {c: i for i, c in enumerate("asdfhgzxcv\0bqweryt123465=97-80]ou[ip\0lj'k;\\,/nm.") if c != "\0"} | {"`": 50}          # the places of the keys on a keyboard of the USA
 
 
-def _code(c):
-    """The key on which this letter is, on the keyboard of this user"""
+def _read_keys():
+    """{letter: its key} on the keyboard of this user. ONLY in the main thread: in another one macOS ends the whole program"""
     from AppKit import NSEvent
+    out = {}
     for code in range(50):
         e = NSEvent.eventWithCGEvent_(Q.CGEventCreateKeyboardEvent(None, code, True))
-        if e is not None and e.charactersIgnoringModifiers() == c:
-            return code
-    return None
+        if e is not None and e.charactersIgnoringModifiers():
+            out.setdefault(str(e.charactersIgnoringModifiers()), code)
+    return out
+
+
+def _code(c):
+    """The key on which this letter is. Asked again each time, because the user can change the keyboard. None: it is not there, or nobody can tell"""
+    import mac
+    keys = mac.in_main(_read_keys)
+    return (US if keys is None else keys).get(c)
 
 
 def split_keys(keys):

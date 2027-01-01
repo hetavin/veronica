@@ -22,6 +22,9 @@ if not MAC:
 if __name__ == "__main__" and sys.argv[1:2] == ["--file_index"]:                    # the installed program: the helper program of the file index is the same exe
     import file_index
     sys.exit(file_index.main(sys.argv[2:]))
+if __name__ == "__main__" and MAC and sys.argv[1:] == ["--may-control"]:                # see mac_ui.allowed_for_a_new_start()
+    import mac_ui
+    sys.exit(0 if mac_ui.allowed() else 1)
 if __name__ == "__main__" and "--old-window" in sys.argv and not home.FROZEN and not MAC:
     import old_window
     sys.exit(core.main(old_window.App))                     # without Qt

@@ -1,7 +1,7 @@
 """The tools for a Mac. The logic (questions, Undo, never over another file, the look after a step) is the one of windows_tools.py, only the parts that touch the system are new here.
 
 READY: the tools that are written for the Mac and tested on one. Every other tool refuses with one sentence before anything happens. A tool comes into this list only together with its test in test_mac.py."""
-import errno, functools, os, re, shutil, stat, subprocess, time
+import errno, functools, os, re, shutil, stat, subprocess, threading, time
 from datetime import datetime
 from pathlib import Path
 import safety                                                # first: it takes in mac_safety
@@ -18,11 +18,15 @@ READY = {"app.open", "app.close", "app.status", "fs.pick", "fs.search", "show.li
          "ui.click", "ui.list", "ui.type", "ui.press", "ui.scroll", "window.switch", "window.arrange", "window.desktop",
          "settings.open", "setting.get", "setting.set", "screen.lock", "screen.off", "brightness.set", "brightness.change", "music.play", "music.pause", "music.next", "music.previous", "power.set"}
 LIST["setting.set"]["ways"], LIST["settings.open"]["links"] = mac_switches.WAYS, mac_switches.PAGES
-ALLOW = "macOS does not let me use the windows of other apps yet. Please allow it: " + mac.place("Accessibility, Veronica. Then try it again.")
+ALLOW = "macOS does not let me click, type or move windows yet. Please switch Veronica on here: " + mac.place("Accessibility. I tell you when it works, then type your command again.")
 BLOCKED = ({"cmd", "q", "shift"}, {"cmd", "q", "ctrl"}, {"cmd", "q", "alt"}, {"cmd", "alt", "esc"}, {"cmd", "space"}, {"ctrl", "space"}, {"cmd", "tab"})          # log out, lock, force quit, and what belongs to macOS itself
 NOT_YET = "I can't do this on a Mac yet, so I did nothing."
 SAME_NAME = {errno.ENOTSUP, errno.EINVAL, errno.ENOSYS}     # this disk can't promise that nothing is written over
-windows_tools.ALSO.update({"file explorer": "finder", "explorer": "finder", "files": "finder", "file manager": "finder", "this pc": "finder", "my computer": "finder", "notepad": "textedit", "settings": "system settings", "control panel": "system settings", "app store": "app store"})
+for name in LIST:
+    if name.startswith("music."):
+        LIST[name]["limit_s"] = 75                           # macOS may ask the user first if Veronica may control the player
+LIST["power.set"]["limit_s"] += 70
+windows_tools.ALSO.update({"task manager": "activity monitor", "microsoft store": "app store", "sticky notes": "stickies", "camera": "photo booth", "system preferences": "system settings", "file explorer": "finder", "explorer": "finder", "files": "finder", "file manager": "finder", "this pc": "finder", "my computer": "finder", "notepad": "textedit", "settings": "system settings", "control panel": "system settings", "app store": "app store"})
 
 
 class Mac(Windows):
@@ -30,6 +34,7 @@ class Mac(Windows):
         super().__init__(*a, **k)
         self.trash = self.file.with_name("trash.json")       # what Veronica has put into the Trash, and where it was. Locked like the saved commands
         self.keys = set()                                    # the keys of the step that is running
+        self.needs_right = lambda: None                      # the window looks from now on if the permission has come
         for name in READY:
             if name.startswith(("ui.", "window.")):
                 for part in ("find", "fn"):
@@ -37,6 +42,40 @@ class Mac(Windows):
                         self.tools[name][part] = self._with_right(self.tools[name][part])
         for name in set(self.tools) - READY:
             self.tools[name].update(fn=self._not_yet, find=self._not_yet, seen=None, back=None, clash=None)
+
+    def app_names(self):
+        """For mac_words.py"""
+        return [x["name"] for x in self._list()] + [k for k, v in windows_tools.ALSO.items() if self._app(v, False)]
+
+    def _may(self, app, name):
+        """May Veronica control this app? macOS asks the user once, and that can take longer than a step normally has"""
+        state = mac.may_control(app)
+        if state == "ask":
+            self.tell(f'macOS asks if I may control {name}. Please click "Allow". I wait.')
+            out = []
+            t = threading.Thread(target=lambda: out.append(mac.may_control(app, True)), daemon=True)
+            t.start()
+            end = time.monotonic() + 60
+            while t.is_alive() and time.monotonic() < end and not self.stopped():
+                t.join(0.1)
+            if not out:
+                raise ToolError(f'I may not control {name} yet. Please click "Allow" in the window of macOS, then try it again.')
+            state = out[0]
+        if state == "no":
+            raise ToolError(f"macOS does not let me control {name}. Please allow it: " + mac.place("Automation, Veronica."))
+
+    def power_set(self, to):
+        if to != "sleep":                                    # first the permission, then the countdown
+            self._may_system()
+        return super().power_set(to)
+
+    def _may_system(self):
+        """System Events is a part of macOS that restarts and shuts down. It must run before macOS can be asked"""
+        mac.tool("/usr/bin/open", "-g", "-b", "com.apple.systemevents")
+        end = time.monotonic() + 5
+        while mac.may_control("com.apple.systemevents") == "off" and time.monotonic() < end:
+            time.sleep(0.2)
+        self._may("com.apple.systemevents", "System Events")
 
     def _not_yet(self, *_, **__):
         raise ToolError(NOT_YET)
@@ -46,6 +85,7 @@ class Mac(Windows):
         @functools.wraps(fn)
         def work(*a, **k):
             if not mac_ui.allowed() and not mac_ui.ask_allowed():
+                self.needs_right()
                 raise ToolError(ALLOW)
             return fn(*a, **k)
         return work
@@ -108,6 +148,9 @@ class Mac(Windows):
     def ui_press(self, keys, real):
         self.keys = set(keys.split())
         try:
+            if self.keys == {"esc"} and mac_ui.is_front(real["hwnd"]) and mac_ui.cancel(mac_ui.waiting(real["hwnd"]) or real["hwnd"]):
+                self.want = self.new = None
+                return None
             return super().ui_press(keys, real)
         finally:
             self.keys = set()
@@ -144,13 +187,20 @@ class Mac(Windows):
             raise ToolError(wrong("app.open", "not_installed", name=name))
         if file and self._runs_files(app["target"]):
             raise ToolError(wrong("app.open", "program_file"))
+        if file and app["id"].lower() == "com.apple.finder" and not Path(file).is_dir():             # "show the plan in finder": its folder, with the file marked. The Finder itself can't open a file
+            if not mac.reveal(file):
+                raise ToolError(wrong("app.open", "no_file", name=app["name"], file=Path(file).name))
+            return {}
         before, look, stay = self._mine(app), mac_ui.allowed(), self.before.window()
         old = self._windows(app, name) if look else []
         if look:
             self._starts(lambda: self._windows(app, name), True)
-        if mac.open_app(app["target"], file):
+        bad = mac.open_app(app["target"], file)
+        if bad:
             self.new = None
-            raise ToolError(wrong("app.open", "no_file" if file else "not_installed", name=name, file=Path(file or "").name))
+            if bad == "slow":
+                raise MaybeDone(f"macOS has not opened {app['name']} yet. Maybe it checks the app before its first start, or asks you something. Please look at the screen.")
+            raise ToolError(wrong("app.open", "no_file", name=name, file=Path(file).name) if file else f"macOS did not open {app['name']}. Maybe it still checks the app, or asks you something. Please look at the screen, then try it again.")
         end = time.monotonic() + 20
         while not self._mine(app) and time.monotonic() < end and not self.stopped():
             time.sleep(0.1)
@@ -252,10 +302,13 @@ class Mac(Windows):
     def _music(self, tool):
         what = tool.split(".")[1]
         try:
+            for x in mac.running():
+                if x["id"] in mac.PLAYERS:
+                    self._may(x["id"], mac.PLAYERS[x["id"]])
             every = mac.players()
             loud, quiet = ([a for a, s in every if s == state] for state in ("playing", "paused"))
-            if not every:
-                raise ToolError("I can only control the apps Music and Spotify on a Mac, and none of them plays now.")
+            if not every or what == "pause" and not loud and self._others() and mac.sounds():
+                return self._any_player(what)
             if what == "play" and loud or what == "pause" and not loud:
                 return {}
             use = loud if what == "pause" else (loud or quiet or [a for a, _ in every if what == "play"])[:1]
@@ -272,13 +325,36 @@ class Mac(Windows):
             return {"undo": {"back": {"apps": use}}}
         return {"undo": {"tool": "music.pause" if what == "play" else "music.play", "args": {}}} if want is not None else {}
 
+    def _others(self):
+        return any(x["id"].lower() in mac.PLAY_KEYS for x in mac.running())
+
+    def _any_player(self, what):
+        """Music in a browser or another app, with the play keys. macOS tells only if there is a sound at all. Without such an app no key is pressed: macOS would start its app Music"""
+        if not self._others():
+            raise ToolError("I can control Music, Spotify, browsers and some other players on a Mac, and none of them is open now.")
+        if not mac_ui.allowed():
+            raise ToolError("Without a permission I can only control the apps Music and Spotify, and none of them is open. Please switch Veronica on here: " + mac.place("Accessibility."))
+        loud = mac.sounds()
+        if what == "play" and loud:
+            return {}
+        if what != "play" and not loud:
+            raise ToolError(wrong("music." + what, "no_player"))
+        mac.media_key(what)
+        want, end = {"play": True, "pause": False}.get(what), time.monotonic() + 12
+        while want is not None and mac.sounds() is not want:
+            if time.monotonic() > end or self.stopped():
+                raise MaybeDone(f"I pressed the key for {what}, but {'I hear no music yet' if want else 'something still plays'}.")
+            time.sleep(0.2)
+        return {"undo": {"tool": "music.pause" if what == "play" else "music.play", "args": {}}} if want is not None else {}
+
     def back_music_pause(self, apps):
         for app, state in mac.players():
             if app in apps and state == "paused":
                 mac.player_do(app, "play")
 
     def _loud(self):
-        return any(s == "playing" for _, s in mac.players())
+        every = mac.players()
+        return any(s == "playing" for _, s in every) or not every and self._others() and mac.sounds()
 
     # ---- files ----
     def _walk(self, top):

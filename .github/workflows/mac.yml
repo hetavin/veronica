@@ -37,6 +37,10 @@ jobs:
         if: always() && steps.icons.outputs.windows != 'no'
         timeout-minutes: 4
         run: python -u test_mac_window.py
+      - name: Real sentences                               # the real model, tools and window together
+        if: always() && steps.icons.outputs.windows != 'no'
+        timeout-minutes: 5
+        run: python -u checks/real_life.py must
       - name: All other tests, at the same time
         if: always()
         timeout-minutes: 6

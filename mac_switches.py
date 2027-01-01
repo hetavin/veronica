@@ -47,6 +47,10 @@ def read(name):
             text = mac.tool("/usr/sbin/networksetup", "-getairportpower", _wifi())
             if ": On" in text or ": Off" in text:
                 return ": On" in text
+        if name == "bluetooth":                              # only reading: macOS lets no other program switch it
+            m = re.search(r"\n\s+State: (On|Off)", mac.tool("/usr/sbin/system_profiler", "SPBluetoothDataType", seconds=8))
+            if m:
+                return m[1] == "On"
         if name == "dark_mode":                              # the entry is only there while it is dark
             r = subprocess.run(["/usr/bin/defaults", "read", "-g", "AppleInterfaceStyle"], capture_output=True, timeout=10, stdin=subprocess.DEVNULL)
             return r.stdout.strip() == b"Dark"

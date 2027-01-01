@@ -15,7 +15,7 @@ exe = EXE(PYZ(a.pure), a.scripts, exclude_binaries=True, name="Veronica", consol
 all_files = COLLECT(exe, a.binaries, a.datas, name="Veronica", upx=False)
 why = "Veronica needs this for the commands that you type, for example "
 BUNDLE(all_files, name="Veronica.app", icon=str(HERE / "build/veronica.icns"), bundle_identifier="io.github.hetavin.veronica", version=NUMBER, info_plist={
-    "CFBundleVersion": str(COUNT), "LSUIElement": True, "LSMinimumSystemVersion": "12.0", "NSHighResolutionCapable": True,
+    "CFBundleVersion": str(COUNT), "LSUIElement": True, "CFBundleAllowMixedLocalizations": True, "LSMinimumSystemVersion": "12.0", "NSHighResolutionCapable": True,
     "NSAppleEventsUsageDescription": why + '"pause the music" or "restart the Mac".',
     "NSDesktopFolderUsageDescription": why + '"open the budget file".', "NSDocumentsFolderUsageDescription": why + '"open the budget file".', "NSDownloadsFolderUsageDescription": why + '"open the budget file".',
     "NSRemovableVolumesUsageDescription": why + '"open the budget file".'})
