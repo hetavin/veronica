@@ -485,6 +485,7 @@ def mac_like_windows():
         ok(mac_ui.split_keys("cmd a")[1] == [0], "1: no answer in time: the usual keyboard")
     finally:
         mac.in_main = keep
+    (BOX / "like").mkdir(exist_ok=True)
     told, t = [], mac_tools.Mac(BOX / "like", [BOX], lambda text: told.append(text))
     keep = mac.tool, mac.open_app, mac.reveal, mac.may_control, mac_ui.allowed, mac_ui.ask_allowed, t._mine, mac.running
 
@@ -540,7 +541,7 @@ def mac_like_windows():
     # 9
     names = [mac.local_name(f"/System/Applications/{x}.app", ["de-DE", "en"]) for x in ("Notes", "Calculator", "System Settings")]
     ok(names == ["Notizen", "Rechner", "Systemeinstellungen"] or mac.version() < 13, f"9: the names on a German Mac: {names}")
-    ok({"Notes", "Mail"} <= {x["name"] for x in mac.list_apps()}, "9: the English names stay")
+    ok({"Notes", "Mail", "Voice Memos"} <= {x["name"] for x in mac.list_apps()}, "9: the English names stay")
     ok(type(mac.sounds()) is bool, "12: macOS tells if something plays") if mac.running() else None
 
 

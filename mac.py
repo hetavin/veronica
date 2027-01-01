@@ -430,7 +430,7 @@ def _bundles():
 def installed():
     """A short text that changes when an app is installed or removed"""
     from Foundation import NSLocale
-    return hashlib.sha1("\n".join([*sorted(map(str, _bundles())), "names 3", *map(str, (NSLocale.preferredLanguages() or [])[:1])]).encode("utf-8", "replace")).hexdigest()
+    return hashlib.sha1("\n".join([*sorted(map(str, _bundles())), "names 4", *map(str, (NSLocale.preferredLanguages() or [])[:1])]).encode("utf-8", "replace")).hexdigest()
 
 
 def list_apps():
@@ -442,9 +442,10 @@ def list_apps():
             continue                                         # an app for the iPhone, or a broken one
         if isinstance(about.get("CFBundleIdentifier"), str) and about["CFBundleIdentifier"]:
             out.append({"name": f.stem, "id": about["CFBundleIdentifier"], "target": str(f)})
-            other = local_name(f)
-            if other and other.casefold() != f.stem.casefold():             # "Notizen" on a German Mac is the file "Notes.app"
-                out.append({**out[-1], "name": other})
+            here = out[-1]
+            for other in {local_name(f), local_name(f, ["en"])}:             # "Notizen" on a German Mac is the file "Notes.app", "Voice Memos" is "VoiceMemos.app"
+                if other and other.casefold() != f.stem.casefold():
+                    out.append({**here, "name": other})
     return out
 
 
