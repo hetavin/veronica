@@ -37,10 +37,6 @@ jobs:
         if: always() && steps.icons.outputs.windows != 'no'
         timeout-minutes: 4
         run: python -u test_mac_window.py
-      - name: Real sentences                               # the real model, tools and window together
-        if: always() && steps.icons.outputs.windows != 'no'
-        timeout-minutes: 5
-        run: python -u checks/real_life.py must
       - name: All other tests, at the same time
         if: always()
         timeout-minutes: 6
@@ -59,6 +55,10 @@ jobs:
           grep -H . out/*.code
           test "$(cat out/*.code | wc -l | tr -d " ")" = "$i"      # every test has told how it ended
           test "$(cat out/*.code | sort -u)" = 0
+      - name: Real sentences                               # the real model, tools and window together. After the others: it leaves apps open
+        if: always() && steps.icons.outputs.windows != 'no'
+        timeout-minutes: 5
+        run: python -u checks/real_life.py must
       - name: The app, made and tried. Nothing is uploaded
         if: always() && startsWith(matrix.os, 'macos-15')
         timeout-minutes: 6

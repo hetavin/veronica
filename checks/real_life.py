@@ -33,6 +33,13 @@ PARTS["must"] = [text for text, _ in MUST]
 NO = ("restart", "shut down", "sleep", "lock", "turn off the screen")
 
 
+def right(good, row):
+    try:
+        return bool(good(row))
+    except (KeyError, TypeError, AttributeError):
+        return False
+
+
 def prepare():
     for folder, name, text in (("Documents", "budget plan.txt", "budget"), ("Downloads", "ticket.pdf", "%PDF-1.4\n%%EOF"), ("Documents", "todo.txt", "todo"), ("Documents", "old draft.txt", "old"), ("Downloads", "report.docx", "x"), ("Downloads", "song.mp3", "x")):
         (H / folder).mkdir(exist_ok=True)
@@ -130,6 +137,10 @@ def work(app, rows):
         row = {"n": i, "say": text, "asked": asked, "told": [x for x in app.lines[at:] if x != f"> {text}"], "s": round(time.time() - start, 1)}
         time.sleep(0.6)
         row["now"] = state()
+        end = time.time() + 6                                # a slow Mac draws its window later
+        while PART == "must" and not right(MUST[i - 1][1], row) and time.time() < end:
+            time.sleep(0.5)
+            row["now"] = state()
         rows.append(row)
         print("ROW " + json.dumps(row, ensure_ascii=False, default=str), flush=True)
         if PART in ("keys", "keys2", "music", "german") and i % 4 == 0 or i == 2:
@@ -167,11 +178,7 @@ def main():
     bad = []
     if PART == "must":
         for (text, good), row in zip(MUST, rows):
-            try:
-                fine = bool(good(row))
-            except (KeyError, TypeError, AttributeError):
-                fine = False
-            if not fine:
+            if not right(good, row):
                 bad.append(text)
                 print("WRONG", text, row)
         bad += PARTS[PART][len(rows):]
