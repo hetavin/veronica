@@ -85,7 +85,8 @@ class Veronica:
         from runner import Runner
         self.box = tempfile.TemporaryDirectory(prefix="veronica_voice_", ignore_cleanup_errors=True)
         folder = Path(self.box.name)
-        self.runner = Runner(CommandModel(), folder / "engine", ask, tools=Pretend(folder / "pretend").tools, front=lambda: None)
+        self.world = Pretend(folder / "pretend")
+        self.runner = Runner(CommandModel(), folder / "engine", ask, tools=self.world.tools, front=lambda: None)
         self.open = False                                    # is the next sentence an answer to her question?
 
     def answer(self, text):

@@ -1,7 +1,7 @@
 """python voice/test_voice.py               without a microphone: the voice says commands, both engines hear them, Veronica pretends to do them
 python voice/test_voice.py sherpa        only this engine
 python voice/test_voice.py --no-runner   without Veronica itself, it runs only on Windows and Mac"""
-import difflib, re, sys, time
+import difflib, sys, time
 from pathlib import Path
 import numpy as np
 
@@ -81,10 +81,11 @@ def veronica(ears, sounds):
     asked = []
     v = Veronica(lambda q: asked.append(q["question"]))      # no answer
     for ear in ears:
+        v.world.volume = 50
         text, _ = heard(ear, sounds[1])
         say = v.answer(text)
         print(f"   {ear.name}: {text}  ->  {say}", flush=True)
-        ok("30" in say and re.search("pretend", say, re.I) and not v.open, f"{ear.name}: from the voice to the plan")
+        ok(v.world.volume == 30 and "30" in say and not v.open, f"{ear.name}: from the voice to the volume of the pretend world")
     say = v.answer("restart my pc")
     ok(len(asked) == 1, f"a risky step asks at the keyboard: {asked}, {say}")
     v.box.cleanup()
