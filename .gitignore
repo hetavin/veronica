@@ -18,3 +18,6 @@ checks/enter_record*.txt
 checks/typing_front.jsonl
 checks/typing_record.txt
 checks/full_200_real.jsonl
+
+# the models of the voice test: voice/get_models.py downloads them
+/voice/models
